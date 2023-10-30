@@ -2,7 +2,7 @@
 //@author 2023-10-30
 
 import { passwordHash } from './password-hash.mjs';
-import { expect, describe, it, vi } from 'vitest';
+import { expect, describe, it } from 'vitest';
 
 describe('Passwordhash', () => {
   it('check if this function works on a given example', () => {
