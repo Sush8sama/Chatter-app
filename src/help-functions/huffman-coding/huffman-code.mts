@@ -12,7 +12,7 @@ import { BitReader } from './huffman-classes/bitReader.mjs';
 //callbackType to receive data or error
 type CallbackType = (error: Error | null, data: string | null) => void;
 //object type of encoded message
-type encoded_huffman_type = {
+export type encoded_huffman_type = {
   data: Uint8Array;
   decode_information: Uint8Array;
 };
