@@ -3,7 +3,7 @@
 //all methods based on: https://aquarchitect.github.io/swift-algorithm-club/Huffman%20Coding/
 
 import type { Readable } from 'stream';
-import { BitWriter } from './huffman-classes/bitWriter.mjs';
+import { BitWriter, concatArray } from './huffman-classes/bitWriter.mjs';
 import { Node } from './huffman-classes/Node.mjs';
 import { BitReader } from './huffman-classes/bitReader.mjs';
 
@@ -14,8 +14,7 @@ type CallbackType = (error: Error | null, data: string | null) => void;
 //object type of encoded message
 type encoded_huffman_type = {
   data: Uint8Array;
-  remainingBits: number;
-  decode_information: [string, number][] | string;
+  decode_information: Uint8Array;
 };
 
 /**
@@ -35,13 +34,14 @@ export function frequencyTable(text: string): Array<[string, number]> {
 
 /**
  * generate the huffman encode/decode tree
- * @param input: frequency table OR serialized huffman tree in string format
+ * @param input: frequency table OR serialized huffman tree
  * @returns root Node of the huffman tree
  */
-export function huffman_tree(input: [string, number][] | string) {
+export function huffman_tree(input: [string, number][] | Uint8Array) {
   const results = new Array<Node>();
-  //create Nodes for each character
+  //check input type
   if (input instanceof Array) {
+    //create nodes for all characters
     for (const [char, count] of input) {
       results.push(new Node(char, count));
     }
@@ -60,15 +60,19 @@ export function huffman_tree(input: [string, number][] | string) {
       results.push(parentNode);
     }
     return results[0];
-  } else {
-    const arr = input.split(',');
-    const nBits = Number(arr.shift());
+  }
+  //serialized case
+  else {
     let bits: number[] = [];
-    for (const byte of arr) {
+    //usefull bits in last byte
+    const nBits = Number(input[input.length - 1]);
+    //create one long bit array
+    for (const byte of input) {
       const bits_of_byte = toBits(Number(byte));
       bits = bits.concat(bits_of_byte);
     }
-    bits = bits.slice(0, bits.length - (8 - nBits));
+    //dont include last byte (8) and non-usefull bits in last byte (8-nBits)
+    bits = bits.slice(0, bits.length - (16 - nBits));
     const reader = new BitReader(bits);
     return deserialize_tree(reader);
   }
@@ -102,7 +106,7 @@ export function serialize_tree(tree: Node | undefined, storage: BitWriter) {
 
 /**
  * recursively deserializes the tree
- * @param input : BitReader object containing the bitstream
+ * @param input : BitReader object containing the bitstream of the serialized tree
  * @returns root node
  */
 export function deserialize_tree(input: BitReader) {
@@ -125,7 +129,7 @@ export function deserialize_tree(input: BitReader) {
 }
 
 /**
- * find letter for given ascii code
+ * find letter for given ASCII code
  * @param input: bit-array
  * @returns letter
  */
@@ -188,9 +192,8 @@ function readableToString(readable: Readable, callback: CallbackType): void {
  * encodes readable object using huffman codes
  * @param text : Readable object we want to encode
  * @returns a Promise of an object with fields:
- * data : Uint8array with the encoded bytes
- * remainingBits : number of bits in last byte that are part of the message
- * decode_information : frequency table that was used to encode the message OR serialized version of the huffman tree
+ * data : Uint8array with the encoded bytes, last byte is number of usefull bits in the last byte of the data
+ * decode_information : serialized version of the huffman tree, last byte is number of usefull bits in last byte of the serialized tree
  * OR rejects the promise when an error occurs
  */
 export function encode_huffman(text: Readable): Promise<encoded_huffman_type> {
@@ -204,6 +207,29 @@ export function encode_huffman(text: Readable): Promise<encoded_huffman_type> {
         const charFrequencies = frequencyTable(String(data));
         //construct the tree using the frequencies
         const tree: Node = huffman_tree(charFrequencies)!;
+        //special case: only 1 character
+        if (tree.letter !== '') {
+          const storage_special_case = new BitWriter();
+          //letter of the special case, store at the front of the decode_information
+          const letter_binary = toBits(tree.letter.charCodeAt(0));
+          for (const bit of letter_binary) {
+            storage_special_case.writeBit(bit === 1);
+          }
+          //next store the number of times the character occurs
+          const length_binary = toBits(String(data).length);
+          for (const bit of length_binary) {
+            storage_special_case.writeBit(bit === 1);
+          }
+          //finally store the number of usefull bits in the last byte of decode_information
+          const nBits_special_case = storage_special_case.getRemainingBitCount();
+          storage_special_case.flush();
+          //convention: data only contains a zero byte
+          //            decode_information is [letter, amount, nBits] in byte form
+          resolve({
+            data: new Uint8Array([0]),
+            decode_information: concatArray(storage_special_case.data, nBits_special_case),
+          });
+        }
         //bitWriter object to store encoded bitStream
         const result = new BitWriter();
         const codes: Map<string, string> = new Map(); // Map with symbols and codes
@@ -223,24 +249,17 @@ export function encode_huffman(text: Readable): Promise<encoded_huffman_type> {
         const remainingBits = result.getRemainingBitCount();
         // Complete the final byte with 0 bits to have a whole number of bytes
         result.flush();
-        // resolve the found results
         const storage = new BitWriter();
+        //serialized form of the tree in storage
         serialize_tree(tree, storage);
         const nBits = storage.getRemainingBitCount();
         storage.flush();
-        let serialized_binary_tree = nBits.toString() + ',';
-        for (const byte of storage.data) {
-          serialized_binary_tree += byte.toString() + ',';
-        }
-        serialized_binary_tree = serialized_binary_tree.slice(0, serialized_binary_tree.length - 1);
-        //check if serialized tree or frequency table is more efficient for transmission
-        if (
-          JSON.stringify(serialized_binary_tree).length > JSON.stringify(charFrequencies).length ||
-          result.data.length === 0
-        ) {
-          resolve({ data: result.getData(), remainingBits: remainingBits, decode_information: charFrequencies });
-        }
-        resolve({ data: result.getData(), remainingBits: remainingBits, decode_information: serialized_binary_tree });
+        let serialized_binary_tree = new Uint8Array(storage.data);
+        //number of usefull bits at the last byte is stored as a last byte of binary_tree, same for the data
+        serialized_binary_tree = concatArray(serialized_binary_tree, nBits);
+        const encoded_data = concatArray(result.getData(), remainingBits);
+        //resolve the promise
+        resolve({ data: encoded_data, decode_information: serialized_binary_tree });
       }
     });
   });
@@ -265,36 +284,55 @@ function toBits(num: number): number[] {
 }
 
 /**
- * code to decode an encoded huffman message
+ * decode an encoded huffman message
  * @param compressed : all data from the huffman encoding, is the same as the output of the huffman encode function
  * @returns a string value with the entire decoded message
  */
 export function decode_huffman(compressed: encoded_huffman_type) {
   let result = '';
-  //check if information is frquency table with only one character
-  if (compressed.decode_information instanceof Array && compressed.data.length === 0) {
+  //check if special case with 1 character
+  if (compressed.data.length === 1) {
     //special case when there is only one character in the message, in this case there is no encoding
-    //message can be restored using the frequency table (= character and the amount of times the character occurs)
-    const count = compressed.decode_information[0]?.[1];
-    for (let i = 0; i < Number(count); i++) {
-      result += compressed.decode_information[0]?.[0];
+    //message can be restored using the convention of stored information in decode_information = [letter, amount, nBits] in byte format
+    //nBits is the last byte
+    const nBits_special_case = Number(compressed.decode_information[compressed.decode_information.length - 1]);
+    let bits_special_case = [];
+    for (let i = 0; i < compressed.decode_information.length - 1; i++) {
+      const byte = toBits(Number(compressed.decode_information[i]));
+      for (const bit of byte) {
+        bits_special_case.push(bit);
+      }
+    }
+    //letter is the first byte
+    const letter_special_case = toLetter(bits_special_case.slice(0, 8));
+    //amount is given by all middle bytes minus the non-usefull bits (8 - nBits) of the last byte in this range
+    bits_special_case = bits_special_case.slice(8, bits_special_case.length - (8 - nBits_special_case));
+    //determine the amount of times the character appears
+    let count = 0;
+    for (let i = 0; i < bits_special_case.length; i++) {
+      count += Number(bits_special_case[bits_special_case.length - 1 - i]) * Math.pow(2, i);
+    }
+    //add the letter that many times to the result
+    for (let i = 0; i < count; i++) {
+      result += letter_special_case;
     }
     return result;
   }
   //normal case
-  //reconstruct huffman tree using the frequency table that was sent with the data OR with the serialized tree that was sent
+  //reconstruct huffman tree with the serialized tree that was transmitted
   const restored_tree = huffman_tree(compressed.decode_information);
   let bits: number[] = [];
   //iterate over data to recombine all bytes to one long bit array
   for (let i = 0; i < compressed.data.length; i++) {
     //special case to exclude added 0 bits in last byte
     if (i === compressed.data.length - 1) {
-      bits = bits.concat(toBits(Number(compressed.data[i])));
-      bits = bits.slice(0, bits.length - (8 - compressed.remainingBits));
+      const nBits = Number(compressed.data[i]);
+      bits = bits.slice(0, bits.length - (8 - nBits));
     } else {
       bits = bits.concat(toBits(Number(compressed.data[i])));
     }
   }
+  //start at the root of the tree
   let current_node = restored_tree;
   //iterate over bits to reconstruct the original text
   for (const bit of bits) {

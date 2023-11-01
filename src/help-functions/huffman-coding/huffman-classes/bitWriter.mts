@@ -7,7 +7,7 @@
  * @param b : byte number to add to a
  * @returns concatenated Uint8Array
  */
-function concatArray(a: Uint8Array, b: number) {
+export function concatArray(a: Uint8Array, b: number) {
   const c = new Uint8Array(a.length + 1);
   c.set(a, 0);
   c[a.length] = b;

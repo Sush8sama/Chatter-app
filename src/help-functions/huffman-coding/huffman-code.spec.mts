@@ -21,9 +21,8 @@ describe('huffman encoding', () => {
   it('can encode a Readable', async () => {
     const result = await encode_huffman(Readable.from('aaabbcd'));
     expect(result).toEqual({
-      data: new Uint8Array([234, 64]),
-      remainingBits: 5,
-      decode_information: '7,22,75,29,138,194',
+      data: new Uint8Array([234, 64, 5]),
+      decode_information: new Uint8Array([22, 75, 29, 138, 194, 7]),
     });
   });
   it('can encode and decode a single char', async () => {
