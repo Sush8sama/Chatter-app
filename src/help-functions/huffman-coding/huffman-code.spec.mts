@@ -3,9 +3,10 @@
 
 import { expect, describe, it, vi } from 'vitest';
 import './huffman-code.mjs';
-import { decode_huffman, encode_huffman, frequencyTable } from './huffman-code.mjs';
+import { decode_huffman, encode_huffman, frequencyTable, huffman_tree, serialize_tree } from './huffman-code.mjs';
 import { Readable } from 'stream';
 import { readFileSync } from 'fs';
+import { BitWriter } from './huffman-classes/bitWriter.mjs';
 
 describe('huffman encoding', () => {
   it('can find the correct frequency table', () => {
@@ -20,31 +21,31 @@ describe('huffman encoding', () => {
   it('can encode a Readable', async () => {
     const result = await encode_huffman(Readable.from('aaabbcd'));
     expect(result).toEqual({
-      data: new Uint8Array([21, 184]),
+      data: new Uint8Array([234, 64]),
       remainingBits: 5,
-      freqs: [
-        ['c', 1],
-        ['d', 1],
-        ['b', 2],
-        ['a', 3],
-      ],
+      decode_information: '7,22,75,29,138,194',
     });
   });
-  it('can decode', async () => {
+  it('can encode and decode a single char', async () => {
     const text = 'aaaaaaaa';
     const encoded = await encode_huffman(Readable.from(text));
-    console.log('compression: ', text.length / (encoded.data.length + encoded.freqs.length * 2));
     const decoded = decode_huffman(encoded);
     expect(decoded).toEqual(text);
   });
 
-  it('works for a txt file', async () => {
+  it('works for a .txt file', async () => {
     const file_path = './src/help-functions/huffman-coding/huffman-test.txt';
     const file = readFileSync(file_path);
     const encoded = await encode_huffman(Readable.from(file));
-    console.log(encoded);
-    console.log('compression: ', file.toString().length / (encoded.data.length + encoded.freqs.length * 2));
     const decoded = decode_huffman(encoded);
     expect(decoded).toEqual(file.toString());
+  });
+
+  it('can serialize the tree', () => {
+    const table = frequencyTable('abcdef');
+    const tree = huffman_tree(table);
+    const storage = new BitWriter();
+    serialize_tree(tree, storage);
+    expect(storage.data).toEqual(new Uint8Array([22, 75, 26, 197, 97, 89, 172]));
   });
 });

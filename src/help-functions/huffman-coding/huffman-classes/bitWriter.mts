@@ -1,5 +1,5 @@
 // @author Kobe Raspoet
-// @date 30-10-2023
+// @date 2023-11-1
 
 /**
  *
@@ -39,6 +39,7 @@ export class BitWriter {
   writeBit(bit: boolean) {
     if (this.outCount === 8) {
       this.data = concatArray(this.data, this.outByte);
+      this.outByte = 0;
       this.outCount = 0;
     }
     this.outByte = (this.outByte << 1) | (bit ? 1 : 0);

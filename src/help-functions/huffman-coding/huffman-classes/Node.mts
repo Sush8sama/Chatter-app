@@ -7,8 +7,6 @@ export class Node {
   letter: string;
   //frequency of the letter in the original text
   count: number;
-  //Node above this Node
-  parent: Node | undefined;
   //Child Node at 0 path
   left: Node | undefined;
   //Child Node at 1 path
@@ -16,17 +14,16 @@ export class Node {
   constructor(letter: string, count: number) {
     this.letter = letter;
     this.count = count;
+    this.left = undefined;
+    this.right = undefined;
   }
   getLetter() {
     return this.letter;
   }
-  addLeft(n: Node) {
+  addLeft(n: Node | undefined) {
     this.left = n;
   }
-  addRight(n: Node) {
+  addRight(n: Node | undefined) {
     this.right = n;
-  }
-  addParent(n: Node) {
-    this.parent = n;
   }
 }
