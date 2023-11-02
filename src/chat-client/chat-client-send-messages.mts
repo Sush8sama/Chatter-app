@@ -1,12 +1,8 @@
 import * as readline from 'readline';
-import { joinChannel } from '../chat-channel/channels.mjs';
+import { joinChannel, leaveChannel } from '../chat-channel/channels.mjs';
 import ws from './chat-client.mjs';
 import { WebSocket } from 'ws';
-
-interface ChannelJoin {
-  email: string;
-  channelID: string;
-}
+import type { ChannelInfo } from '../chat-channel/channels.mjs';
 
 function sendUserMessage(): Promise<void> {
   return new Promise((resolve) => {
@@ -21,11 +17,20 @@ function sendUserMessage(): Promise<void> {
         resolve();
       } else {
         const messageSplit: string[] = message.split(' ');
-        if (messageSplit[0] === 'join') {
-          const channel: ChannelJoin = { email: messageSplit[2]!, channelID: messageSplit[1]! };
-          joinChannel(channel);
+        switch (messageSplit[0]) {
+          case 'join': {
+            const channel: ChannelInfo = { email: messageSplit[2]!, channelID: messageSplit[1]! };
+            joinChannel(channel);
+            break;
+          }
+          case 'leave': {
+            const channel: ChannelInfo = { email: messageSplit[2]!, channelID: messageSplit[1]! };
+            leaveChannel(channel);
+            break;
+          }
+          default:
+            ws.send(message);
         }
-        ws.send(message);
         resolve();
       }
     });

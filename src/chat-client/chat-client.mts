@@ -1,5 +1,4 @@
 import WebSocket from 'ws';
-import { s } from '../lib/foo.mjs';
 import { sendUserMessages } from './chat-client-send-messages.mjs';
 import { boolean } from 'zod';
 
@@ -22,7 +21,8 @@ async function main() {
 
 main()
   .then(() => {
-    console.log('Sending completed.');
+    console.log('');
+    process.exit();
   })
   .catch((error) => {
     console.error('Error: ', error);

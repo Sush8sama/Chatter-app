@@ -1,19 +1,23 @@
 // @author Luna Mei Baeyens, Joran Dams
 // @date 2023-10-30
-import type { Channel } from 'diagnostics_channel';
 import ws from '../chat-client/chat-client.mjs';
 
-interface ChannelJoin {
+export interface ChannelInfo {
   email: string;
   channelID: string;
 }
 
-interface ChannelJoined {
-  email: string;
-  channelId: string;
+//interface ChannelJoined {
+//email: string;
+//channelId: string;
+//}
+
+export function joinChannel(channel: ChannelInfo) {
+  const channelString = JSON.stringify(channel, null);
+  ws.send(channelString);
 }
 
-export function joinChannel(channel: ChannelJoin) {
+export function leaveChannel(channel: ChannelInfo) {
   const channelString = JSON.stringify(channel, null);
   ws.send(channelString);
 }
