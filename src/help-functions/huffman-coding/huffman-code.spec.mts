@@ -22,7 +22,7 @@ describe('huffman encoding', () => {
     const result = await encode_huffman(Readable.from('aaabbcd'));
     expect(result).toEqual({
       data: new Uint8Array([234, 64, 5]),
-      decode_information: new Uint8Array([22, 75, 29, 138, 194, 7]),
+      decode_information: new Uint8Array([28, 156, 124, 92, 32, 3]),
     });
   });
   it('can encode and decode a single char', async () => {
@@ -37,6 +37,8 @@ describe('huffman encoding', () => {
     const file = readFileSync(file_path);
     const encoded = await encode_huffman(Readable.from(file));
     const decoded = decode_huffman(encoded);
+    console.log('compression: ' + file.length / encoded.data.length + '\n');
+    console.log('with decode info: ' + file.length / (encoded.data.length + encoded.decode_information.length));
     expect(decoded).toEqual(file.toString());
   });
 
@@ -45,6 +47,6 @@ describe('huffman encoding', () => {
     const tree = huffman_tree(table);
     const storage = new BitWriter();
     serialize_tree(tree, storage);
-    expect(storage.data).toEqual(new Uint8Array([22, 75, 26, 197, 97, 89, 172]));
+    expect(storage.data).toEqual(new Uint8Array([28, 156, 110, 46, 23, 55]));
   });
 });

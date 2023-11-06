@@ -68,7 +68,7 @@ export function huffman_tree(input: [string, number][] | Uint8Array) {
     const nBits = Number(input[input.length - 1]);
     //create one long bit array
     for (const byte of input) {
-      const bits_of_byte = toBits(Number(byte));
+      const bits_of_byte = ByteToBits(Number(byte));
       bits = bits.concat(bits_of_byte);
     }
     //dont include last byte (8) and non-usefull bits in last byte (8-nBits)
@@ -81,7 +81,7 @@ export function huffman_tree(input: [string, number][] | Uint8Array) {
 /**
  * recursively serializes the tree
  * rules:
- * -leaf-node: 1bit + char byte
+ * -leaf-node: 1bit + char 7 bits
  * -else: 0bit + left + right
  * @param tree: root Node of tree
  * @param storage: bitWriter to store the data
@@ -93,7 +93,7 @@ export function serialize_tree(tree: Node | undefined, storage: BitWriter) {
   }
   if (tree.left === undefined) {
     storage.writeBit(true);
-    const bits = toBits(tree.letter.charCodeAt(0));
+    const bits = LetterToBits(tree.letter.charCodeAt(0));
     for (const bit of bits) {
       storage.writeBit(bit === 1);
     }
@@ -115,7 +115,7 @@ export function deserialize_tree(input: BitReader) {
   }
   const value = input.readBit();
   if (value === 1) {
-    const letter = toLetter(input.readByte());
+    const letter = toLetter(input.readLetter());
     const result = new Node(letter, 0);
     return result;
   } else {
@@ -211,12 +211,12 @@ export function encode_huffman(text: Readable): Promise<encoded_huffman_type> {
         if (tree.letter !== '') {
           const storage_special_case = new BitWriter();
           //letter of the special case, store at the front of the decode_information
-          const letter_binary = toBits(tree.letter.charCodeAt(0));
+          const letter_binary = LetterToBits(tree.letter.charCodeAt(0));
           for (const bit of letter_binary) {
             storage_special_case.writeBit(bit === 1);
           }
           //next store the number of times the character occurs
-          const length_binary = toBits(String(data).length);
+          const length_binary = ByteToBits(String(data).length);
           for (const bit of length_binary) {
             storage_special_case.writeBit(bit === 1);
           }
@@ -266,14 +266,32 @@ export function encode_huffman(text: Readable): Promise<encoded_huffman_type> {
 }
 
 /**
- * converts numbers in range [0, 255] to binary representation
+ * converts numbers in range [0, 127] to binary representation, 7 bits
+ * @param num : input number to convert to binary
+ * @returns an Array<number> with each element a 1 or a 0
+ * e.g. toBits(8) = [0,0,0,1,0,0,0]
+ */
+function LetterToBits(num: number): number[] {
+  if (num < 0 || num > 127) {
+    throw new Error('Number is out of range for 7 bits: ' + String(num));
+  }
+  const result: number[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const bit = (num >> i) & 1;
+    result.push(bit);
+  }
+  return result;
+}
+
+/**
+ * converts numbers in range [0, 255] to binary representation, 8 bits
  * @param num : input number to convert to binary
  * @returns an Array<number> with each element a 1 or a 0
  * e.g. toBits(8) = [0,0,0,0,1,0,0,0]
  */
-function toBits(num: number): number[] {
+function ByteToBits(num: number): number[] {
   if (num < 0 || num > 255) {
-    throw new Error('Number is out of range for 8 bits');
+    throw new Error('Number is out of range for 8 bits: ' + String(num));
   }
   const result: number[] = [];
   for (let i = 7; i >= 0; i--) {
@@ -298,15 +316,15 @@ export function decode_huffman(compressed: encoded_huffman_type) {
     const nBits_special_case = Number(compressed.decode_information[compressed.decode_information.length - 1]);
     let bits_special_case = [];
     for (let i = 0; i < compressed.decode_information.length - 1; i++) {
-      const byte = toBits(Number(compressed.decode_information[i]));
+      const byte = ByteToBits(Number(compressed.decode_information[i]));
       for (const bit of byte) {
         bits_special_case.push(bit);
       }
     }
-    //letter is the first byte
-    const letter_special_case = toLetter(bits_special_case.slice(0, 8));
-    //amount is given by all middle bytes minus the non-usefull bits (8 - nBits) of the last byte in this range
-    bits_special_case = bits_special_case.slice(8, bits_special_case.length - (8 - nBits_special_case));
+    //letter is the first 7 bits
+    const letter_special_case = toLetter(bits_special_case.slice(0, 7));
+    //amount is given by all middle bits minus the non-usefull bits (8 - nBits) of the last byte in this range
+    bits_special_case = bits_special_case.slice(7, bits_special_case.length - (8 - nBits_special_case));
     //determine the amount of times the character appears
     let count = 0;
     for (let i = 0; i < bits_special_case.length; i++) {
@@ -329,7 +347,7 @@ export function decode_huffman(compressed: encoded_huffman_type) {
       const nBits = Number(compressed.data[i]);
       bits = bits.slice(0, bits.length - (8 - nBits));
     } else {
-      bits = bits.concat(toBits(Number(compressed.data[i])));
+      bits = bits.concat(ByteToBits(Number(compressed.data[i])));
     }
   }
   //start at the root of the tree
