@@ -3,6 +3,12 @@ import { joinChannel, leaveChannel } from '../chat-channel/channels.mjs';
 import ws from './chat-client.mjs';
 import { WebSocket } from 'ws';
 import type { ChannelInfo } from '../chat-channel/channels.mjs';
+import * as z from 'zod';
+
+const ChannelInfoSchema = z.object({
+  channelID: z.string().refine((channelID) => !channelID.includes('!')),
+  email: z.string().refine((email) => !email.includes('!')),
+});
 
 function sendUserMessage(): Promise<void> {
   return new Promise((resolve) => {
@@ -19,12 +25,18 @@ function sendUserMessage(): Promise<void> {
         const messageSplit: string[] = message.split(' ');
         switch (messageSplit[0]) {
           case 'join': {
-            const channel: ChannelInfo = { email: messageSplit[2]!, channelID: messageSplit[1]! };
+            const channel: ChannelInfo = ChannelInfoSchema.parse({
+              email: messageSplit[2],
+              channelID: messageSplit[1],
+            });
             joinChannel(channel);
             break;
           }
           case 'leave': {
-            const channel: ChannelInfo = { email: messageSplit[2]!, channelID: messageSplit[1]! };
+            const channel: ChannelInfo = ChannelInfoSchema.parse({
+              email: messageSplit[2],
+              channelID: messageSplit[1],
+            });
             leaveChannel(channel);
             break;
           }
