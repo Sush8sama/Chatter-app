@@ -1,15 +1,4 @@
 {
   "clients": [],
-  "channels": [
-    {
-      "name": "coolChannel",
-      "id": "456465",
-      "users": [
-        "user-1@kuleuven.be"
-      ],
-      "messages": [
-        "06-11-2023 15:32 user-1@kuleuven.be"
-      ]
-    }
-  ]
+  "channels": []
 }
