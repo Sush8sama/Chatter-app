@@ -5,6 +5,7 @@ import { WebSocket, type RawData } from 'ws';
 import type { IncomingMessage } from 'node:http';
 import type { ChannelId, ChannelName, Message } from '../protocol/proto.mjs';
 import type { IWebSocket, IWebSocketServer } from '../protocol/ws-interface.mjs';
+import { userInput } from '../chat-channel/channels.mjs';
 
 import Debug from 'debug';
 const debug = Debug('chatter:ChatServer');
@@ -52,6 +53,7 @@ export class ChatServer {
     // Now do something (parse the message and act accordingly).
     // Assume the message is just a text string for now: (FIXME, this is where you need to use zod...)
     const msg = data.toString();
+    userInput(msg);
     this.onClientMessage(ws, { msg });
   }
 

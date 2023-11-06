@@ -1,14 +1,15 @@
 import * as readline from 'readline';
-import { joinChannel, leaveChannel } from '../chat-channel/channels.mjs';
 import ws from './chat-client.mjs';
 import { WebSocket } from 'ws';
 import type { ChannelInfo } from '../chat-channel/channels.mjs';
 import * as z from 'zod';
 
-const ChannelInfoSchema = z.object({
+export const ChannelInfoSchema = z.object({
   channelID: z.string().refine((channelID) => !channelID.includes('!')),
   email: z.string().refine((email) => !email.includes('!')),
+  action: z.string().refine((action) => !action.includes('!')),
 });
+export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
 
 function sendUserMessage(): Promise<void> {
   return new Promise((resolve) => {
@@ -28,16 +29,24 @@ function sendUserMessage(): Promise<void> {
             const channel: ChannelInfo = ChannelInfoSchema.parse({
               email: messageSplit[2],
               channelID: messageSplit[1],
+              action: 'join',
             });
-            joinChannel(channel);
+            const channelString = JSON.stringify(channel, null);
+            ws.send(channelString);
             break;
           }
           case 'leave': {
             const channel: ChannelInfo = ChannelInfoSchema.parse({
               email: messageSplit[2],
               channelID: messageSplit[1],
+              action: 'leave',
             });
-            leaveChannel(channel);
+            const channelString = JSON.stringify(channel, null);
+            ws.send(channelString);
+            break;
+          }
+          case 'send_file': {
+            console.log('not yet implemented');
             break;
           }
           default:
