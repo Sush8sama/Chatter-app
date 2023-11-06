@@ -1,12 +1,12 @@
 import type { UserId, ChannelId, UserNick, ChannelName, MessageId } from '../protocol/proto.mjs';
 
 export interface DatabaseClientsChannels {
-  client: User[];
-  channel: Channel[];
+  clients: User[];
+  channels: Channel[];
 }
 
 export interface DatabaseMessages {
-  message: Message[];
+  messages: Message[];
 }
 
 export interface User {
