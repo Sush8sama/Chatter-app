@@ -216,9 +216,9 @@ export function encode_huffman(text: Readable): Promise<encoded_huffman_type> {
             storage_special_case.writeBit(bit === 1);
           }
           //next store the number of times the character occurs
-          const length_binary = ByteToBits(String(data).length);
+          const length_binary = ToBits(String(data).length);
           for (const bit of length_binary) {
-            storage_special_case.writeBit(bit === 1);
+            storage_special_case.writeBit(bit === '1');
           }
           //finally store the number of usefull bits in the last byte of decode_information
           const nBits_special_case = storage_special_case.getRemainingBitCount();
@@ -299,6 +299,16 @@ function ByteToBits(num: number): number[] {
     result.push(bit);
   }
   return result;
+}
+
+/**
+ * converts numbers to binary representation, variable number of bits
+ * @param num : input number to convert to binary
+ * @returns an string with each element a 1 or a 0
+ * e.g. toBits(8) = "1000"
+ */
+function ToBits(num: number): string {
+  return num.toString(2);
 }
 
 /**

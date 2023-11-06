@@ -26,7 +26,8 @@ describe('huffman encoding', () => {
     });
   });
   it('can encode and decode a single char', async () => {
-    const text = 'aaaaaaaa';
+    // const text = 'aaaaaaaa';
+    const text = Array(500).join('a');
     const encoded = await encode_huffman(Readable.from(text));
     const decoded = decode_huffman(encoded);
     expect(decoded).toEqual(text);
