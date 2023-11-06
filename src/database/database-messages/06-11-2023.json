@@ -1,0 +1,10 @@
+{
+  "messages": [
+    {
+      "m-id": "1",
+      "sender-id": "user-1@kuleuven.be",
+      "chnl-id": "1",
+      "content": "content of message"
+    }
+  ]
+}
