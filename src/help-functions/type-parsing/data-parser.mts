@@ -1,7 +1,5 @@
 import type { RawData, WebSocket } from 'ws';
 import { FileSharing, Test, typeList } from './protocol-types.mjs';
-import type { AnyZodObject, ZodObject } from 'zod';
-import { File } from 'buffer';
 
 /**
  * Send data to the server or client.
@@ -9,58 +7,54 @@ import { File } from 'buffer';
  * @returns
  */
 // export function sendData(objectString: string, command: string, ws: WebSocket): Promise<Error | void> {
-export function sendData(objectString: string, command: string): Promise<Error | void> {
+export function sendData(objectString: string, command: string, ws: WebSocket): Promise<Error | void> {
   return new Promise((resolve, reject) => {
     const typeNumber = typeList.indexOf(command);
-    const char = String.fromCharCode(typeNumber);
+    const bytes = Buffer.from(objectString);
+    console.log('bytes ', bytes);
+    const commandbyte = Buffer.from(String.fromCharCode(typeNumber));
+    console.log('commandbyte ', commandbyte);
     console.log(typeNumber);
-    console.log(char);
+    const dataToSend = Buffer.concat([commandbyte, bytes]);
+    console.log('dataToSend ', dataToSend);
 
-    if (typeof char === 'undefined') {
-      reject(new Error('Error: command not found'));
-    } else {
-      const data = char + objectString;
-      console.log(data);
-      //   ws.send(data, (error) => {
-      //     if (error) {
-      //       reject(error);
-      //     } else {
-      //       resolve();
-      //     }
-      //   });
-    }
+    ws.send(dataToSend, (error) => {
+      if (error) {
+        reject(error);
+      } else {
+        resolve();
+      }
+    });
   });
 }
 
-function identifyType(data: RawData) {
-  let bytes = data as Uint8Array;
+function parseMessage(data: RawData) {
+  const bytes = data as Buffer;
   const firstByte = bytes[0];
-  console.log(bytes);
-  console.log(firstByte);
   if (firstByte !== undefined) {
     const type = typeList[firstByte];
-    bytes = bytes.slice(1);
-    console.log(type);
-
+    const endbytes = bytes.slice(1);
+    const string = endbytes.toString();
     switch (type) {
-      case 'FileSharing': {
-        const parsed = FileSharing.safeParse(data);
+      case 'Test': {
+        const parsed = Test.safeParse(JSON.parse(string));
         if (parsed.success) {
-          console.log(parsed);
+          console.log('parsed type Test:', parsed);
           // call function
         }
+        break;
       }
-      // call function
+      case 'FileSharing': {
+        const parsed = FileSharing.safeParse(JSON.parse(string));
+        if (parsed.success) {
+          console.log('parsed type FileSharing', parsed);
+          // call function
+        }
+        break;
+      }
     }
   } else {
     console.log('undefined firstbyte');
-  }
-}
-
-export function parseClientMessage(data: RawData) {
-  const parsed = FileSharing.safeParse(data);
-  if (parsed.success) {
-    // call function
   }
 }
 
@@ -76,9 +70,19 @@ const file: FileSharing = {
   decodeData: 'adad',
 };
 
+const typeNumber = typeList.indexOf('Test');
 const objectString = JSON.stringify(test);
 
-identifyType(Buffer.from(String.fromCharCode(1) + '{"data":"data"}'));
+const testbytes = Buffer.from(objectString);
+const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
+const testdataToSend = Buffer.concat([testcommandbyte, testbytes]);
+// const parsed = Test.parse(JSON.parse(testbytes.toString()));
+// console.log('testparse ', parsed);
+
+parseMessage(testdataToSend);
+parseMessage(
+  Buffer.concat([Buffer.from(String.fromCharCode(typeList.indexOf('FileSharing'))), Buffer.from(JSON.stringify(file))]),
+);
 // console.log(String.fromCharCode(0) + 'this is ');
 
-await sendData(objectString, 'Test');
+//await sendData(objectString, 'Test');
