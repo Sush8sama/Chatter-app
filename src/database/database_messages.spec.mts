@@ -10,11 +10,15 @@ describe('the database manages the messages', () => {
   it('can add a new message to the database', async () => {
     let file_name = '';
     if (__filename.endsWith('js')) {
-      file_name = './src/database/database-test/database-messages-test/06-11-3023.json';
+      file_name = './src/database/database-test/database-messages-test-js/06-11-3023.json';
     } else {
-      file_name = './src/database/database-test/database-messages-test/06-11-4023.json';
+      file_name = './src/database/database-test/database-messages-test-ts/06-11-4023.json';
     }
-    writeFileSync(file_name, '{"messages": [] }');
+    try {
+      writeFileSync(file_name, '{"messages": [] }');
+    } catch (error) {
+      console.log('file does not exist yet');
+    }
     const msg: Message = {
       M_id: 'testMessageTs',
       time: '06-11-4023',
@@ -26,9 +30,10 @@ describe('the database manages the messages', () => {
       msg.M_id = 'testMessageJs';
       msg.time = '06-11-3023';
     }
+    const test_id: string = __filename.endsWith('js') ? 'js' : 'ts';
     const db = new Query(
       './src/database/database-test/database-clients-channels.json',
-      './src/database/database-test/database-messages-test',
+      './src/database/database-test/database-messages-test-' + test_id,
     );
     await db.addMessage(msg);
     let file = await promises.readFile(file_name, 'utf8');
