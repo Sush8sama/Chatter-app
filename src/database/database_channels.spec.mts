@@ -6,12 +6,16 @@ import type { DatabaseClientsChannels, Channel } from './interfaces.mjs';
 import * as fs from 'fs';
 import { Query } from './queries.mjs';
 
+let file_name: string;
+if (__filename.endsWith('.mjs')) {
+  file_name = './src/database/database-test/database-clients-channels-test1.json';
+} else {
+  file_name = './src/database/database-test/database-clients-channels-test2.json';
+}
+
 let db: Query;
 beforeEach(() => {
-  db = new Query(
-    './src/database/database-test/database-clients-channels.json',
-    './src/database/database-test/database-messages-test',
-  );
+  db = new Query(file_name, './src/database/database-test/database-messages-test');
 });
 
 describe('the database manages the channels', () => {
@@ -24,7 +28,7 @@ describe('the database manages the channels', () => {
     };
 
     db.addChannel(channelTest1);
-    const database = fs.readFileSync('./src/database/database-test/database-clients-channels.json', 'utf-8');
+    const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.channels).toEqual(new Array(channelTest1));
   });
@@ -36,11 +40,12 @@ describe('the database manages the channels', () => {
       users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
       messages: ['message1', 'message2'],
     };
+
     db.updateChannel(channelTest2);
-    const database = fs.readFileSync('./src/database/database-test/database-clients-channels.json', 'utf-8');
+    const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.channels).toEqual(new Array(channelTest2));
-    //expect(db.getChannel('123')).toEqual(channelTest2);
+    expect(db.getChannel('123')).toEqual(channelTest2);
   });
 
   it('can remove a channel from the database', () => {
@@ -51,7 +56,7 @@ describe('the database manages the channels', () => {
       messages: ['message1', 'message2'],
     };
     db.removeChannel(channelTest3.id);
-    const database = fs.readFileSync('./src/database/database-test/database-clients-channels.json', 'utf-8');
+    const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.channels.length).toEqual(0);
   });
