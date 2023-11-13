@@ -1,7 +1,7 @@
 //@authors Kobe Raspoet, Abtin Mojarad, Yusuf Taskiran
 
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
-import type { ChannelId, UserId, MessageId } from '../protocol/proto.mjs';
+import type { ChannelId, UserId, MessageId, UserNick, ChannelName } from '../protocol/proto.mjs';
 import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 
 /**
@@ -251,5 +251,57 @@ export class Query {
     }
     console.log('Channel was not found');
     return undefined;
+  }
+
+  /**
+   * get Users with a specific nickname (not unique)
+   * @param user_name: nickname
+   * @returns array with Users
+   */
+  getUsersWithUsername(user_name: UserNick) {
+    // Read file
+    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
+    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
+    const result: User[] = [];
+    for (const user of parsedData.clients) {
+      if (user.username && user.username.toLowerCase() === user_name.toLowerCase()) result.push(user);
+    }
+    return result;
+  }
+
+  /**
+   * get Channels with a specific name (not unique)
+   * @param channel_name
+   * @returns Array with channels
+   */
+  getChannelsWithName(channel_name: ChannelName) {
+    const database = readFileSync(this.database_clients_channels, 'utf-8');
+    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
+    const result: Channel[] = [];
+    for (const channel of dataParsed.channels) {
+      if (channel.name.toLowerCase() === channel_name.toLowerCase()) result.push(channel);
+    }
+    return result;
+  }
+
+  /**
+   * get channels with users with nicknames of input
+   * @param users_names : list of user nicknames
+   * @returns array of channels with users with user with these nicknames
+   */
+  getChannelsWithUsers(users_names: UserNick[]) {
+    const database = readFileSync(this.database_clients_channels, 'utf-8');
+    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
+    let users: User[] = [];
+    for (const name of users_names) {
+      users = users.concat(...this.getUsersWithUsername(name));
+    }
+    console.log(users);
+    const result: Channel[] = [];
+    if (users.length === 0) return result;
+    for (const channel of dataParsed.channels) {
+      if (users.every((user) => channel.users.includes(user.user))) result.push(channel);
+    }
+    return result;
   }
 }
