@@ -2,7 +2,7 @@
 
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
 import type { ChannelId, UserId, MessageId } from '../protocol/proto.mjs';
-import { promises, existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
+import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 
 /**
  * a class with built-in functions to modify or request data from the database
