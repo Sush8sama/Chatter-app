@@ -4,10 +4,10 @@
 import { expect, describe, it } from 'vitest';
 import type { DatabaseMessages, Message } from './interfaces.mjs';
 import { Query } from './queries.mjs';
-import { promises, writeFileSync } from 'fs';
+import { writeFileSync, readFileSync } from 'fs';
 
 describe('the database manages the messages', () => {
-  it('can add a new message to the database', async () => {
+  it('can add a new message to the database', () => {
     let file_name = '';
     if (__filename.endsWith('js')) {
       file_name = './src/database/database-test/database-messages-test-js/06-11-3023.json';
@@ -35,14 +35,17 @@ describe('the database manages the messages', () => {
       './src/database/database-test/database-clients-channels.json',
       './src/database/database-test/database-messages-test-' + test_id,
     );
-    await db.addMessage(msg);
-    let file = await promises.readFile(file_name, 'utf8');
+    //adds message
+    db.addMessage(msg);
+    let file = readFileSync(file_name, 'utf8');
     let database = JSON.parse(file) as DatabaseMessages;
     expect(database).toEqual({ messages: new Array(msg) });
-    const result = await db.getMessage(msg.M_id);
+    //gets message
+    const result = db.getMessage(msg.M_id);
     expect(result).toEqual(msg);
-    await db.removeMessage(msg.M_id);
-    file = await promises.readFile(file_name, 'utf8');
+    //removes message
+    db.removeMessage(msg.M_id);
+    file = readFileSync(file_name, 'utf8');
     database = JSON.parse(file) as DatabaseMessages;
     expect(database.messages.length).toEqual(0);
   });

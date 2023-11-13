@@ -1,14 +1,4 @@
 {
-  "clients": [
-    {
-      "user": "4",
-      "username": "jo",
-      "hashed_pass": "wajooo",
-      "channels": [
-        "500"
-      ],
-      "last_seen": "0811128"
-    }
-  ],
+  "clients": [],
   "channels": []
 }

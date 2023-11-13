@@ -8,8 +8,9 @@ import type { ChannelInfo } from '../chat-channel/channels.mjs';
 import * as z from 'zod';
 
 export const ChannelInfoSchema = z.object({
+  channelName: z.string().refine((channelName) => !channelName.includes('!')),
   channelID: z.string().refine((channelID) => !channelID.includes('!')),
-  email: z.string().refine((email) => !email.includes('!')),
+  user: z.string().refine((user) => !user.includes('!')),
   action: z.string().refine((action) => !action.includes('!')),
 });
 export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
@@ -39,8 +40,9 @@ function handleUserMessage(message: string) {
   switch (messageSplit[0]) {
     case 'join': {
       const channel: ChannelInfo = ChannelInfoSchema.parse({
-        email: messageSplit[2],
+        channelName: messageSplit[1],
         channelID: messageSplit[1],
+        user: messageSplit[2],
         action: 'join',
       });
       const channelString = JSON.stringify(channel, null);
@@ -49,8 +51,9 @@ function handleUserMessage(message: string) {
     }
     case 'leave': {
       const channel: ChannelInfo = ChannelInfoSchema.parse({
-        email: messageSplit[2],
+        channelName: messageSplit[1],
         channelID: messageSplit[1],
+        user: messageSplit[2],
         action: 'leave',
       });
       const channelString = JSON.stringify(channel, null);
