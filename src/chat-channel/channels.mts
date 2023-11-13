@@ -8,15 +8,15 @@ export interface ChannelInfo {
   action: string;
 }
 
-interface Channels {
-  channel: {
+export interface Channels {
+  channels: {
     channelID: string;
     users: string[];
     messageID: string[];
   }[];
 }
 
-const allChannels: Channels = { channel: [] };
+export const allChannels: Channels = { channels: [] };
 
 export function userInput(clientInput: string) {
   // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
@@ -31,9 +31,9 @@ export function userInput(clientInput: string) {
   }
 }
 
-function joinChannel(channelRequest: ChannelInfo) {
+export function joinChannel(channelRequest: ChannelInfo) {
   let channelExists: boolean = false;
-  for (const channel of allChannels.channel) {
+  for (const channel of allChannels.channels) {
     const oldChannel: ChannelInfo = {
       channelID: channel.channelID,
       email: channelRequest.email,
@@ -41,7 +41,7 @@ function joinChannel(channelRequest: ChannelInfo) {
     };
     leaveChannel(oldChannel);
   }
-  for (const channel of allChannels.channel) {
+  for (const channel of allChannels.channels) {
     if (channelRequest.channelID === channel.channelID) {
       channel.users.push(channelRequest.email);
       channelExists = true;
@@ -53,16 +53,16 @@ function joinChannel(channelRequest: ChannelInfo) {
       users: [channelRequest.email],
       messageID: [],
     };
-    allChannels.channel.push(newChannel);
+    allChannels.channels.push(newChannel);
   }
   for (const client of wsServer.clients) {
     client.send(channelRequest.email + ' joined channel ' + channelRequest.channelID);
   }
 }
 
-function leaveChannel(channelRequest: ChannelInfo) {
+export function leaveChannel(channelRequest: ChannelInfo) {
   let channelExists: boolean = false;
-  for (const channel of allChannels.channel) {
+  for (const channel of allChannels.channels) {
     if (channelRequest.channelID === channel.channelID) {
       channelExists = true;
       for (const user of channel.users) {
