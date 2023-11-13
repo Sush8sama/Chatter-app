@@ -1,0 +1,55 @@
+// @author Abtin Mojarad
+// @date 06-11-2023
+
+import { expect, describe, it } from 'vitest';
+import type { DatabaseClientsChannels, Channel } from './interfaces.mjs';
+import * as fs from 'fs';
+import { Query } from './queries.mjs';
+
+const db = new Query(
+  './src/database/database-test/database-clients-channels.json',
+  './src/database/database-test/database-messages-test',
+);
+
+describe('the database manages the channels', () => {
+  it('can add a channel to the database', () => {
+    const channelTest1: Channel = {
+      name: 'channelTest',
+      id: '123',
+      users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
+      messages: ['message1', 'message2'],
+    };
+
+    db.addChannel(channelTest1);
+    const database = fs.readFileSync('./src/database/database-test/database-clients-channels.json', 'utf-8');
+    const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
+    expect(databaseParsed.channels).toEqual(new Array(channelTest1));
+  });
+
+  it('can update and return a given channel from the database', () => {
+    const channelTest2: Channel = {
+      name: 'channelTestUpdatedName',
+      id: '123',
+      users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
+      messages: ['message1', 'message2'],
+    };
+    db.updateChannel(channelTest2);
+    const database = fs.readFileSync('./src/database/database-test/database-clients-channels.json', 'utf-8');
+    const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
+    expect(databaseParsed.channels).toEqual(new Array(channelTest2));
+    expect(db.getChannel('123')).toEqual(channelTest2);
+  });
+
+  it('can remove a channel from the database', () => {
+    const channelTest3: Channel = {
+      name: 'channelTest',
+      id: '123',
+      users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
+      messages: ['message1', 'message2'],
+    };
+    db.removeChannel(channelTest3.id);
+    const database = fs.readFileSync('./src/database/database-test/database-clients-channels.json', 'utf-8');
+    const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
+    expect(databaseParsed.channels.length).toEqual(0);
+  });
+});

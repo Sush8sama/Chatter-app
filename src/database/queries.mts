@@ -1,6 +1,6 @@
-import type { User, Channel, Message, DatabaseMessages } from './interfaces.mjs';
+import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
 import type { ChannelId, UserId, MessageId } from '../protocol/proto.mjs';
-import { promises, existsSync, readdirSync } from 'fs';
+import { promises, existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 
 export class Query {
   database_clients_channels: string;
@@ -13,8 +13,18 @@ export class Query {
 
   addUser(client: User) {}
 
-  addChannel(channel: Channel) {}
+  addChannel(channel: Channel): void {
+    const database = readFileSync(this.database_clients_channels, 'utf-8');
+    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
 
+    if (dataParsed.channels.some((existingChannel) => existingChannel.id === channel.id)) {
+      console.log('Channel already exists');
+    } else {
+      dataParsed.channels.push(channel);
+      writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
+      console.log('Successfully added new channel');
+    }
+  }
   async addMessage(message: Message) {
     const time = message.time.split(' ');
     const date = time[0];
@@ -30,10 +40,7 @@ export class Query {
       await promises.writeFile(path, JSON.stringify(database, undefined, 2));
     }
   }
-
   removeUser(userID: UserId) {}
-
-  removeChannel(channel: ChannelId) {}
 
   async removeMessage(message: MessageId) {
     const files_messages: string[] = readdirSync(this.database_messages);
@@ -51,14 +58,42 @@ export class Query {
     }
   }
 
+  removeChannel(channel: ChannelId): void {
+    const database = readFileSync(this.database_clients_channels, 'utf-8');
+    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
+
+    if (dataParsed.channels.some((existingChannel) => existingChannel.id !== channel)) {
+      console.log('Channel does not exist');
+    } else {
+      for (const chan of dataParsed.channels) {
+        if (chan.id === channel) {
+          const indexOfChannel = dataParsed.channels.indexOf(chan);
+          dataParsed.channels.splice(indexOfChannel);
+          writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
+          console.log('Channel removed succesfully');
+        }
+      }
+    }
+  }
+
   updateUser(user: User) {}
 
-  upateChannel(channel: Channel) {}
+  updateChannel(channel: Channel): void {
+    const database = readFileSync(this.database_clients_channels, 'utf-8');
+    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
 
-  getUser(userid: UserId) {}
-
-  getChannel(channelid: ChannelId) {}
-
+    if (dataParsed.channels.some((existingChannel) => existingChannel.id !== channel.id)) {
+      console.log('Channel does not exist');
+    } else {
+      for (let i = 0; i < dataParsed.channels.length; i++) {
+        if (dataParsed.channels[i]?.id === channel.id) {
+          dataParsed.channels[i] = channel;
+          writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
+          console.log('Channel succesfully updated');
+        }
+      }
+    }
+  }
   async getMessage(messageid: MessageId) {
     const files_messages: string[] = readdirSync(this.database_messages);
     for (const file of files_messages) {
@@ -71,5 +106,19 @@ export class Query {
       }
     }
     return undefined;
+  }
+
+  getUser(userid: UserId) {}
+
+  getChannel(channelid: ChannelId): Channel | void {
+    const database = readFileSync(this.database_clients_channels, 'utf-8');
+    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
+
+    for (const chanid of dataParsed.channels) {
+      if (chanid.id === channelid) {
+        return chanid;
+      }
+    }
+    console.log('Channel was not found');
   }
 }
