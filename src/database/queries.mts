@@ -1,4 +1,5 @@
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
+
 import type { ChannelId, UserId, MessageId } from '../protocol/proto.mjs';
 import { promises, existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
 
@@ -11,7 +12,30 @@ export class Query {
     this.database_messages = database_messages;
   }
 
-  addUser(client: User) {}
+  addUser(client: User) {
+
+    // Read file
+    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
+    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
+
+    // User present check
+    if (parsedData && parsedData.clients) {
+      for (const user of parsedData.clients) {
+        if (user.user === client.user) {
+          console.log("Client already present");
+          return 0;
+        }
+      }
+    }
+
+    // Add to list
+    parsedData.clients.push(client);
+
+    // Write to file
+    writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
+    console.log("Client succesfully added");
+    return 1;
+  }
 
   addChannel(channel: Channel): void {
     const database = readFileSync(this.database_clients_channels, 'utf-8');
@@ -40,7 +64,29 @@ export class Query {
       await promises.writeFile(path, JSON.stringify(database, undefined, 2));
     }
   }
-  removeUser(userID: UserId) {}
+  removeUser(userID: UserId) {
+
+    let counter = 0;
+
+    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
+    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
+
+    // User present check
+    if (parsedData && parsedData.clients) {
+      for (const user of parsedData.clients) {
+        if (user.user === userID) {
+          // remove from list
+          parsedData.clients.splice(counter);
+          writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
+          console.log("Client succesfully removed");
+          return 1;
+        }
+        counter++;
+      }
+    }
+      console.log("Client not present");
+      return 0;
+    }
 
   async removeMessage(message: MessageId) {
     const files_messages: string[] = readdirSync(this.database_messages);
@@ -76,7 +122,33 @@ export class Query {
     }
   }
 
-  updateUser(user: User) {}
+  updateUser(client: User) {
+
+    // Read file
+    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
+    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
+
+     // User present check
+     if (parsedData && parsedData.clients) {
+      for (const user of parsedData.clients) {
+        if (user.user === client.user) {
+
+          // Update user info
+          user.user = client.user;
+          if (client.username !== undefined) {
+          user.username = String(client.username);}
+          user.channels = client.channels;
+          user.hashed_pass = client.hashed_pass;
+          user.last_seen = client.last_seen;
+          writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
+          console.log("User updated")
+          return 1;
+        }
+      }
+    }
+    console.log("User not present");
+    return 0;
+  }
 
   updateChannel(channel: Channel): void {
     const database = readFileSync(this.database_clients_channels, 'utf-8');
@@ -108,7 +180,26 @@ export class Query {
     return undefined;
   }
 
-  getUser(userid: UserId) {}
+  getUser(userid: UserId) {
+
+    // Read file
+    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
+    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
+
+    // User present check
+    if (parsedData && parsedData.clients) {
+      for (const user of parsedData.clients) {
+        if (user.user === userid) {
+
+          // return user
+          console.log("Client returned");
+          return user;
+        }
+      }
+  }
+  console.log("Client not present")
+  return 0;
+}
 
   getChannel(channelid: ChannelId): Channel | void {
     const database = readFileSync(this.database_clients_channels, 'utf-8');
@@ -122,3 +213,4 @@ export class Query {
     console.log('Channel was not found');
   }
 }
+
