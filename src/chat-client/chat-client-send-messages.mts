@@ -1,3 +1,6 @@
+// @author Luna Mei Baeyens, Joran Dams
+// @date 2023-11-13
+
 import * as readline from 'readline';
 import ws from './chat-client.mjs';
 import { WebSocket } from 'ws';
@@ -11,6 +14,9 @@ export const ChannelInfoSchema = z.object({
 });
 export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
 
+/*
+Reads the user input.
+*/
 function sendUserMessage(): Promise<void> {
   return new Promise((resolve) => {
     const rl = readline.createInterface({
@@ -19,43 +25,49 @@ function sendUserMessage(): Promise<void> {
       terminal: false,
     });
     rl.question('', (message) => {
-      if (message === 'logout') {
-        ws.close();
-        resolve();
-      } else {
-        const messageSplit: string[] = message.split(' ');
-        switch (messageSplit[0]) {
-          case 'join': {
-            const channel: ChannelInfo = ChannelInfoSchema.parse({
-              email: messageSplit[2],
-              channelID: messageSplit[1],
-              action: 'join',
-            });
-            const channelString = JSON.stringify(channel, null);
-            ws.send(channelString);
-            break;
-          }
-          case 'leave': {
-            const channel: ChannelInfo = ChannelInfoSchema.parse({
-              email: messageSplit[2],
-              channelID: messageSplit[1],
-              action: 'leave',
-            });
-            const channelString = JSON.stringify(channel, null);
-            ws.send(channelString);
-            break;
-          }
-          case 'send_file': {
-            console.log('not yet implemented');
-            break;
-          }
-          default:
-            ws.send(message);
-        }
-        resolve();
-      }
+      handleUserMessage(message);
+      resolve();
     });
   });
+}
+
+/*
+Takes message and acts according to the given instruction and sends it to the server.
+*/
+function handleUserMessage(message: string) {
+  const messageSplit: string[] = message.split(' ');
+  switch (messageSplit[0]) {
+    case 'join': {
+      const channel: ChannelInfo = ChannelInfoSchema.parse({
+        email: messageSplit[2],
+        channelID: messageSplit[1],
+        action: 'join',
+      });
+      const channelString = JSON.stringify(channel, null);
+      ws.send(channelString);
+      break;
+    }
+    case 'leave': {
+      const channel: ChannelInfo = ChannelInfoSchema.parse({
+        email: messageSplit[2],
+        channelID: messageSplit[1],
+        action: 'leave',
+      });
+      const channelString = JSON.stringify(channel, null);
+      ws.send(channelString);
+      break;
+    }
+    case 'send_file': {
+      console.log('not yet implemented');
+      break;
+    }
+    case 'logout': {
+      ws.close();
+      break;
+    }
+    default:
+      ws.send(message);
+  }
 }
 
 async function sendUserMessages() {
