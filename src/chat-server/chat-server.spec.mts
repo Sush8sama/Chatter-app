@@ -1,10 +1,17 @@
-// author: Dirk Nuyens
-// date: 2022-10-24
+// @author Lars Jacobs, Wouter Lambrecht, Hanzhe Wang
+// @date 2023-11-13
 
 import { expect, describe, it, vi } from 'vitest';
 
 import { MockWebSocketServer, MockWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from './chat-server.mjs';
+import type { Test } from '../help-functions/type-parsing/protocol-types.mjs';
+import {
+  parseMessageFromClient,
+  parseMessageFromServer,
+  sendData,
+} from '../help-functions/type-parsing/data-parser.mjs';
+import { WebSocket } from 'ws';
 
 async function flushPromises() {
   await new Promise<void>((resolve) => setTimeout(resolve));
@@ -15,29 +22,42 @@ describe('ChatServer', () => {
     const fakeURL = 'ws://fake-url-1';
     const wss = new MockWebSocketServer(fakeURL);
     const chatServer = new ChatServer(wss);
-    const serverSpy = vi.spyOn(chatServer, 'onClientMessage');
+    const serverSpy = vi.spyOn(chatServer, 'onClientRawMessage');
     const receivedData = new Array<string>();
+    const ws = new WebSocket(fakeURL);
     const ws1 = new MockWebSocket(fakeURL, 'client-1');
     const ws2 = new MockWebSocket(fakeURL, 'client-2');
     expect(wss.socketsClientToServer.has(ws1)).toEqual(true);
     expect(wss.socketsClientToServer.has(ws2)).toEqual(true);
     const p1 = new Promise<void>((resolve) => {
       ws1.on('message', (data) => {
-        receivedData.push(data.toString());
+        const parsed = parseMessageFromServer(data, ws);
+        if (typeof parsed !== 'string') {
+          throw new Error('parsed failed');
+        }
+        receivedData.push(parsed);
         resolve();
       });
     });
     const p2 = new Promise<void>((resolve) => {
       ws2.on('message', (data) => {
-        receivedData.push(data.toString());
+        const parsed = parseMessageFromServer(data, ws);
+        if (typeof parsed !== 'string') {
+          throw new Error('parsed failed');
+        }
+        receivedData.push(parsed);
         resolve();
       });
     });
     await flushPromises();
-    ws1.send('hello');
+    const test: Test = {
+      data: 'data',
+    };
+    sendData(JSON.stringify(test), 'Test', ws1);
     await Promise.all([p1, p2]);
     expect(serverSpy).toHaveBeenCalled();
-    expect(wss.data).toEqual(['hello']);
-    expect(receivedData).toEqual(['hello', 'hello']);
+    const parsed = parseMessageFromClient(wss.data[0] as Buffer, chatServer, ws1);
+    expect(parsed).toEqual(test);
+    expect(receivedData).toEqual(['data', 'data']);
   });
 });

@@ -1,3 +1,17 @@
+// @author Lars Jacobs, Wouter Lambrecht, Hanzhe Wang
+// @date 2023-11-06
+
+// PROTOCOL OBJECTS
+// -> format:
+// const ObjectName = z.object({
+//   key1: z.type(),
+//   key2: z.type(),
+//   ...
+// });
+// export type ObjectName = z.infer<typeof ObjectName>;
+//
+// -> add 'ObjectName' to typeList
+
 import { z } from 'zod';
 
 export const Test = z.object({

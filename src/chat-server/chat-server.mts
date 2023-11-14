@@ -1,10 +1,11 @@
-// author: Dirk Nuyens
-// date: 2023-10-30
+// author: Dirk Nuyens, Lars Jacobs, Wouter Lambrecht, Hanzhe Wang
+// date: 2023-11-13
 
-import { WebSocket, type RawData } from 'ws';
+import type { RawData } from 'ws';
 import type { IncomingMessage } from 'node:http';
-import type { ChannelId, ChannelName, Message } from '../protocol/proto.mjs';
+import type { ChannelId, ChannelName } from '../protocol/proto.mjs';
 import type { IWebSocket, IWebSocketServer } from '../protocol/ws-interface.mjs';
+import { parseMessageFromClient } from '../help-functions/type-parsing/data-parser.mjs';
 
 import Debug from 'debug';
 const debug = Debug('chatter:ChatServer');
@@ -50,19 +51,7 @@ export class ChatServer {
   onClientRawMessage(ws: IWebSocket, data: RawData, _isBinary: boolean) {
     debug('Received raw message %o', data);
     // Now do something (parse the message and act accordingly).
-    // Assume the message is just a text string for now: (FIXME, this is where you need to use zod...)
-    const msg = data.toString();
-    this.onClientMessage(ws, { msg });
-  }
-
-  onClientMessage(_ws: IWebSocket, msg: Message) {
-    debug('Received message %o', msg);
-    // Let's send this message to all connected clients for now (including ourselves):
-    for (const client of this.server.clients) {
-      if (client.readyState === WebSocket.OPEN) {
-        client.send(msg.msg);
-      }
-    }
+    parseMessageFromClient(data, this, ws);
   }
 
   onClientClose(code: number, reason: Buffer) {
