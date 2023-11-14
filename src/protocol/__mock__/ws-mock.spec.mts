@@ -3,7 +3,7 @@
 
 import { expect, describe, it } from 'vitest';
 
-import { MockWebSocket, MockWebSocketServer } from './ws-mock.mjs';
+import { MockIWebSocket, MockWebSocketServer } from './ws-mock.mjs';
 
 // async function flushPromises() {
 //   await new Promise((resolve) => setTimeout(resolve));
@@ -11,12 +11,12 @@ import { MockWebSocket, MockWebSocketServer } from './ws-mock.mjs';
 
 describe('MockWebSocket', () => {
   it('has state CONNECTING when there is no MockWebSocketServer', () => {
-    const ws = new MockWebSocket('fakeURL', 'socket-1');
+    const ws = new MockIWebSocket('fakeURL', 'socket-1');
     expect(ws.readyState).toEqual(0);
   });
 
   it('fires event listeners on receive', async () => {
-    const ws = new MockWebSocket('fakeURL', 'socket-1');
+    const ws = new MockIWebSocket('fakeURL', 'socket-1');
     // first put the event handler
     let d = '';
     const p = new Promise<void>((resolve) => {
@@ -32,7 +32,7 @@ describe('MockWebSocket', () => {
   });
 
   it('fires event listeners on receive with multiple listeners', async () => {
-    const ws = new MockWebSocket('fakeURL', 'socket-1');
+    const ws = new MockIWebSocket('fakeURL', 'socket-1');
     let d2 = '';
     const p2 = new Promise<void>((done2) => {
       // Note: do not put expect inside a promise...
@@ -61,13 +61,13 @@ describe('MockWebSocketServer', () => {
   const wss = new MockWebSocketServer(fakeURL);
 
   it('allows a MockWebSocket to connect', () => {
-    const ws = new MockWebSocket(fakeURL, 'socket-1');
+    const ws = new MockIWebSocket(fakeURL, 'socket-1');
     expect(wss.socketsClientToServer.has(ws)).toEqual(true);
   });
 
   describe('MockWebSocket', () => {
     it('signals the connection is open and has state OPEN', async () => {
-      const ws = new MockWebSocket(fakeURL, 'socket-2');
+      const ws = new MockIWebSocket(fakeURL, 'socket-2');
       let b = undefined;
       const p = new Promise<void>((resolve) => {
         // Note: do not put expect inside a promise...
@@ -83,7 +83,7 @@ describe('MockWebSocketServer', () => {
   });
 
   it('delivers a message from client to server and server to client', async () => {
-    const ws3 = new MockWebSocket(fakeURL, 'socket-3');
+    const ws3 = new MockIWebSocket(fakeURL, 'socket-3');
     const ws3ServerEnd = wss.socketsClientToServer.get(ws3);
     expect(ws3ServerEnd).toBeDefined();
     expect(ws3ServerEnd?.end).toEqual('server');

@@ -1,5 +1,5 @@
-// author: Dirk Nuyens
-// date: 2022-10-24
+// author: Dirk Nuyens, Wouter Lambrecht
+// date: 2022-11-14
 
 import {
   WebSocket,
@@ -271,7 +271,7 @@ export class DummyWebSocket implements WebSocket {
   }
 }
 
-export class MockWebSocket implements IWebSocket {
+export class MockIWebSocket implements IWebSocket {
   readonly fakeURL: string; /// The name of the MockWebSocketServer this socket belongs to (being either server or client side)
   readonly name: string; /// A name given by the user to this MockWebSocket to make it easier to read debug output
   readonly end: 'server' | 'client'; /// Which end of the connection is this socket on
@@ -291,7 +291,7 @@ export class MockWebSocket implements IWebSocket {
    * Note we have a socket on the client side and on the server side.
    */
   constructor(fakeURL: string, id = '', end: 'client' | 'server' = 'client') {
-    debug(`new MockWebSocket(${fakeURL}, ${id}, ${end})`);
+    debug(`new MockIWebSocket(${fakeURL}, ${id}, ${end})`);
     this.fakeURL = fakeURL;
     this.name = id;
     this.end = end;
@@ -352,10 +352,10 @@ export class MockWebSocketServer implements IWebSocketServer {
 
   fakeURL: string;
   data = new Array<string | Buffer>(); /// An array keeping track of all the messages being passed through this server for debugging
-  socketsClientToServer = new Map<MockWebSocket, MockWebSocket>(); /// Map from server to client side (we have a client side and a server side...)
-  socketsServerToClient = new Map<MockWebSocket, MockWebSocket>(); /// Map from server to client side
+  socketsClientToServer = new Map<MockIWebSocket, MockIWebSocket>(); /// Map from server to client side (we have a client side and a server side...)
+  socketsServerToClient = new Map<MockIWebSocket, MockIWebSocket>(); /// Map from server to client side
 
-  readonly clients = new Set<MockWebSocket>(); // These are the client sides
+  readonly clients = new Set<MockIWebSocket>(); // These are the client sides
 
   onConnectionCbs = new Array<IWebSocketServerEvents['connection']>();
   onCloseCbs = new Array<IWebSocketServerEvents['close']>();
@@ -386,9 +386,9 @@ export class MockWebSocketServer implements IWebSocketServer {
     return this;
   }
 
-  connectClient(client: MockWebSocket) {
+  connectClient(client: MockIWebSocket) {
     if (client.end === 'server') return;
-    const serverSide = new MockWebSocket(this.fakeURL, client.name, 'server');
+    const serverSide = new MockIWebSocket(this.fakeURL, client.name, 'server');
     this.clients.add(serverSide);
     this.socketsClientToServer.set(client, serverSide);
     this.socketsServerToClient.set(serverSide, client);
@@ -402,7 +402,7 @@ export class MockWebSocketServer implements IWebSocketServer {
     });
   }
 
-  sendToOtherEnd(socket: MockWebSocket, data: Buffer | string) {
+  sendToOtherEnd(socket: MockIWebSocket, data: Buffer | string) {
     const otherEnd =
       socket.end === 'server' ? this.socketsServerToClient.get(socket) : this.socketsClientToServer.get(socket);
     debug(`${socket.id}`, '->', `${otherEnd?.id ?? ''}`);

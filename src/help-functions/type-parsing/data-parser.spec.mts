@@ -3,7 +3,7 @@
 
 import { expect, describe, it } from 'vitest';
 
-import { MockWebSocketServer, MockWebSocket, DummyWebSocket } from '../../protocol/__mock__/ws-mock.mjs';
+import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../../protocol/__mock__/ws-mock.mjs';
 import { typeList, type Test } from './protocol-types.mjs';
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -21,7 +21,7 @@ describe('Data parser', () => {
   const chatServer = new ChatServer(wss);
 
   it('Send Test data to the server in the correct format', () => {
-    const ws = new MockWebSocket(fakeURL, 'client-1');
+    const ws = new MockIWebSocket(fakeURL, 'client-1');
 
     sendData(objectString, 'Test', ws);
     const expected = testBytes;
@@ -34,7 +34,7 @@ describe('Data parser', () => {
   });
 
   it('Server receives Test data from client', () => {
-    const ws = new MockWebSocket(fakeURL, 'client-1');
+    const ws = new MockIWebSocket(fakeURL, 'client-1');
     expect(() => {
       parseMessageFromClient(testBytes, chatServer, ws);
     }).not.toThrow();

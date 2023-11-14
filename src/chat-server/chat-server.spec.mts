@@ -3,7 +3,7 @@
 
 import { expect, describe, it, vi } from 'vitest';
 
-import { MockWebSocketServer, MockWebSocket, DummyWebSocket } from '../protocol/__mock__/ws-mock.mjs';
+import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from './chat-server.mjs';
 import type { Test } from '../help-functions/type-parsing/protocol-types.mjs';
 import {
@@ -25,8 +25,8 @@ describe('ChatServer', () => {
     const receivedData = new Array<string>();
     // const ws = new WebSocket(fakeURL);
     const ws = new DummyWebSocket(fakeURL);
-    const ws1 = new MockWebSocket(fakeURL, 'client-1');
-    const ws2 = new MockWebSocket(fakeURL, 'client-2');
+    const ws1 = new MockIWebSocket(fakeURL, 'client-1');
+    const ws2 = new MockIWebSocket(fakeURL, 'client-2');
     expect(wss.socketsClientToServer.has(ws1)).toEqual(true);
     expect(wss.socketsClientToServer.has(ws2)).toEqual(true);
     const p1 = new Promise<void>((resolve) => {
