@@ -3,7 +3,7 @@
 
 import { expect, describe, it } from 'vitest';
 
-import { MockIWebSocket, MockWebSocketServer } from './ws-mock.mjs';
+import { DummyWebSocket, MockIWebSocket, MockWebSocketServer } from './ws-mock.mjs';
 
 // async function flushPromises() {
 //   await new Promise((resolve) => setTimeout(resolve));
@@ -110,5 +110,126 @@ describe('MockWebSocketServer', () => {
     });
     await p2;
     expect(d).toEqual('from me as well');
+  });
+  it('throws an error when a MockWebSocket tries to connect twice', () => {
+    expect(() => {
+      const wss = new MockWebSocketServer(fakeURL);
+      wss;
+    }).toThrow();
+  });
+});
+
+describe('DummyWebSocket', () => {
+  const dws = new DummyWebSocket('fakeURL');
+  it('throws an error on close', () => {
+    expect(() => {
+      dws.close();
+    }).toThrow();
+  });
+  it('throws an error on ping', () => {
+    expect(() => {
+      dws.ping();
+    }).toThrow();
+  });
+  it('throws an error on pong', () => {
+    expect(() => {
+      dws.pong();
+    }).toThrow();
+  });
+  it('throws an error on send', () => {
+    expect(() => {
+      dws.send('hello');
+    }).toThrow();
+  });
+  it('throws an error on terminate', () => {
+    expect(() => {
+      dws.terminate();
+    }).toThrow();
+  });
+  it('throws an error on pause', () => {
+    expect(() => {
+      dws.pause();
+    }).toThrow();
+  });
+  it('throws an error on resume', () => {
+    expect(() => {
+      dws.resume();
+    }).toThrow();
+  });
+  it('throws an error on addEventListener', () => {
+    expect(() => {
+      dws.addEventListener('message', () => {});
+    }).toThrow();
+  });
+  it('throws an error on removeEventListener', () => {
+    expect(() => {
+      dws.removeEventListener('message', () => {});
+    }).toThrow();
+  });
+  it('throws an error on unexpected-response', () => {
+    expect(() => {
+      dws.emit('unexpected-response');
+    }).toThrow();
+  });
+  it('throws an error on addListener', () => {
+    expect(() => {
+      dws.addListener('message', () => {});
+    }).toThrow();
+  });
+  it('throws an error on removeListener', () => {
+    expect(() => {
+      dws.removeListener('message', () => {});
+    }).toThrow();
+  });
+  it('throws an error on removeAllListeners', () => {
+    expect(() => {
+      dws.removeAllListeners('message');
+    }).toThrow();
+  });
+  it('throws an error on setMaxListeners', () => {
+    expect(() => {
+      dws.setMaxListeners(1);
+    }).toThrow();
+  });
+  it('throws an error on getMaxListeners', () => {
+    expect(() => {
+      dws.getMaxListeners();
+    }).toThrow();
+  });
+  it('throws an error on listeners', () => {
+    expect(() => {
+      dws.listeners('message');
+    }).toThrow();
+  });
+  it('throws an error on rawListeners', () => {
+    expect(() => {
+      dws.rawListeners('message');
+    }).toThrow();
+  });
+  it('throws an error on emit', () => {
+    expect(() => {
+      dws.emit('message', 'hello');
+    }).toThrow();
+  });
+  it('throws an error on listenerCount', () => {
+    expect(() => {
+      dws.listenerCount('message');
+    }).toThrow();
+  });
+  it('throws an error on prependListener', () => {
+    expect(() => {
+      dws.prependListener('message', () => {});
+    }).toThrow();
+  });
+  it('throws an error on prependONceListener', () => {
+    expect(() => {
+      dws.prependOnceListener('message', () => {});
+    }).toThrow();
+  });
+  it('throws an error on eventNames', () => {
+    const ws = new DummyWebSocket('fakeURL');
+    expect(() => {
+      ws.eventNames();
+    }).toThrow();
   });
 });

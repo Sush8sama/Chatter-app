@@ -59,6 +59,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
      *  // call function to handle the data
      *  return;
      * }
+     * Don't forget to also add a test for your case in data-parser.spec.mts!
      */
     case 'Test': {
       const parsed = Test.parse(JSON.parse(string));

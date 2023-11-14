@@ -28,4 +28,4 @@ export const FileSharing = z.object({
 });
 export type FileSharing = z.infer<typeof FileSharing>;
 
-export const typeList = ['FileSharing', 'Test'];
+export const typeList = ['Not_Implemented', 'Test', 'FileSharing'];

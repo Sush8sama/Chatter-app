@@ -1,7 +1,7 @@
 // @author Lars Jacobs, Wouter Lambrecht, Hanzhe Wang
 // @date 2023-11-13
 
-import { expect, describe, it, vi } from 'vitest';
+import { expect, describe, it, vi, vitest } from 'vitest';
 
 import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from './chat-server.mjs';
@@ -16,17 +16,18 @@ async function flushPromises() {
   await new Promise<void>((resolve) => setTimeout(resolve));
 }
 
+const fakeURL = 'ws://fake-url-1';
+const wss = new MockWebSocketServer(fakeURL);
+const chatServer = new ChatServer(wss);
+const serverSpy = vi.spyOn(chatServer, 'onClientRawMessage');
+const receivedData = new Array<string>();
+// const ws = new WebSocket(fakeURL);
+const ws = new DummyWebSocket(fakeURL);
+const ws1 = new MockIWebSocket(fakeURL, 'client-1');
+const ws2 = new MockIWebSocket(fakeURL, 'client-2');
+
 describe('ChatServer', () => {
   it('All connected clients receive all messages (in our dummy test setup where we broadcast to all clients)', async () => {
-    const fakeURL = 'ws://fake-url-1';
-    const wss = new MockWebSocketServer(fakeURL);
-    const chatServer = new ChatServer(wss);
-    const serverSpy = vi.spyOn(chatServer, 'onClientRawMessage');
-    const receivedData = new Array<string>();
-    // const ws = new WebSocket(fakeURL);
-    const ws = new DummyWebSocket(fakeURL);
-    const ws1 = new MockIWebSocket(fakeURL, 'client-1');
-    const ws2 = new MockIWebSocket(fakeURL, 'client-2');
     expect(wss.socketsClientToServer.has(ws1)).toEqual(true);
     expect(wss.socketsClientToServer.has(ws2)).toEqual(true);
     const p1 = new Promise<void>((resolve) => {
@@ -59,5 +60,23 @@ describe('ChatServer', () => {
     const parsed = parseMessageFromClient(wss.data[0] as Buffer, chatServer, ws1);
     expect(parsed).toEqual(test);
     expect(receivedData).toEqual(['data', 'data']);
+  });
+  //placeholder test
+  it('debugs on client close', () => {
+    const spy = vitest.spyOn(chatServer, 'onClientClose');
+    chatServer.onClientClose(0, Buffer.from(''));
+    expect(spy).toHaveBeenCalled();
+  });
+  // placeholder test
+  it('debugs on server close', () => {
+    const spy = vitest.spyOn(chatServer, 'onServerClose');
+    chatServer.onServerClose();
+    expect(spy).toHaveBeenCalled();
+  });
+  // placeholder test
+  it('debugs on server error', () => {
+    const spy = vitest.spyOn(chatServer, 'onServerError');
+    chatServer.onServerError(new Error());
+    expect(spy).toHaveBeenCalled();
   });
 });
