@@ -3,7 +3,7 @@
 
 import { expect, describe, it, vi } from 'vitest';
 
-import { MockWebSocketServer, MockWebSocket } from '../protocol/__mock__/ws-mock.mjs';
+import { MockWebSocketServer, MockWebSocket, DummyWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from './chat-server.mjs';
 import type { Test } from '../help-functions/type-parsing/protocol-types.mjs';
 import {
@@ -11,7 +11,6 @@ import {
   parseMessageFromServer,
   sendData,
 } from '../help-functions/type-parsing/data-parser.mjs';
-import { WebSocket } from 'ws';
 
 async function flushPromises() {
   await new Promise<void>((resolve) => setTimeout(resolve));
@@ -24,7 +23,8 @@ describe('ChatServer', () => {
     const chatServer = new ChatServer(wss);
     const serverSpy = vi.spyOn(chatServer, 'onClientRawMessage');
     const receivedData = new Array<string>();
-    const ws = new WebSocket(fakeURL);
+    // const ws = new WebSocket(fakeURL);
+    const ws = new DummyWebSocket(fakeURL);
     const ws1 = new MockWebSocket(fakeURL, 'client-1');
     const ws2 = new MockWebSocket(fakeURL, 'client-2');
     expect(wss.socketsClientToServer.has(ws1)).toEqual(true);
