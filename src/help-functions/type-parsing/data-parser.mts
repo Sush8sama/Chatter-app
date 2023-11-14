@@ -1,0 +1,122 @@
+// @author Lars Jacobs, Wouter Lambrecht, Hanzhe Wang
+// @date 2023-11-13
+
+import { WebSocket, type RawData } from 'ws';
+
+import { FileSharing, Test, typeList } from './protocol-types.mjs';
+import type { IWebSocket } from '../../protocol/ws-interface.mjs';
+import type { ChatServer } from '../../chat-server/chat-server.mjs';
+
+/**
+ * Send data to the server or client.
+ * Takes string from zodobject as input (JSON.stringify(zodobject)), string (name of zod object/type) and WebSocket as input.
+ */
+export function sendData(objectString: string, command: string, ws: WebSocket | IWebSocket): void {
+  const typeNumber = typeList.indexOf(command);
+  if (typeNumber === -1) throw new Error('type not found');
+  const bytes = Buffer.from(objectString);
+  const commandbyte = Buffer.from(String.fromCharCode(typeNumber));
+  const dataToSend = Buffer.concat([commandbyte, bytes]);
+  ws.send(dataToSend);
+}
+
+/**
+ * Extract the type and message from the received data.
+ * Takes RawData as input.
+ */
+export function preParseMessage(data: RawData): [string, string] {
+  const dataBuffer = Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data);
+
+  const bytes = dataBuffer as Uint8Array;
+  const firstByte = bytes[0];
+  if (firstByte === undefined) {
+    throw new Error('undefined firstbyte');
+  }
+  const typeString = typeList[firstByte];
+  if (typeString === undefined) {
+    throw new Error('undefined type');
+  }
+  const endbytes = bytes.slice(1);
+  const string = endbytes.toString();
+  return [typeString, string];
+}
+
+/**
+ * SERVER-SIDE
+ * Parses received data from client according to the correct zodobject.
+ * Calls the correct function to handle the data.
+ * A ChatServer and IWebSocket can be used if needed.
+ */
+export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket) {
+  const preParsed = preParseMessage(data);
+  const [type, string] = preParsed;
+  switch (type) {
+    /**
+     * Add a case for each zodobject.
+     * -> format:
+     * case 'ObjectName': {
+     *  const parsed = ObjectName.parse(JSON.parse(string));
+     *  // call function to handle the data
+     *  return;
+     * }
+     * Don't forget to also add a test for your case in data-parser.spec.mts!
+     */
+    case 'Test': {
+      const parsed = Test.parse(JSON.parse(string));
+      // console.log('parsed type Test:', parsed);
+      for (const client of chatServer.server.clients) {
+        if (client.readyState === WebSocket.OPEN) {
+          sendData(JSON.stringify(parsed), 'Test', client);
+        }
+      }
+      ws;
+      return parsed;
+    }
+    case 'FileSharing': {
+      const parsed = FileSharing.parse(JSON.parse(string));
+      // console.log('parsed type FileSharing:', parsed); //replace with function
+      parsed;
+      return;
+    }
+    default: {
+      throw new Error('No case implemented.');
+    }
+  }
+}
+
+/**
+ * CLIENT-SIDE
+ * Parses received data from server according to the correct zodobject.
+ * Calls the correct function to handle the data.
+ * A WebSocket can be used if needed.
+ */
+export function parseMessageFromServer(data: RawData, ws: WebSocket): string | void {
+  const preParsed = preParseMessage(data);
+  const [type, string] = preParsed;
+  switch (type) {
+    /**
+     * Add a case for each zodobject.
+     * -> format:
+     * case 'ObjectName': {
+     *  const parsed = ObjectName.parse(JSON.parse(string));
+     *  // call function to handle the data
+     *  return;
+     * }
+     */
+    case 'Test': {
+      const parsed = Test.parse(JSON.parse(string));
+      // console.log('parsed (on client) type Test:', parsed);
+      ws;
+      return parsed.data.toString();
+    }
+    case 'FileSharing': {
+      const parsed = FileSharing.parse(JSON.parse(string));
+      // console.log('parsed type FileSharing:', parsed); //replace with function
+      parsed;
+      return;
+    }
+    default: {
+      throw new Error('No case implemented.');
+    }
+  }
+}
