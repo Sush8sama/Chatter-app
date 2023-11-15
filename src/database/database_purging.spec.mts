@@ -7,13 +7,16 @@ import * as fs from 'fs';
 import { Query } from './queries.mjs';
 
 let file_name: string;
-let file_name_message: string;
+let file_name_message1: string;
+let file_name_message2: string;
 if (__filename.endsWith('.mjs')) {
   file_name = './database-files/database-test/database-purging-test-js.json';
-  file_name_message = './database-files/database-test/database-purging-messages-test-js/06-11-5023.json';
+  file_name_message1 = './database-files/database-test/database-purging-messages-test-js/06-11-5023.json';
+  file_name_message2 = './database-files/database-test/database-purging-messages-test-js/06-11-6023.json';
 } else {
   file_name = './database-files/database-test/database-purging-test-ts.json';
-  file_name_message = './database-files/database-test/database-purging-messages-test-ts/06-11-6023.json';
+  file_name_message1 = './database-files/database-test/database-purging-messages-test-ts/06-11-7023.json';
+  file_name_message2 = './database-files/database-test/database-purging-messages-test-ts/06-11-8023.json';
 }
 
 describe('the database deletes inactive users and channels', () => {
@@ -51,18 +54,24 @@ describe('the database deletes inactive users and channels', () => {
   };
   const message1: Message = {
     M_id: 'message1',
-    time: '16:13',
+    time: '06-11-5023',
     sender: 'user-1@kuleuven.be',
     msg: 'content of message',
     channel: 'inactiveChannel',
   };
+  if (__filename.endsWith('ts')) {
+    message1.time = '06-11-7023';
+  }
   const message2: Message = {
     M_id: 'message2',
-    time: '16:35',
+    time: '06-11-6023',
     sender: 'user-1@kuleuven.be',
     msg: 'content of message',
     channel: 'inactiveChannel',
   };
+  if (__filename.endsWith('ts')) {
+    message2.time = '06-11-8023';
+  }
 
   it('can delete inactive users', () => {
     // add inactive user and 2 channels in which the user is located
@@ -83,6 +92,7 @@ describe('the database deletes inactive users and channels', () => {
   });
 
   it('can delete inactive channels', () => {
+    // add inactive channel with 2 messages
     db.addChannel(purgingTestChannel1);
     db.addChannel(inactiveChannel);
     db.addMessage(message1);
@@ -90,12 +100,15 @@ describe('the database deletes inactive users and channels', () => {
     db.databasePurge();
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
-    const databaseMessage = fs.readFileSync(file_name_message, 'utf-8');
-    const databaseMessageParsed = JSON.parse(databaseMessage) as DatabaseMessages;
+    const databaseMessage1 = fs.readFileSync(file_name_message1, 'utf-8');
+    const databaseMessageParsed1 = JSON.parse(databaseMessage1) as DatabaseMessages;
+    const databaseMessage2 = fs.readFileSync(file_name_message2, 'utf-8');
+    const databaseMessageParsed2 = JSON.parse(databaseMessage2) as DatabaseMessages;
     for (const channel of databaseParsed.channels) {
       expect(channel).not.toEqual(inactiveChannel);
     }
-    expect(databaseMessageParsed.messages.length).toEqual(0);
+    expect(databaseMessageParsed1.messages.length).toEqual(0);
+    expect(databaseMessageParsed2.messages.length).toEqual(0);
     db.removeChannel(purgingTestChannel1.id);
   });
 });
