@@ -7,9 +7,9 @@ let db: Query;
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
-  file_name = './src/database/database-test/database-user-test1.json';
+  file_name = './database-files/database-test/database-user-test1.json';
 } else {
-  file_name = './src/database/database-test/database-user-test2.json';
+  file_name = './database-files/database-test/database-user-test2.json';
 }
 
 beforeEach(() => {
@@ -25,6 +25,7 @@ describe('the database manages the clients, channels and messages', () => {
       hashed_pass: 'wja',
       channels: ['3'],
       last_seen: '0828',
+      self_destruct: '15-02-2023',
     };
 
     db.addUser(user1);
@@ -46,6 +47,7 @@ describe('the database manages the clients, channels and messages', () => {
       hashed_pass: 'wajooo',
       channels: ['500'],
       last_seen: '0811128',
+      self_destruct: '15-02-2023',
     };
 
     db.addUser(user2);
@@ -56,6 +58,7 @@ describe('the database manages the clients, channels and messages', () => {
       hashed_pass: 'wajooo',
       channels: ['500'],
       last_seen: '0811128',
+      self_destruct: '15-02-2023',
     };
 
     db.updateUser(user3);
@@ -74,6 +77,7 @@ describe('the database manages the clients, channels and messages', () => {
       hashed_pass: 'wajooo',
       channels: ['500'],
       last_seen: '0811128',
+      self_destruct: '15-02-2023',
     };
 
     db.addUser(user4);

@@ -253,7 +253,12 @@ export class Query {
     return undefined;
   }
 
-  deleteInactiveUserFromChannel(channelID: string, userID: string) {
+  /**
+   * delete an inactive user from a channel
+   * @param channelID
+   * @param userID : ID of inactive user
+   */
+  deleteInactiveUserFromChannel(channelID: string, userID: string): void {
     const database = readFileSync(this.database_clients_channels, 'utf-8');
     const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
 
@@ -262,25 +267,33 @@ export class Query {
         for (const channelUserID of channel.users) {
           if (userID === channelUserID) {
             const indexOfChannelUserId = channel.users.indexOf(channelUserID);
-            channel.users.slice(indexOfChannelUserId);
+            channel.users.splice(indexOfChannelUserId);
+            writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
           }
         }
       }
     }
   }
 
+  /**
+   * deletes inactive users from the database
+   */
   databasePurge() {
-    // Remove inactive users
-    // const time_to_purge = 10;
-    // const last_seen_date = new Date(user.last_seen);
-    // const self_destruct_date = new Date(user.self_destruct);
-    // const last_seen_time = last_seen_date.getTime();
-    // const self_destruct_time = self_destruct_date.getTime();
-    // if (self_destruct_time - last_seen_time <= time_to_purge) {
-    //   for (const channelID of user.channels) {
-    //     this.deleteInactiveUserFromChannel(channelID, user.user);
-    //   }
-    //   this.removeUser(user.user);
-    // }
+    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
+    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
+    // Set time (in ms) to decide which users are defined inactive
+    const time_to_purge = 10;
+    for (const client of parsedData.clients) {
+      const last_seen_date = new Date(client.last_seen);
+      const self_destruct_date = new Date(client.self_destruct);
+      const last_seen_time = last_seen_date.getTime();
+      const self_destruct_time = self_destruct_date.getTime();
+      if (self_destruct_time - last_seen_time <= time_to_purge) {
+        for (const channelID of client.channels) {
+          this.deleteInactiveUserFromChannel(channelID, client.user);
+        }
+        this.removeUser(client.user);
+      }
+    }
   }
 }
