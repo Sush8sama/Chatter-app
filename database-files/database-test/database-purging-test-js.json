@@ -1,23 +1,4 @@
 {
   "clients": [],
-  "channels": [
-    {
-      "name": "channelTest",
-      "id": "channel1",
-      "users": [],
-      "messages": [
-        "message1",
-        "message2"
-      ]
-    },
-    {
-      "name": "channelTest",
-      "id": "channel2",
-      "users": [],
-      "messages": [
-        "message1",
-        "message2"
-      ]
-    }
-  ]
+  "channels": []
 }

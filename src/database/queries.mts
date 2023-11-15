@@ -132,9 +132,7 @@ export class Query {
     const database = readFileSync(this.database_clients_channels, 'utf-8');
     const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
 
-    if (dataParsed.channels.some((existingChannel) => existingChannel.id !== channel)) {
-      console.log('Channel does not exist');
-    } else {
+    if (dataParsed.channels.some((existingChannel) => existingChannel.id === channel)) {
       for (const chan of dataParsed.channels) {
         if (chan.id === channel) {
           const indexOfChannel = dataParsed.channels.indexOf(chan);
@@ -142,6 +140,8 @@ export class Query {
           writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
         }
       }
+    } else {
+      console.log('Channel does not exist');
     }
   }
 
@@ -292,7 +292,9 @@ export class Query {
         for (const channelID of client.channels) {
           this.deleteInactiveUserFromChannel(channelID, client.user);
         }
-        this.removeUser(client.user);
+        const indexOfClient = parsedData.clients.indexOf(client);
+        parsedData.clients.splice(indexOfClient);
+        writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
       }
     }
   }
