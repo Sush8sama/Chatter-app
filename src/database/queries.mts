@@ -243,7 +243,6 @@ export class Query {
   getChannel(channelid: ChannelId): Channel | void {
     const database = readFileSync(this.database_clients_channels, 'utf-8');
     const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
-
     for (const chanid of dataParsed.channels) {
       if (chanid.id === channelid) {
         return chanid;
@@ -296,7 +295,6 @@ export class Query {
     for (const name of users_names) {
       users = users.concat(...this.getUsersWithUsername(name));
     }
-    console.log(users);
     const result: Channel[] = [];
     if (users.length === 0) return result;
     for (const channel of dataParsed.channels) {

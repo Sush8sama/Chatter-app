@@ -10,11 +10,11 @@ describe('we can give requests to the database', () => {
   beforeEach(() => {
     let file_name: string;
     if (__filename.endsWith('js')) {
-      file_name = './src/database/database-test/database-requests-test-js.json';
+      file_name = './database-files/database-test/database-requests-test-js.json';
     } else {
-      file_name = './src/database/database-test/database-requests-test-ts.json';
-      db = new Query(file_name, './src/database/database-test/database-messages-test');
+      file_name = './database-files/database-test/database-requests-test-ts.json';
     }
+    db = new Query(file_name, './database-files/database-test/database-messages-test');
   });
   it('can give a list of users with a username', () => {
     const new_user: User = {
