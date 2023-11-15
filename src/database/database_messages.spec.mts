@@ -10,9 +10,9 @@ describe('the database manages the messages', () => {
   it('can add a new message to the database', () => {
     let file_name = '';
     if (__filename.endsWith('js')) {
-      file_name = './src/database/database-test/database-messages-test-js/06-11-3023.json';
+      file_name = './database-files/database-test/database-messages-test-js/06-11-3023.json';
     } else {
-      file_name = './src/database/database-test/database-messages-test-ts/06-11-4023.json';
+      file_name = './database-files/database-test/database-messages-test-ts/06-11-4023.json';
     }
     try {
       writeFileSync(file_name, '{"messages": [] }');
@@ -32,8 +32,8 @@ describe('the database manages the messages', () => {
     }
     const test_id: string = __filename.endsWith('js') ? 'js' : 'ts';
     const db = new Query(
-      './src/database/database-test/database-clients-channels.json',
-      './src/database/database-test/database-messages-test-' + test_id,
+      './database-files/database-test/database-clients-channels.json',
+      './database-files/database-test/database-messages-test-' + test_id,
     );
     //adds message
     db.addMessage(msg);
