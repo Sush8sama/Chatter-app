@@ -1,5 +1,7 @@
+//@authors  Yusuf Taskiran
+
 import { expect, describe, it, beforeEach } from 'vitest';
-import type { DatabaseClientsChannels, User } from './interfaces.mjs';
+import type { DatabaseClientsChannels, User, Channel } from './interfaces.mjs';
 import { Query } from './queries.mjs';
 import * as fs from 'fs';
 
@@ -23,7 +25,7 @@ describe('the database manages the clients, channels and messages', () => {
       user: '1',
       username: 'jo',
       hashed_pass: 'wja',
-      channels: ['3'],
+      channels: [],
       last_seen: '0828',
       self_destruct: '15-02-2023',
     };
@@ -45,7 +47,7 @@ describe('the database manages the clients, channels and messages', () => {
       user: '1',
       username: 'jo',
       hashed_pass: 'wajooo',
-      channels: ['500'],
+      channels: [],
       last_seen: '0811128',
       self_destruct: '15-02-2023',
     };
@@ -56,7 +58,7 @@ describe('the database manages the clients, channels and messages', () => {
       user: '1',
       username: 'lo',
       hashed_pass: 'wajooo',
-      channels: ['500'],
+      channels: [],
       last_seen: '0811128',
       self_destruct: '15-02-2023',
     };
@@ -75,7 +77,7 @@ describe('the database manages the clients, channels and messages', () => {
       user: '4',
       username: 'jo',
       hashed_pass: 'wajooo',
-      channels: ['500'],
+      channels: [],
       last_seen: '0811128',
       self_destruct: '15-02-2023',
     };
