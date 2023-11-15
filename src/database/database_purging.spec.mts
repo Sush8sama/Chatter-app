@@ -1,63 +1,101 @@
 // @author Abtin Mojarad
 // @date 06-11-2023
 
-import { expect, describe, it } from 'vitest';
-import type { DatabaseClientsChannels, Channel, User } from './interfaces.mjs';
+import { expect, describe, it, beforeEach } from 'vitest';
+import type { DatabaseClientsChannels, Channel, User, Message, DatabaseMessages } from './interfaces.mjs';
 import * as fs from 'fs';
 import { Query } from './queries.mjs';
 
 let file_name: string;
+let file_name_message: string;
 if (__filename.endsWith('.mjs')) {
   file_name = './database-files/database-test/database-purging-test-js.json';
+  file_name_message = './database-files/database-test/database-purging-messages-test-js/06-11-5023.json';
 } else {
   file_name = './database-files/database-test/database-purging-test-ts.json';
+  file_name_message = './database-files/database-test/database-purging-messages-test-ts/06-11-6023.json';
 }
 
 describe('the database deletes inactive users and channels', () => {
-  const test_id: string = __filename.endsWith('js') ? 'js' : 'ts';
-  const db = new Query(file_name, './database-files/database-test/database-messages-test-' + test_id);
+  let db: Query;
+  beforeEach(() => {
+    const test_id: string = __filename.endsWith('js') ? 'js' : 'ts';
+    db = new Query(file_name, './database-files/database-test/database-purging-messages-test-' + test_id);
+  });
 
-  // afterAll(() => {
-  //   db.removeChannel(purgingTest1Channel1.id);
-  //   db.removeChannel(purgingTest1Channel2.id);
-  //   console.log('removed????');
-  // });
+  const purgingTestUser: User = {
+    user: 'user-1@kuleuven.be',
+    username: 'user1',
+    hashed_pass: '1234',
+    channels: ['channel1', 'channel2'],
+    last_seen: '2023-11-20',
+    self_destruct: '2023-11-20',
+  };
+  const purgingTestChannel1: Channel = {
+    name: 'channelTest',
+    id: 'channel1',
+    users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
+    messages: ['message_1', 'message_2'],
+  };
+  const purgingTestChannel2: Channel = {
+    name: 'channelTest',
+    id: 'channel2',
+    users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
+    messages: ['message-1', 'message-2'],
+  };
+  const inactiveChannel: Channel = {
+    name: 'channelTest',
+    id: 'inactiveChannel',
+    users: [],
+    messages: ['message1', 'message2'],
+  };
+  const message1: Message = {
+    M_id: 'message1',
+    time: '16:13',
+    sender: 'user-1@kuleuven.be',
+    msg: 'content of message',
+    channel: 'inactiveChannel',
+  };
+  const message2: Message = {
+    M_id: 'message2',
+    time: '16:35',
+    sender: 'user-1@kuleuven.be',
+    msg: 'content of message',
+    channel: 'inactiveChannel',
+  };
 
-  it('can delete an inactive user', () => {
-    const purgingTest1User: User = {
-      user: 'user-1@kuleuven.be',
-      username: 'user1',
-      hashed_pass: '1234',
-      channels: ['channel1', 'channel2'],
-      last_seen: '2023-11-20',
-      self_destruct: '2023-11-20',
-    };
-    const purgingTest1Channel1: Channel = {
-      name: 'channelTest',
-      id: 'channel1',
-      users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
-      messages: ['message1', 'message2'],
-    };
-    const purgingTest1Channel2: Channel = {
-      name: 'channelTest',
-      id: 'channel2',
-      users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
-      messages: ['message1', 'message2'],
-    };
+  it('can delete inactive users', () => {
     // add inactive user and 2 channels in which the user is located
-    db.addUser(purgingTest1User);
-    db.addChannel(purgingTest1Channel1);
-    db.addChannel(purgingTest1Channel2);
+    db.addUser(purgingTestUser);
+    db.addChannel(purgingTestChannel1);
+    db.addChannel(purgingTestChannel2);
     db.databasePurge();
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients.length).toEqual(0);
     for (const channel of databaseParsed.channels) {
       for (const userID of channel.users) {
-        expect(userID).not.toEqual(purgingTest1User.user);
+        expect(userID).not.toEqual(purgingTestUser.user);
       }
     }
-    db.removeChannel(purgingTest1Channel1.id);
-    db.removeChannel(purgingTest1Channel2.id);
+    db.removeChannel(purgingTestChannel1.id);
+    db.removeChannel(purgingTestChannel2.id);
+  });
+
+  it('can delete inactive channels', () => {
+    db.addChannel(purgingTestChannel1);
+    db.addChannel(inactiveChannel);
+    db.addMessage(message1);
+    db.addMessage(message2);
+    db.databasePurge();
+    const database = fs.readFileSync(file_name, 'utf-8');
+    const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
+    const databaseMessage = fs.readFileSync(file_name_message, 'utf-8');
+    const databaseMessageParsed = JSON.parse(databaseMessage) as DatabaseMessages;
+    for (const channel of databaseParsed.channels) {
+      expect(channel).not.toEqual(inactiveChannel);
+    }
+    expect(databaseMessageParsed.messages.length).toEqual(0);
+    db.removeChannel(purgingTestChannel1.id);
   });
 });

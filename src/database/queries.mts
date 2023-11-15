@@ -254,7 +254,8 @@ export class Query {
   }
 
   /**
-   * delete an inactive user from a channel
+   * (helper function) delete an inactive user from a channel
+   * @param dataParsed
    * @param channelID
    * @param userID : ID of inactive user
    */
@@ -273,12 +274,12 @@ export class Query {
   }
 
   /**
-   * deletes inactive users from the database
+   * deletes inactive users and channels from the database
    */
   databasePurge() {
     const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
     const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
-    // Set time (in ms) to decide which users are defined inactive
+    // set time (in ms) to decide which users are defined inactive
     const time_to_purge = 10;
     for (const client of parsedData.clients) {
       const last_seen_date = new Date(client.last_seen);
@@ -289,8 +290,37 @@ export class Query {
         for (const channelID of client.channels) {
           this.deleteInactiveUserFromChannel(parsedData, channelID, client.user);
         }
+        // use the removeUser function
         const indexOfClient = parsedData.clients.indexOf(client);
         parsedData.clients.splice(indexOfClient);
+        writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
+      }
+    }
+    // delete inactive channel (i.e channels without any users)
+    for (const channel of parsedData.channels) {
+      if (channel.users.length === 0) {
+        for (const messageID of channel.messages) {
+          const files_messages: string[] = readdirSync(this.database_messages);
+          // check in message files
+          for (const file of files_messages) {
+            // use the removeMessage function
+            const current_file = readFileSync(this.database_messages + '/' + file, 'utf8');
+            const current_database = JSON.parse(current_file) as DatabaseMessages;
+            const len = current_database.messages.length;
+            //filter out messages with the same id as input
+            current_database.messages = current_database.messages.filter((msg) => {
+              msg.M_id !== messageID;
+            });
+            // if there were messages with the same id, write the filtered result to the file
+            if (len !== current_database.messages.length) {
+              writeFileSync(this.database_messages + '/' + file, JSON.stringify(current_database, undefined, 2));
+              break;
+            }
+          }
+        }
+        // remove the inactive channel
+        const indexOfChannel = parsedData.channels.indexOf(channel);
+        parsedData.channels.splice(indexOfChannel);
         writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
       }
     }
