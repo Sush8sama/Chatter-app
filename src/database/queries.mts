@@ -252,4 +252,35 @@ export class Query {
     console.log('Channel was not found');
     return undefined;
   }
+
+  deleteInactiveUserFromChannel(channelID: string, userID: string) {
+    const database = readFileSync(this.database_clients_channels, 'utf-8');
+    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
+
+    for (const channel of dataParsed.channels) {
+      if (channelID === channel.id) {
+        for (const channelUserID of channel.users) {
+          if (userID === channelUserID) {
+            const indexOfChannelUserId = channel.users.indexOf(channelUserID);
+            channel.users.slice(indexOfChannelUserId);
+          }
+        }
+      }
+    }
+  }
+
+  databasePurge() {
+    // Remove inactive users
+    // const time_to_purge = 10;
+    // const last_seen_date = new Date(user.last_seen);
+    // const self_destruct_date = new Date(user.self_destruct);
+    // const last_seen_time = last_seen_date.getTime();
+    // const self_destruct_time = self_destruct_date.getTime();
+    // if (self_destruct_time - last_seen_time <= time_to_purge) {
+    //   for (const channelID of user.channels) {
+    //     this.deleteInactiveUserFromChannel(channelID, user.user);
+    //   }
+    //   this.removeUser(user.user);
+    // }
+  }
 }
