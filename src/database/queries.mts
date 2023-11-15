@@ -258,10 +258,7 @@ export class Query {
    * @param channelID
    * @param userID : ID of inactive user
    */
-  deleteInactiveUserFromChannel(channelID: string, userID: string): void {
-    const database = readFileSync(this.database_clients_channels, 'utf-8');
-    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
-
+  deleteInactiveUserFromChannel(dataParsed: DatabaseClientsChannels, channelID: string, userID: string): void {
     for (const channel of dataParsed.channels) {
       if (channelID === channel.id) {
         for (const channelUserID of channel.users) {
@@ -290,7 +287,7 @@ export class Query {
       const self_destruct_time = self_destruct_date.getTime();
       if (self_destruct_time - last_seen_time <= time_to_purge) {
         for (const channelID of client.channels) {
-          this.deleteInactiveUserFromChannel(channelID, client.user);
+          this.deleteInactiveUserFromChannel(parsedData, channelID, client.user);
         }
         const indexOfClient = parsedData.clients.indexOf(client);
         parsedData.clients.splice(indexOfClient);
