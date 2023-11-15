@@ -19,10 +19,16 @@ export class Query {
   }
 
   /**
-   * adds a user to the database if not already present
+   * adds a user to the database if not already present, user can't already be in a channel!
    * @param client
    */
   addUser(client: User) {
+    //user can't be in a channel already (user is new)
+    if (client.channels.length !== 0) {
+      console.log('invalid user addition, already has channels');
+      return;
+    }
+
     // Read file
     const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
     const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
@@ -31,6 +37,7 @@ export class Query {
       for (const user of parsedData.clients) {
         if (user.user === client.user) {
           console.log('Client already present');
+          return;
         }
       }
       // Add to list
@@ -41,7 +48,7 @@ export class Query {
   }
 
   /**
-   * adds a channel to the database if it doesn't exist already
+   * adds a channel to the database if it doesn't exist already, users have to be present in the database
    * @param channel
    */
   addChannel(channel: Channel): void {
@@ -52,6 +59,17 @@ export class Query {
     if (dataParsed.channels.some((existingChannel) => existingChannel.id === channel.id)) {
       console.log('Channel already exists');
     } else {
+      //check if all users exist and add this channel to their channels
+      for (const userID of channel.users) {
+        const new_user = dataParsed.clients.find((client) => client.user === userID);
+        if (new_user === undefined) {
+          console.log('user in users array does not exist');
+          return;
+        }
+        new_user.channels.push(channel.id);
+        dataParsed.clients = dataParsed.clients.filter((client) => client.user !== new_user.user);
+        dataParsed.clients.push(new_user);
+      }
       dataParsed.channels.push(channel);
       writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
     }
@@ -83,22 +101,36 @@ export class Query {
    * @param userID
    */
   removeUser(userID: UserId) {
-    let counter = 0;
     const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
     const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
-
-    // User present check
-    if (parsedData && parsedData.clients) {
-      for (const user of parsedData.clients) {
-        if (user.user === userID) {
-          // remove from list
-          parsedData.clients.splice(counter);
-          writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
-        }
-        counter++;
+    //filter for user and filter for all without user
+    const filtered = parsedData.clients.filter((user) => userID === user.user);
+    const filtered_without_user = parsedData.clients.filter((user) => userID !== user.user);
+    if (filtered.length === 0) {
+      console.log('Client not present');
+      return;
+    }
+    //filter the channels members
+    const filtered_channels = new Array<Channel>();
+    for (const channel of parsedData.channels) {
+      //if user was a member of this channel
+      if (filtered[0]!.channels.includes(channel.id)) {
+        const new_channel: Channel = {
+          name: channel.name,
+          id: channel.id,
+          users: channel.users.filter((user) => user !== userID),
+          messages: channel.messages,
+        };
+        //don't add empty channel
+        console.log(new_channel);
+        if (new_channel.users.length !== 0) filtered_channels.push(new_channel);
+      } else {
+        filtered_channels.push(channel);
       }
     }
-    console.log('Client not present');
+    parsedData.channels = filtered_channels;
+    parsedData.clients = filtered_without_user;
+    writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
   }
 
   /**
@@ -119,7 +151,7 @@ export class Query {
       //if there were messages with the same id, write the filtered result to the file
       if (len !== current_database.messages.length) {
         writeFileSync(this.database_messages + '/' + file, JSON.stringify(current_database, undefined, 2));
-        break;
+        return;
       }
     }
   }
@@ -132,14 +164,23 @@ export class Query {
     const database = readFileSync(this.database_clients_channels, 'utf-8');
     const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
 
-    if (dataParsed.channels.some((existingChannel) => existingChannel.id !== channel)) {
+    if (!dataParsed.channels.some((existingChannel) => existingChannel.id === channel)) {
       console.log('Channel does not exist');
     } else {
       for (const chan of dataParsed.channels) {
         if (chan.id === channel) {
           const indexOfChannel = dataParsed.channels.indexOf(chan);
           dataParsed.channels.splice(indexOfChannel);
+          //remove channel id from its users
+          for (const user of chan.users) {
+            const new_user = dataParsed.clients.filter((client) => client.user === user)[0];
+            if (new_user === undefined) return;
+            new_user.channels = new_user.channels.filter((c) => c !== channel);
+            dataParsed.clients = dataParsed.clients.filter((client) => client.user !== user);
+            dataParsed.clients.push(new_user);
+          }
           writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
+          return;
         }
       }
     }
@@ -167,6 +208,7 @@ export class Query {
           user.hashed_pass = client.hashed_pass;
           user.last_seen = client.last_seen;
           writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
+          return;
         }
       }
     }
@@ -188,6 +230,7 @@ export class Query {
         if (dataParsed.channels[i]?.id === channel.id) {
           dataParsed.channels[i] = channel;
           writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
+          return;
         }
       }
     }
@@ -301,5 +344,40 @@ export class Query {
       if (users.every((user) => channel.users.includes(user.user))) result.push(channel);
     }
     return result;
+  }
+
+  /**
+   * removes user from channel
+   * @param user: id
+   * @param channel: id
+   */
+  leaveChannel(user: UserId, channel: ChannelId) {
+    const database = readFileSync(this.database_clients_channels, 'utf-8');
+    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
+    if (!dataParsed.channels.some((existingChannel) => existingChannel.id === channel)) {
+      console.log('Channel does not exist');
+      return;
+    }
+    if (!dataParsed.clients.some((client) => client.user === user)) {
+      console.log('user does not exist');
+      return;
+    }
+    for (const chan of dataParsed.channels) {
+      if (chan.id === channel) {
+        dataParsed.channels = dataParsed.channels.filter((c) => c.id !== channel);
+        chan.users = chan.users.filter((usr) => usr !== user);
+        dataParsed.channels.push(chan);
+        //remove channel id from user
+        for (const client of dataParsed.clients) {
+          if (client.user === user) {
+            dataParsed.clients = dataParsed.clients.filter((u) => u.user !== user);
+            client.channels = client.channels.filter((c) => c !== channel);
+            dataParsed.clients.push(client);
+            writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
+            return;
+          }
+        }
+      }
+    }
   }
 }

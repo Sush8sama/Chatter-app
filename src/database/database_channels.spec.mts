@@ -23,7 +23,7 @@ describe('the database manages the channels', () => {
     const channelTest1: Channel = {
       name: 'channelTest',
       id: '123',
-      users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
+      users: [],
       messages: ['message1', 'message2'],
     };
 
@@ -37,7 +37,7 @@ describe('the database manages the channels', () => {
     const channelTest2: Channel = {
       name: 'channelTestUpdatedName',
       id: '123',
-      users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
+      users: [],
       messages: ['message1', 'message2'],
     };
 
@@ -52,7 +52,7 @@ describe('the database manages the channels', () => {
     const channelTest3: Channel = {
       name: 'channelTest',
       id: '123',
-      users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
+      users: [],
       messages: ['message1', 'message2'],
     };
     db.removeChannel(channelTest3.id);

@@ -33,7 +33,7 @@ describe('we can give requests to the database', () => {
     const new_channel: Channel = {
       name: 'poCW',
       id: '123',
-      users: ['user-1', 'user-2'],
+      users: [],
       messages: ['message1', 'message2'],
     };
     db.addChannel(new_channel);
