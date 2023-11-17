@@ -65,9 +65,9 @@ function handleUserMessage(message: string) {
       const message: MessageInfo = MessageInfo.parse({
         M_id: time,
         time: time,
-        sender: 'joe',
-        to: messageSplit[1],
-        msg: messageSplit[2],
+        sender: messageSplit[1],
+        to: messageSplit[2],
+        msg: messageSplit[3],
       });
       const messageString = JSON.stringify(message, null);
       sendData(messageString, 'MessageInfo', ws);
