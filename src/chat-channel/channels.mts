@@ -12,8 +12,8 @@ import { Query } from '../database/queries.mjs';
 //}
 
 const db: Query = new Query(
-  './src/database/database-clients-channels.json',
-  './src/database/database-test/database-messages-test',
+  './database-files/database-clients-channels.json',
+  './database-files/database-test/database-messages-test',
 );
 
 export interface ChannelInfo {
