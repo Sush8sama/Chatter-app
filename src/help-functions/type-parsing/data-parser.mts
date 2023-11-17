@@ -94,6 +94,9 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       }
       return;
     }
+    case 'MessageInfo': {
+      break;
+    }
   }
 }
 

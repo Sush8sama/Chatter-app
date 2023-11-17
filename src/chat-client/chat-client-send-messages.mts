@@ -8,6 +8,7 @@ import { Query } from '../database/queries.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import type { ChannelInfoSchema } from '../help-functions/type-parsing/protocol-types.mjs';
 import { ChannelInfoSchema as CIS } from '../help-functions/type-parsing/protocol-types.mjs';
+import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 
 const db: Query = new Query(
   './database-files/database-clients-channels.json',
@@ -60,6 +61,16 @@ function handleUserMessage(message: string) {
       break;
     }
     case 'send': {
+      const time = new Date().toUTCString();
+      const message: MessageInfo = MessageInfo.parse({
+        M_id: time,
+        time: time,
+        sender: 'joe',
+        to: messageSplit[1],
+        msg: messageSplit[2],
+      });
+      const messageString = JSON.stringify(message, null);
+      sendData(messageString, 'MessageInfo', ws);
       break;
     }
     case 'send_file': {
