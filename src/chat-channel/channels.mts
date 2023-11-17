@@ -1,6 +1,6 @@
 // @author Luna Mei Baeyens, Joran Dams
 // @date 2023-10-30
-import wsServer from '../chat-server/chat-server-script.mjs';
+//import wsServer from '../chat-server/chat-server-script.mjs';
 import type { Channel, User } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
 
@@ -23,19 +23,6 @@ export interface ChannelInfo {
   action: string;
 }
 
-export function userInput(clientInput: string) {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-assignment
-  const channel: ChannelInfo = JSON.parse(clientInput);
-  switch (channel.action) {
-    case 'join':
-      joinChannel(channel);
-      break;
-    case 'leave':
-      leaveChannel(channel);
-      break;
-  }
-}
-
 export function joinChannel(channelRequest: ChannelInfo) {
   const oldChannel = db.getChannel(channelRequest.channelID);
   if (oldChannel === undefined) {
@@ -51,9 +38,9 @@ export function joinChannel(channelRequest: ChannelInfo) {
     db.updateChannel(oldChannel);
   }
   checkJoinedUser(channelRequest);
-  for (const client of wsServer.clients) {
-    client.send(channelRequest.user + ' joined channel ' + channelRequest.channelID);
-  }
+  //for (const client of wsServer.clients) {
+  //  client.send(channelRequest.user + ' joined channel ' + channelRequest.channelID);
+  //}
 }
 
 export function leaveChannel(channelRequest: ChannelInfo) {
@@ -63,9 +50,9 @@ export function leaveChannel(channelRequest: ChannelInfo) {
       if (channelRequest.user === user) {
         oldChannel.users.splice(oldChannel.users.indexOf(channelRequest.user, 0), 1);
         db.updateChannel(oldChannel);
-        for (const client of wsServer.clients) {
-          client.send(channelRequest.user + ' left channel ' + channelRequest.channelID);
-        }
+        //for (const client of wsServer.clients) {
+        //  client.send(channelRequest.user + ' left channel ' + channelRequest.channelID);
+        //}
         checkLeftUser(channelRequest);
       } else {
         console.log('user not in channel');

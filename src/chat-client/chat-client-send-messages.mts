@@ -4,22 +4,15 @@
 import * as readline from 'readline';
 import ws from './chat-client.mjs';
 import { WebSocket } from 'ws';
-import type { ChannelInfo } from '../chat-channel/channels.mjs';
-import * as z from 'zod';
 import { Query } from '../database/queries.mjs';
+import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
+import type { ChannelInfoSchema } from '../help-functions/type-parsing/protocol-types.mjs';
+import { ChannelInfoSchema as CIS } from '../help-functions/type-parsing/protocol-types.mjs';
 
 const db: Query = new Query(
   './src/database/database-clients-channels.json',
   './src/database/database-test/database-messages-test',
 );
-
-export const ChannelInfoSchema = z.object({
-  channelName: z.string().refine((channelName) => !channelName.includes('!')),
-  channelID: z.string().refine((channelID) => !channelID.includes('!')),
-  user: z.string().refine((user) => !user.includes('!')),
-  action: z.string().refine((action) => !action.includes('!')),
-});
-export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
 
 /*
 Reads the user input.
@@ -45,25 +38,25 @@ function handleUserMessage(message: string) {
   const messageSplit: string[] = message.split(' ');
   switch (messageSplit[0]) {
     case 'join': {
-      const channel: ChannelInfo = ChannelInfoSchema.parse({
+      const channel: ChannelInfoSchema = CIS.parse({
         channelName: messageSplit[1],
         channelID: messageSplit[1],
         user: messageSplit[2],
         action: 'join',
       });
       const channelString = JSON.stringify(channel, null);
-      ws.send(channelString);
+      sendData(channelString, 'ChannelInfoSchema', ws);
       break;
     }
     case 'leave': {
-      const channel: ChannelInfo = ChannelInfoSchema.parse({
+      const channel: ChannelInfoSchema = CIS.parse({
         channelName: messageSplit[1],
         channelID: messageSplit[1],
         user: messageSplit[2],
         action: 'leave',
       });
       const channelString = JSON.stringify(channel, null);
-      ws.send(channelString);
+      sendData(channelString, 'ChannelInfoSchema', ws);
       break;
     }
     case 'send_file': {
@@ -71,11 +64,11 @@ function handleUserMessage(message: string) {
       break;
     }
     case 'logout': {
-      clientLogout(messageSplit[1]!);
+      clientLogout(messageSplit[1]!); //TODO:  remove '!'
       break;
     }
     default:
-      ws.send(message);
+      ws.send(message); //TODO zod parse
   }
 }
 

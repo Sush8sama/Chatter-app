@@ -28,4 +28,12 @@ export const FileSharing = z.object({
 });
 export type FileSharing = z.infer<typeof FileSharing>;
 
-export const typeList = ['Not_Implemented', 'Test', 'FileSharing'];
+export const ChannelInfoSchema = z.object({
+  channelName: z.string(),
+  channelID: z.string(),
+  user: z.string(),
+  action: z.string(),
+});
+export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
+
+export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'ChannelInfoSchema'];

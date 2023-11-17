@@ -3,9 +3,10 @@
 
 import { WebSocket, type RawData } from 'ws';
 
-import { FileSharing, Test, typeList } from './protocol-types.mjs';
+import { ChannelInfoSchema, FileSharing, Test, typeList } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
+import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
 
 /**
  * Send data to the server or client.
@@ -80,6 +81,18 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     default: {
       throw new Error('No case implemented.');
+    }
+    case 'ChannelInfoSchema': {
+      const channel = ChannelInfoSchema.parse(JSON.parse(string));
+      switch (channel.action) {
+        case 'join':
+          joinChannel(channel);
+          break;
+        case 'leave':
+          leaveChannel(channel);
+          break;
+      }
+      return;
     }
   }
 }
