@@ -10,8 +10,8 @@ import type { ChannelInfoSchema } from '../help-functions/type-parsing/protocol-
 import { ChannelInfoSchema as CIS } from '../help-functions/type-parsing/protocol-types.mjs';
 
 const db: Query = new Query(
-  './src/database/database-clients-channels.json',
-  './src/database/database-test/database-messages-test',
+  './database-files/database-clients-channels.json',
+  './database-files/database-test/database-messages-test',
 );
 
 /*
