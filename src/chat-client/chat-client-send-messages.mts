@@ -6,6 +6,12 @@ import ws from './chat-client.mjs';
 import { WebSocket } from 'ws';
 import type { ChannelInfo } from '../chat-channel/channels.mjs';
 import * as z from 'zod';
+import { Query } from '../database/queries.mjs';
+
+const db: Query = new Query(
+  './src/database/database-clients-channels.json',
+  './src/database/database-test/database-messages-test',
+);
 
 export const ChannelInfoSchema = z.object({
   channelName: z.string().refine((channelName) => !channelName.includes('!')),
@@ -65,12 +71,22 @@ function handleUserMessage(message: string) {
       break;
     }
     case 'logout': {
-      ws.close();
+      clientLogout(messageSplit[1]!);
       break;
     }
     default:
       ws.send(message);
   }
+}
+
+function clientLogout(user: string) {
+  const currUser = db.getUser(user);
+  if (currUser !== undefined) {
+    const currTimeAndDate = new Date().toUTCString();
+    currUser.last_seen = currTimeAndDate;
+    db.updateUser(currUser);
+  }
+  ws.close();
 }
 
 async function sendUserMessages() {
