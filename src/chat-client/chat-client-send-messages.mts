@@ -59,6 +59,9 @@ function handleUserMessage(message: string) {
       sendData(channelString, 'ChannelInfoSchema', ws);
       break;
     }
+    case 'send': {
+      break;
+    }
     case 'send_file': {
       console.log('not yet implemented');
       break;
