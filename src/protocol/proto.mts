@@ -4,7 +4,7 @@ export type UserNick = string;
 export type ChannelName = string;
 export type MessageId = string;
 
-export interface Message {
+export interface MessageId {
   to?: string;
   msg: string;
 }
