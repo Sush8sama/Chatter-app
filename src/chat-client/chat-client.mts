@@ -15,17 +15,17 @@ ws.on('message', (data) => {
 //console.log('hi');
 //console.log(s);
 
-async function main() {
-  await sendUserMessages();
-}
+//async function main() {
+//await sendUserMessages();
+//}
 
-main()
-  .then(() => {
-    console.log('');
-    process.exit();
-  })
-  .catch((error) => {
-    console.error('Error: ', error);
-  });
+//main()
+//  .then(() => {
+//    console.log('');
+//   process.exit();
+// })
+// .catch((error) => {
+//    console.error('Error: ', error);
+//  });
 
 export default ws;
