@@ -3,7 +3,7 @@
 
 import { WebSocket, type RawData } from 'ws';
 import type { IncomingMessage } from 'node:http';
-import type { ChannelId, ChannelName, Message } from '../protocol/proto.mjs';
+import type { ChannelId, ChannelName, MessageId } from '../protocol/proto.mjs';
 import type { IWebSocket, IWebSocketServer } from '../protocol/ws-interface.mjs';
 import { userInput } from '../chat-channel/channels.mjs';
 
@@ -57,7 +57,7 @@ export class ChatServer {
     this.onClientMessage(ws, { msg });
   }
 
-  onClientMessage(_ws: IWebSocket, msg: Message) {
+  onClientMessage(_ws: IWebSocket, msg: MessageId) {
     debug('Received message %o', msg);
     // Let's send this message to all connected clients for now (including ourselves):
     for (const client of this.server.clients) {
