@@ -7,9 +7,9 @@ let db: Query;
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
-  file_name = './src/database/database-test/database-user-test1.json';
+  file_name = './database-files/database-test/database-user-test1.json';
 } else {
-  file_name = './src/database/database-test/database-user-test2.json';
+  file_name = './database-files/database-test/database-user-test2.json';
 }
 
 beforeEach(() => {

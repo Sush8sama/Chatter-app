@@ -8,14 +8,14 @@ import { Query } from './queries.mjs';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
-  file_name = './src/database/database-test/database-clients-channels-test1.json';
+  file_name = './database-files/database-test/database-clients-channels-test1.json';
 } else {
-  file_name = './src/database/database-test/database-clients-channels-test2.json';
+  file_name = './database-files/database-test/database-clients-channels-test2.json';
 }
 
 let db: Query;
 beforeEach(() => {
-  db = new Query(file_name, './src/database/database-test/database-messages-test');
+  db = new Query(file_name, './database-files/database-test/database-messages-test-js');
 });
 
 describe('the database manages the channels', () => {
