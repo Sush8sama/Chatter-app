@@ -476,8 +476,7 @@ export class Query {
    * deletes inactive users and channels from the database
    */
   databasePurge() {
-    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
-    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
+    const parsedData: DatabaseClientsChannels = { channels: this.channels, clients: this.users };
     // set time (in ms) to decide which users are defined inactive
     const time_to_purge = 10;
     for (const client of parsedData.clients) {
@@ -523,5 +522,7 @@ export class Query {
         writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
       }
     }
+    console.log('Channel does not exist');
+    return;
   }
 }

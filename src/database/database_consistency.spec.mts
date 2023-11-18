@@ -1,12 +1,12 @@
 //@author Kobe Raspoet
-//@date 15-11-2023
+//@date 18-11-2023
 
 import { expect, describe, it, beforeEach } from 'vitest';
 import type { User, Channel } from './interfaces.mjs';
 import { Query } from './queries.mjs';
 
 let db: Query;
-describe('we can give requests to the database', () => {
+describe('we can give requests to the database that do not break data consistency', () => {
   beforeEach(() => {
     let file_name: string;
     if (__filename.endsWith('js')) {
@@ -60,7 +60,40 @@ describe('we can give requests to the database', () => {
     db.removeUser(user5.user);
     //zero users => removed channel
     expect(db.getChannel(channelTest.id)).toEqual(undefined);
+  });
+
+  it('stays consistent when a user joins a channel', () => {
+    const user4: User = {
+      user: '4',
+      username: 'jo',
+      hashed_pass: 'wajooo',
+      channels: [],
+      last_seen: '0811128',
+    };
+    const channelTest: Channel = {
+      name: 'channelTest',
+      id: '123',
+      users: [],
+      messages: ['message1', 'message2'],
+    };
+    db.addUser(user4);
+    db.addChannel(channelTest);
+    db.joinChannel(user4.user, channelTest.id);
+    expect(db.getChannel(channelTest.id)).toEqual({
+      name: 'channelTest',
+      id: '123',
+      users: ['4'],
+      messages: ['message1', 'message2'],
+    });
+    expect(db.getUser(user4.user)).toEqual({
+      user: '4',
+      username: 'jo',
+      hashed_pass: 'wajooo',
+      channels: ['123'],
+      last_seen: '0811128',
+    });
     db.removeChannel(channelTest.id);
+    db.removeUser(user4.user);
   });
 
   it('stays consistent when a user leaves a channel', () => {
