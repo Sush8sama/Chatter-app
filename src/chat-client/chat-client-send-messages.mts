@@ -12,7 +12,7 @@ import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 
 const db: Query = new Query(
   './database-files/database-clients-channels.json',
-  './database-files/database-test/database-messages-test',
+  './database-files/database-messages.json',
 );
 
 /*

@@ -45,4 +45,4 @@ export const MessageInfo = z.object({
 });
 export type MessageInfo = z.infer<typeof MessageInfo>;
 
-export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'ChannelInfoSchema'];
+export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'ChannelInfoSchema', 'MessageInfo'];
