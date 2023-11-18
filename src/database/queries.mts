@@ -122,7 +122,6 @@ export class Query {
           messages: channel.messages,
         };
         //don't add empty channel
-        console.log(new_channel);
         if (new_channel.users.length !== 0) filtered_channels.push(new_channel);
       } else {
         filtered_channels.push(channel);
@@ -347,6 +346,35 @@ export class Query {
   }
 
   /**
+   * adds user to channel
+   * @param user: id
+   * @param channel: id
+   */
+  joinChannel(user: UserId, channel: ChannelId) {
+    const database = readFileSync(this.database_clients_channels, 'utf-8');
+    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
+    for (const chan of dataParsed.channels) {
+      if (chan.id === channel) {
+        for (const client of dataParsed.clients) {
+          if (client.user === user) {
+            //check if already present
+            if (chan.users.includes(user) || client.channels.includes(channel)) return;
+            chan.users.push(user);
+            client.channels.push(channel);
+            dataParsed.clients.push(client);
+            writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
+            return;
+          }
+        }
+        console.log('user does not exist');
+        return;
+      }
+    }
+    console.log('Channel does not exist');
+    return;
+  }
+
+  /**
    * removes user from channel
    * @param user: id
    * @param channel: id
@@ -354,14 +382,6 @@ export class Query {
   leaveChannel(user: UserId, channel: ChannelId) {
     const database = readFileSync(this.database_clients_channels, 'utf-8');
     const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
-    if (!dataParsed.channels.some((existingChannel) => existingChannel.id === channel)) {
-      console.log('Channel does not exist');
-      return;
-    }
-    if (!dataParsed.clients.some((client) => client.user === user)) {
-      console.log('user does not exist');
-      return;
-    }
     for (const chan of dataParsed.channels) {
       if (chan.id === channel) {
         dataParsed.channels = dataParsed.channels.filter((c) => c.id !== channel);
@@ -377,7 +397,11 @@ export class Query {
             return;
           }
         }
+        console.log('user does not exist');
+        return;
       }
     }
+    console.log('Channel does not exist');
+    return;
   }
 }
