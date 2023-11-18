@@ -10,10 +10,7 @@ import type { ChannelInfoSchema } from '../help-functions/type-parsing/protocol-
 import { ChannelInfoSchema as CIS } from '../help-functions/type-parsing/protocol-types.mjs';
 import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 
-const db: Query = new Query(
-  './database-files/database-clients-channels.json',
-  './database-files/database-messages.json',
-);
+const db: Query = new Query('./database-files/database-clients-channels.json', './database-files/database-messages');
 
 /*
 Reads the user input.
@@ -67,7 +64,7 @@ function handleUserMessage(message: string) {
         time: time,
         sender: messageSplit[1],
         to: messageSplit[2],
-        msg: messageSplit[3],
+        msg: messageSplit.splice(3).join(' '),
       });
       const messageString = JSON.stringify(message, null);
       sendData(messageString, 'MessageInfo', ws);

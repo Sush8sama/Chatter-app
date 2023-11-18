@@ -98,7 +98,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     case 'MessageInfo': {
       const message = MessageInfo.parse(JSON.parse(string));
       handleMessage(message);
-      break;
+      return;
     }
   }
 }
