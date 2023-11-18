@@ -36,4 +36,13 @@ export const ChannelInfoSchema = z.object({
 });
 export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
 
+export const MessageInfo = z.object({
+  M_id: z.string(),
+  time: z.string(),
+  sender: z.string(),
+  to: z.string(),
+  msg: z.string(),
+});
+export type MessageInfo = z.infer<typeof MessageInfo>;
+
 export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'ChannelInfoSchema'];
