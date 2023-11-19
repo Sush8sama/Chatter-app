@@ -28,13 +28,15 @@ describe('the database manages the clients, channels and messages', () => {
       channels: [],
       last_seen: '0828',
     };
-
+    db.loadUsersAndChannels();
     db.addUser(user1);
+    db.saveUsersAndChannels();
     let database = fs.readFileSync(file_name, 'utf-8');
     let databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients).toEqual(new Array(user1));
 
     db.removeUser(user1.user);
+    db.saveUsersAndChannels();
     database = fs.readFileSync(file_name, 'utf-8');
     databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients.length).toEqual(0);
@@ -49,7 +51,7 @@ describe('the database manages the clients, channels and messages', () => {
       channels: [],
       last_seen: '0811128',
     };
-
+    db.loadUsersAndChannels();
     db.addUser(user2);
 
     const user3: User = {
@@ -61,11 +63,13 @@ describe('the database manages the clients, channels and messages', () => {
     };
 
     db.updateUser(user3);
+    db.saveUsersAndChannels();
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients).toEqual(new Array(user3));
 
     db.removeUser('1');
+    db.saveUsersAndChannels();
   });
 
   // getUser
@@ -77,9 +81,10 @@ describe('the database manages the clients, channels and messages', () => {
       channels: [],
       last_seen: '0811128',
     };
-
+    db.loadUsersAndChannels();
     db.addUser(user4);
     expect(db.getUser('4')).toEqual(user4);
     db.removeUser(user4.user);
+    db.saveUsersAndChannels();
   });
 });
