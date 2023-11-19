@@ -27,7 +27,9 @@ describe('the database manages the channels', () => {
       messages: ['message1', 'message2'],
     };
 
+    db.loadUsersAndChannels();
     db.addChannel(channelTest1);
+    db.saveUsersAndChannels();
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.channels).toEqual(new Array(channelTest1));
@@ -40,8 +42,9 @@ describe('the database manages the channels', () => {
       users: [],
       messages: ['message1', 'message2'],
     };
-
+    db.loadUsersAndChannels();
     db.updateChannel(channelTest2);
+    db.saveUsersAndChannels();
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.channels).toEqual(new Array(channelTest2));
@@ -55,7 +58,9 @@ describe('the database manages the channels', () => {
       users: [],
       messages: ['message1', 'message2'],
     };
+    db.loadUsersAndChannels();
     db.removeChannel(channelTest3.id);
+    db.saveUsersAndChannels();
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.channels.length).toEqual(0);
