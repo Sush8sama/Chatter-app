@@ -63,10 +63,11 @@ export class Query {
   addMessage(message: Message) {
     //get date of message transmission
     const time = message.time.split(' ');
-    let date: string = '';
-    if (time[1] !== undefined && time[2] !== undefined && time[3] !== undefined) {
-      date = time[1] + time[2] + time[3];
-    }
+    const date = time[0];
+    //let date: string = '';
+    //if (time[1] !== undefined && time[2] !== undefined && time[3] !== undefined) {
+    //  date = time[1] + time[2] + time[3];
+    //}
     const path = this.database_messages + '/' + date + '.json';
     //check if file of that date already exists or not
     if (existsSync(path)) {
