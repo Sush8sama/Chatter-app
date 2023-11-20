@@ -1,8 +1,9 @@
 //@authors Kobe Raspoet, Abtin Mojarad, Yusuf Taskiran
 
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
-import type { ChannelId, UserId, MessageId, UserNick, ChannelName } from '../protocol/proto.mjs';
-import { existsSync, readFileSync, writeFileSync, readdirSync } from 'fs';
+import type { ChannelId, UserId, MessageId, UserNick, ChannelName, FileId } from '../protocol/proto.mjs';
+import { existsSync, readFileSync, writeFileSync, readdirSync, unlinkSync } from 'fs';
+import type { FileSharing } from '../help-functions/type-parsing/protocol-types.mjs';
 
 /**
  * a class with built-in functions to modify or request data from the database
@@ -12,15 +13,18 @@ export class Query {
   database_clients_channels: string;
   //path to messages folder
   database_messages: string;
+  //path to shared files folder;
+  database_files: string;
   //users and channels
   users: User[];
   channels: Channel[];
   //messages
   messsages = new Map<ChannelId, Message[]>();
 
-  constructor(database_clients_channels: string, database_messages: string) {
+  constructor(database_clients_channels: string, database_messages: string, database_files: string) {
     this.database_clients_channels = database_clients_channels;
     this.database_messages = database_messages;
+    this.database_files = database_files;
     this.users = [];
     this.channels = [];
   }
@@ -178,6 +182,26 @@ export class Query {
     }
     return true;
   }
+  /**
+   * adds file to database
+   * @param id
+   * @param file
+   * @returns boolean indicating succes
+   */
+  addFile(id: FileId, file: FileSharing) {
+    if (existsSync(this.database_files + '/' + id + '.json')) return false;
+    if (!this.channels.some((c) => c.id === file.to)) return false;
+    writeFileSync(this.database_files + '/' + id + '.json', JSON.stringify(file, undefined, 2), 'utf-8');
+    //add id to channel
+    for (const channel of this.channels) {
+      if (channel.id === file.to) {
+        channel.files.push(id);
+        return true;
+      }
+    }
+    console.log('Channel does not exist');
+    return false;
+  }
 
   /**
    * removes a user from the database
@@ -274,6 +298,17 @@ export class Query {
   }
 
   /**
+   * removes file from database
+   * @param id
+   * @returns boolean indicating succes
+   */
+  removeFile(id: FileId) {
+    if (!existsSync(this.database_files + '/' + id + '.json')) return false;
+    unlinkSync(this.database_files + '/' + id + '.json');
+    return true;
+  }
+
+  /**
    * updates a User in the database
    * @param client: User with updated fields (except id)
    */
@@ -355,6 +390,20 @@ export class Query {
       }
     }
     console.log('Channel was not found');
+    return undefined;
+  }
+
+  /**
+   * gets file data
+   * @param id
+   * @returns file if it exists, undefined otherwise
+   */
+  getFile(id: FileId) {
+    if (existsSync(this.database_files + '/' + id + '.json')) {
+      const data = readFileSync(this.database_files + '/' + id + '.json', 'utf-8');
+      const file = JSON.parse(data) as FileSharing;
+      return file;
+    }
     return undefined;
   }
 
@@ -516,6 +565,9 @@ export class Query {
               break;
             }
           }
+        }
+        for (const file of channel.files) {
+          this.removeFile(file);
         }
         // remove the inactive channel
         const indexOfChannel = parsedData.channels.indexOf(channel);

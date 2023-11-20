@@ -14,7 +14,7 @@ describe('we can give requests to the database', () => {
     } else {
       file_name = './database-files/database-test/database-requests-test-ts.json';
     }
-    db = new Query(file_name, './database-files/database-test/database-messages-test');
+    db = new Query(file_name, './database-files/database-test/database-messages-test', '');
   });
   it('can give a list of users with a username', () => {
     const new_user: User = {

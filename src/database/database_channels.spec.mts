@@ -15,7 +15,7 @@ if (__filename.endsWith('.mjs')) {
 
 let db: Query;
 beforeEach(() => {
-  db = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  db = new Query(file_name, './database-files/database-test/database-messages-test-js', '');
 });
 
 describe('the database manages the channels', () => {

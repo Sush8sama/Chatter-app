@@ -14,7 +14,7 @@ describe('we can give requests to the database that do not break data consistenc
     } else {
       file_name = './database-files/database-test/database-consistency-test-ts.json';
     }
-    db = new Query(file_name, './database-files/database-test/database-messages-test');
+    db = new Query(file_name, './database-files/database-test/database-messages-test', '');
   });
   it('removes the user from its channels when user is removed, and a channel with no users is removed', () => {
     const user4: User = {

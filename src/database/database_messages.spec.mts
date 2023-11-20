@@ -40,6 +40,7 @@ describe('the database manages the messages', () => {
   const db = new Query(
     './database-files/database-test/database-clients-channels.json',
     './database-files/database-test/database-messages-test-' + test_id,
+    '',
   );
   db.addChannel({
     name: 'testChannel',
