@@ -7,7 +7,6 @@ import { WebSocket } from 'ws';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { ChannelInfoSchema, MessageInfo, LogoutInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 import { getTime } from '../help-functions/messages/help-functions-messages.mjs';
-import { log } from 'console';
 
 /*
 Reads the user input.

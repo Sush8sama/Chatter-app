@@ -28,7 +28,7 @@ export function handleMessage(message: MessageInfo, db: Query) {
       getSender.channels.indexOf(target_channel.id) === -1
     ) {
       console.log('Sender not in channel');
-    } else if (target_person !== 'NULL' && target_channel !== undefined) {
+    } else if (target_person !== undefined) {
       const newMessage: Message = {
         M_id: message.M_id + ':' + new Date().getSeconds().toString() + ':' + new Date().getMilliseconds().toString(),
         sender: message.sender,
