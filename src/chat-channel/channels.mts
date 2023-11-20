@@ -72,6 +72,7 @@ function checkJoinedUser(channelRequest: ChannelInfo) {
       hashed_pass: 'paswoord',
       channels: [channelRequest.channelID],
       last_seen: new Date().toUTCString(),
+      self_destruct: new Date().toUTCString(),
     };
     db.addUser(newUser);
   } else {
