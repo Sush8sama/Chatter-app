@@ -323,7 +323,9 @@ export class Query {
         writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
       }
     }
+  }
 
+  /**
    * get Users with a specific nickname (not unique)
    * @param user_name: nickname
    * @returns array with Users
