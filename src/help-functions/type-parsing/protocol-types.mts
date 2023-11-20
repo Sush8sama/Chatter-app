@@ -28,6 +28,13 @@ export const FileSharing = z.object({
 });
 export type FileSharing = z.infer<typeof FileSharing>;
 
+export const RequestFile = z.object({
+  from: z.string(),
+  to: z.string(),
+  fileID: z.string(),
+});
+export type RequestFile = z.infer<typeof RequestFile>;
+
 export const ChannelInfoSchema = z.object({
   channelName: z.string(),
   channelID: z.string(),

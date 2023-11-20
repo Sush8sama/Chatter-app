@@ -1,12 +1,13 @@
 // @author Wouter Lambrecht
-// @date 2023-10-30
+// @date 2023-11-20
 
-import { createReadStream } from 'node:fs';
+import { createReadStream, createWriteStream, writeFile } from 'node:fs';
 import type { WebSocket } from 'ws';
 import path from 'path';
-import type { ChannelId, RequestFile, UserId } from '../protocol/proto.mjs';
-import { decode_huffman, encode_huffman } from './huffman-coding/huffman-code.mjs';
-import type { FileSharing } from './type-parsing/protocol-types.mjs';
+import type { ChannelId, UserId } from '../../protocol/proto.mjs';
+import { decode_huffman, encode_huffman } from '../huffman-coding/huffman-code.mjs';
+import type { FileSharing, RequestFile } from '../type-parsing/protocol-types.mjs';
+import { sendData } from '../type-parsing/data-parser.mjs';
 
 function bytesToString(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString('utf8');
@@ -15,36 +16,30 @@ function bytesToString(bytes: Uint8Array): string {
 function stringToBytes(str: string): Uint8Array {
   return Uint8Array.from(Buffer.from(str));
 }
-
-function sendData(data: string, ws: WebSocket): Promise<Error | void> {
-  return new Promise((resolve, reject) => {
-    ws.send(data, (error) => {
-      if (error) {
-        reject(error);
-      } else {
-        resolve();
-      }
-    });
-  });
+function getDownloadsDirectory(): string {
+  const projectName = 'team-07';
+  const projectLocation = path.resolve('.').split(projectName)[0];
+  if (projectLocation === undefined) throw new Error('Project location not found'); 
+  return path.join(projectLocation, projectName, 'dowloads');
 }
 
 /**
- * Send a file compressed with Huffman coding to the server.
+ * Client side function. Send a file compressed with Huffman coding to the server.
  * @param userId
  * @param channelId
  * @param filePath
  * @param ws
- * @returns Error if the file could not be opened or send, void otherwise.
  */
 export async function sendFile(
   userId: UserId,
   channelId: ChannelId,
   filePath: string,
   ws: WebSocket,
-): Promise<Error | void> {
+) {
   const textFileStream = createReadStream(filePath);
   textFileStream.on('error', () => {
-    return Error('Could not open file');
+    console.log('Could not open file');
+    return;
   });
   const fileName = path.basename(filePath);
 
@@ -57,7 +52,7 @@ export async function sendFile(
     fileData: bytesToString(result.data),
     decodeData: bytesToString(result.decode_information),
   };
-  return sendData(JSON.stringify(fileSharing), ws);
+  sendData(JSON.stringify(fileSharing), 'FileSharing', ws);
 }
 
 /**
@@ -65,16 +60,16 @@ export async function sendFile(
  * @param fileSharing
  * @returns Error if the file could not be saved, void otherwise.
  */
-export async function receiveFile(fileSharing: FileSharing): Promise<Error | void> {
-  const encodedFileData = fileSharing.fileData;
-  const decodeData = fileSharing.decodeData;
-  // save file metadata
-  // save file content
+export async function handleFileUpload(fileSharing: FileSharing): Promise<Error | void> {
+  const userId = fileSharing.from;
+  const channelId = fileSharing.to;
+  // save JSON file to server
+  // send message to all clients in channel
   return Promise.resolve();
 }
 
 /**
- * Request a file from the server.
+ * Client side function. Request a file from the server.
  * @param userId
  * @param channelId
  * @param fileID
@@ -86,16 +81,19 @@ export function requestFile(
   channelId: ChannelId,
   fileID: string,
   ws: WebSocket,
-): Promise<Error | void> {
+) {
   const requestFile: RequestFile = {
     from: userId,
     to: channelId,
     fileID,
   };
-  return sendData(JSON.stringify(requestFile), ws);
+  sendData(JSON.stringify(requestFile), 'RequestFile', ws);
 }
 
-// client side
+/**
+ * Client side function. Decode a shared file using it's metadata and save decoded file to disk.
+ * @param fileSharing 
+ */
 export function handleFileDownload(fileSharing: FileSharing) {
   const binaryFileData = fileSharing.fileData;
   const binaryTree = fileSharing.decodeData;
@@ -106,5 +104,7 @@ export function handleFileDownload(fileSharing: FileSharing) {
   const textFileStream = decode_huffman(encoded_huffman_type);
 
   // save file to client
-  textFileStream;
+  const downloadDirectory = getDownloadsDirectory();
+  const filePath = path.join(downloadDirectory, fileSharing.fileName);
+  writeFile(filePath, textFileStream, (err) => {console.log("File could not be downloaded: " + err);});
 }
