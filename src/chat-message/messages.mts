@@ -9,7 +9,11 @@ export interface MessageInfo {
   msg: string;
 }
 
-const db: Query = new Query('./database-files/database-clients-channels.json', './database-files/database-messages');
+const db: Query = new Query(
+  './database-files/database-clients-channels.json',
+  './database-files/database-messages',
+  '../database-files/database-shared-files',
+);
 
 export function handleMessage(message: MessageInfo) {
   let target_person = '';

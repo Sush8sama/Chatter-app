@@ -15,7 +15,7 @@ if (__filename.endsWith('.mjs')) {
 }
 
 beforeEach(() => {
-  db = new Query(file_name, './src/database/database-test/database-messages-test');
+  db = new Query(file_name, './src/database/database-test/database-messages-test', '');
 });
 
 describe('the database manages the clients, channels and messages', () => {

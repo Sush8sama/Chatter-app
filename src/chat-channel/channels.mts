@@ -15,6 +15,7 @@ import { getTime } from '../help-functions/messages/help-functions-messages.mjs'
 const db: Query = new Query(
   './database-files/database-clients-channels.json',
   '../database-files/database-messages.json',
+  '../database-files/database-shared-files',
 );
 
 export interface ChannelInfo {

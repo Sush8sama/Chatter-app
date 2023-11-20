@@ -11,7 +11,11 @@ import { ChannelInfoSchema as CIS } from '../help-functions/type-parsing/protoco
 import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 import { getTime } from '../help-functions/messages/help-functions-messages.mjs';
 
-const db: Query = new Query('./database-files/database-clients-channels.json', './database-files/database-messages');
+const db: Query = new Query(
+  './database-files/database-clients-channels.json',
+  './database-files/database-messages',
+  '../database-files/database-shared-files',
+);
 
 /*
 Reads the user input.

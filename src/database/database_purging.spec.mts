@@ -23,7 +23,7 @@ describe('the database deletes inactive users and channels', () => {
   let db: Query;
   beforeEach(() => {
     const test_id: string = __filename.endsWith('js') ? 'js' : 'ts';
-    db = new Query(file_name, './database-files/database-test/database-purging-messages-test-' + test_id);
+    db = new Query(file_name, './database-files/database-test/database-purging-messages-test-' + test_id, '');
   });
 
   const purgingTestUser: User = {
