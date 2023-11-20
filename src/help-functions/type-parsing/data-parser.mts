@@ -3,10 +3,11 @@
 
 import { WebSocket, type RawData } from 'ws';
 
-import { ChannelInfoSchema, FileSharing, Test, typeList } from './protocol-types.mjs';
+import { ChannelInfoSchema, FileSharing, MessageInfo, Test, typeList } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
+import { handleMessage } from '../../chat-message/messages.mjs';
 
 /**
  * Send data to the server or client.
@@ -92,6 +93,11 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
           leaveChannel(channel);
           break;
       }
+      return;
+    }
+    case 'MessageInfo': {
+      const message = MessageInfo.parse(JSON.parse(string));
+      handleMessage(message);
       return;
     }
   }

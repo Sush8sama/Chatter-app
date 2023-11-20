@@ -8,11 +8,10 @@ import { Query } from '../database/queries.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import type { ChannelInfoSchema } from '../help-functions/type-parsing/protocol-types.mjs';
 import { ChannelInfoSchema as CIS } from '../help-functions/type-parsing/protocol-types.mjs';
+import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
+import { getTime } from '../help-functions/messages/help-functions-messages.mjs';
 
-const db: Query = new Query(
-  './database-files/database-clients-channels.json',
-  './database-files/database-test/database-messages-test',
-);
+const db: Query = new Query('./database-files/database-clients-channels.json', './database-files/database-messages');
 
 /*
 Reads the user input.
@@ -59,6 +58,19 @@ function handleUserMessage(message: string) {
       sendData(channelString, 'ChannelInfoSchema', ws);
       break;
     }
+    case 'send': {
+      const time = getTime();
+      const message: MessageInfo = MessageInfo.parse({
+        M_id: time,
+        time: time,
+        sender: messageSplit[1],
+        to: messageSplit[2],
+        msg: messageSplit.splice(3).join(' '),
+      });
+      const messageString = JSON.stringify(message, null);
+      sendData(messageString, 'MessageInfo', ws);
+      break;
+    }
     case 'send_file': {
       console.log('not yet implemented');
       break;
@@ -75,8 +87,7 @@ function handleUserMessage(message: string) {
 function clientLogout(user: string) {
   const currUser = db.getUser(user);
   if (currUser !== undefined) {
-    const currTimeAndDate = new Date().toUTCString();
-    currUser.last_seen = currTimeAndDate;
+    currUser.last_seen = getTime();
     db.updateUser(currUser);
   }
   ws.close();
