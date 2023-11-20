@@ -435,6 +435,8 @@ export class Query {
     for (const chan of this.channels) {
       if (chan.id === channel) {
         chan.users = chan.users.filter((usr) => usr !== user);
+        //remove if channel is empty
+        if (chan.users.length === 0) this.channels = this.channels.filter((c) => c.id !== chan.id);
         //remove channel id from user
         for (const client of this.users) {
           if (client.user === user) {
