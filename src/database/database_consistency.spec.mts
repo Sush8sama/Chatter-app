@@ -49,6 +49,7 @@ describe('we can give requests to the database that do not break data consistenc
       id: '123',
       users: ['4', '5'],
       messages: ['message1', 'message2'],
+      files: [],
     });
     //channel was added to user
     expect(db.getUser(user4.user)?.channels).toEqual(['123']);
@@ -59,6 +60,7 @@ describe('we can give requests to the database that do not break data consistenc
       id: '123',
       users: ['5'],
       messages: ['message1', 'message2'],
+      files: [],
     });
     db.removeUser(user5.user);
     //zero users => removed channel
@@ -89,6 +91,7 @@ describe('we can give requests to the database that do not break data consistenc
       id: '123',
       users: ['4'],
       messages: ['message1', 'message2'],
+      files: [],
     });
     expect(db.getUser(user4.user)).toEqual({
       user: '4',
@@ -135,6 +138,7 @@ describe('we can give requests to the database that do not break data consistenc
       id: '123',
       users: ['5'],
       messages: ['message1', 'message2'],
+      files: [],
     });
     db.removeChannel(channelTest.id);
     db.removeUser(user4.user);
