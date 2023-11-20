@@ -1,30 +1,4 @@
 {
-  "clients": [
-    {
-      "hashed_pass": "paswoord",
-      "channels": [
-        "channel2",
-        "channel2",
-        "channel2",
-        "channel2",
-        "channel2",
-        "channel2"
-      ],
-      "last_seen": "Sun, 19 Nov 2023 08:32:00 GMT"
-    }
-  ],
-  "channels": [
-    {
-      "id": "channel2",
-      "users": [
-        null,
-        null,
-        null,
-        null,
-        null,
-        null
-      ],
-      "messages": []
-    }
-  ]
+  "clients": [],
+  "channels": []
 }

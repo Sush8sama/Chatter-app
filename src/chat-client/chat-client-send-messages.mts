@@ -58,7 +58,7 @@ function handleUserMessage(message: string) {
       break;
     }
     case 'send': {
-      const time = new Date().toUTCString();
+      const time = getTime();
       const message: MessageInfo = MessageInfo.parse({
         M_id: time,
         time: time,
@@ -86,11 +86,22 @@ function handleUserMessage(message: string) {
 function clientLogout(user: string) {
   const currUser = db.getUser(user);
   if (currUser !== undefined) {
-    const currTimeAndDate = new Date().toUTCString();
-    currUser.last_seen = currTimeAndDate;
+    currUser.last_seen = getTime();
     db.updateUser(currUser);
   }
   ws.close();
+}
+
+export function getTime(): string {
+  const currTime: string = new Date().getHours().toString() + ':' + new Date().getMinutes().toString();
+  const currDate: string =
+    new Date().getDate().toString() +
+    '-' +
+    (new Date().getMonth() + 1).toString() +
+    '-' +
+    new Date().getFullYear().toString();
+  const result: string = currDate + ' ' + currTime;
+  return result;
 }
 
 async function sendUserMessages() {

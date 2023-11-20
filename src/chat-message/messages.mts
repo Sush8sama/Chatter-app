@@ -26,19 +26,26 @@ export function handleMessage(message: MessageInfo) {
   } else {
     target_channel = 'NULL';
   }
-  const newMessage: Message = {
-    M_id: message.M_id,
-    sender: message.sender,
-    msg: message.msg,
-    time: message.time,
-    channel: target_channel,
-    to: target_person,
-  };
+  const getSender = db.getUser(message.sender);
+  if (target_channel !== 'NULL' && getSender !== undefined && getSender.channels.indexOf(target_channel) === -1) {
+    console.log('Sender not in channel');
+  } else if (target_person !== 'NULL' && target_channel !== 'NULL') {
+    const newMessage: Message = {
+      M_id: message.M_id + ':' + new Date().getSeconds().toString() + ':' + new Date().getMilliseconds().toString(),
+      sender: message.sender,
+      msg: message.msg,
+      time: message.time,
+      channel: target_channel,
+      to: target_person,
+    };
 
-  db.addMessage(newMessage);
+    db.addMessage(newMessage);
 
-  if (channel_of_message !== undefined) {
-    channel_of_message.messages.push(message.msg);
-    db.updateChannel(channel_of_message);
+    if (channel_of_message !== undefined) {
+      channel_of_message.messages.push(newMessage.M_id);
+      db.updateChannel(channel_of_message);
+    }
+  } else {
+    console.log('Target channel or person does not exist.');
   }
 }
