@@ -5,18 +5,6 @@ import type { Channel, User } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
 import { getTime } from '../help-functions/messages/help-functions-messages.mjs';
 
-//let file_name: string;
-//if (__filename.endsWith('.mjs')) {
-//  file_name = './src/database/database-test/database-clients-channels-test1.json';
-//} else {
-//  file_name = './src/database/database-test/database-clients-channels-test2.json';
-//}
-
-const db: Query = new Query(
-  './database-files/database-clients-channels.json',
-  '../database-files/database-messages.json',
-);
-
 export interface ChannelInfo {
   channelName: string;
   channelID: string;
@@ -24,7 +12,7 @@ export interface ChannelInfo {
   action: string;
 }
 
-export function joinChannel(channelRequest: ChannelInfo) {
+export function joinChannel(channelRequest: ChannelInfo, db: Query) {
   const oldChannel = db.getChannel(channelRequest.channelID);
   if (oldChannel === undefined) {
     const newChannel: Channel = {
@@ -39,13 +27,13 @@ export function joinChannel(channelRequest: ChannelInfo) {
     oldChannel.users.push(channelRequest.user);
     db.updateChannel(oldChannel);
   }
-  checkJoinedUser(channelRequest);
+  checkJoinedUser(channelRequest, db);
   //for (const client of wsServer.clients) {
   //  client.send(channelRequest.user + ' joined channel ' + channelRequest.channelID);
   //}
 }
 
-export function leaveChannel(channelRequest: ChannelInfo) {
+export function leaveChannel(channelRequest: ChannelInfo, db: Query) {
   const oldChannel = db.getChannel(channelRequest.channelID);
   if (oldChannel !== undefined) {
     for (const user of oldChannel.users) {
@@ -55,7 +43,7 @@ export function leaveChannel(channelRequest: ChannelInfo) {
         //for (const client of wsServer.clients) {
         //  client.send(channelRequest.user + ' left channel ' + channelRequest.channelID);
         //}
-        checkLeftUser(channelRequest);
+        checkLeftUser(channelRequest, db);
       } else {
         console.log('user not in channel');
       }
@@ -65,7 +53,7 @@ export function leaveChannel(channelRequest: ChannelInfo) {
   }
 }
 
-function checkJoinedUser(channelRequest: ChannelInfo) {
+function checkJoinedUser(channelRequest: ChannelInfo, db: Query) {
   const oldUser = db.getUser(channelRequest.user);
   if (oldUser === undefined) {
     const newUser: User = {
@@ -83,7 +71,7 @@ function checkJoinedUser(channelRequest: ChannelInfo) {
   }
 }
 
-function checkLeftUser(channelRequest: ChannelInfo) {
+function checkLeftUser(channelRequest: ChannelInfo, db: Query) {
   const oldUser = db.getUser(channelRequest.user);
   if (oldUser !== undefined) {
     oldUser.channels.splice(oldUser.channels.indexOf(channelRequest.channelID, 0), 1);
