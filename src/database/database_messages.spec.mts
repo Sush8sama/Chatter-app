@@ -46,6 +46,7 @@ describe('the database manages the messages', () => {
     id: 'testChannel',
     users: [],
     messages: [],
+    files: [],
   });
 
   it('addMessage + getRecentMessages: holds an added message in the buffer', () => {

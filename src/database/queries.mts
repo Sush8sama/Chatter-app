@@ -202,6 +202,7 @@ export class Query {
           id: channel.id,
           users: channel.users.filter((user) => user !== userID),
           messages: channel.messages,
+          files: channel.files,
         };
         //don't add empty channel
         if (new_channel.users.length !== 0) filtered_channels.push(new_channel);

@@ -36,6 +36,7 @@ describe('we can give requests to the database', () => {
       id: '123',
       users: [],
       messages: ['message1', 'message2'],
+      files: [],
     };
     db.addChannel(new_channel);
     expect(db.getChannelsWithName('poCW')).toEqual(new Array(new_channel));
@@ -48,6 +49,7 @@ describe('we can give requests to the database', () => {
       id: '123',
       users: ['bert', 'frank'],
       messages: ['message1', 'message2'],
+      files: [],
     };
     const user1: User = {
       user: 'bert',

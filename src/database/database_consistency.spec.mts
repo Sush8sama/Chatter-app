@@ -23,6 +23,7 @@ describe('we can give requests to the database that do not break data consistenc
       hashed_pass: 'wajooo',
       channels: [],
       last_seen: '0811128',
+      self_destruct: '',
     };
     const user5: User = {
       user: '5',
@@ -30,12 +31,14 @@ describe('we can give requests to the database that do not break data consistenc
       hashed_pass: 'wajooo',
       channels: [],
       last_seen: '0811128',
+      self_destruct: '',
     };
     const channelTest: Channel = {
       name: 'channelTest',
       id: '123',
       users: ['4', '5'],
       messages: ['message1', 'message2'],
+      files: [],
     };
     db.addUser(user4);
     db.addUser(user5);
@@ -69,12 +72,14 @@ describe('we can give requests to the database that do not break data consistenc
       hashed_pass: 'wajooo',
       channels: [],
       last_seen: '0811128',
+      self_destruct: '',
     };
     const channelTest: Channel = {
       name: 'channelTest',
       id: '123',
       users: [],
       messages: ['message1', 'message2'],
+      files: [],
     };
     db.addUser(user4);
     db.addChannel(channelTest);
@@ -91,6 +96,7 @@ describe('we can give requests to the database that do not break data consistenc
       hashed_pass: 'wajooo',
       channels: ['123'],
       last_seen: '0811128',
+      self_destruct: '',
     });
     db.removeChannel(channelTest.id);
     db.removeUser(user4.user);
@@ -103,6 +109,7 @@ describe('we can give requests to the database that do not break data consistenc
       hashed_pass: 'wajooo',
       channels: [],
       last_seen: '0811128',
+      self_destruct: '',
     };
     const user5: User = {
       user: '5',
@@ -110,12 +117,14 @@ describe('we can give requests to the database that do not break data consistenc
       hashed_pass: 'wajooo',
       channels: [],
       last_seen: '0811128',
+      self_destruct: '',
     };
     const channelTest: Channel = {
       name: 'channelTest',
       id: '123',
       users: ['4', '5'],
       messages: ['message1', 'message2'],
+      files: [],
     };
     db.addUser(user4);
     db.addUser(user5);

@@ -39,18 +39,21 @@ describe('the database deletes inactive users and channels', () => {
     id: 'channel1',
     users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
     messages: ['message_1', 'message_2'],
+    files: [],
   };
   const purgingTestChannel2: Channel = {
     name: 'channelTest',
     id: 'channel2',
     users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
     messages: ['message-1', 'message-2'],
+    files: [],
   };
   const inactiveChannel: Channel = {
     name: 'channelTest',
     id: 'inactiveChannel',
     users: [],
     messages: ['message1', 'message2'],
+    files: [],
   };
   const message1: Message = {
     M_id: 'message1',

@@ -25,6 +25,7 @@ describe('the database manages the channels', () => {
       id: '123',
       users: [],
       messages: ['message1', 'message2'],
+      files: [],
     };
 
     db.loadUsersAndChannels();
@@ -41,6 +42,7 @@ describe('the database manages the channels', () => {
       id: '123',
       users: [],
       messages: ['message1', 'message2'],
+      files: [],
     };
     db.loadUsersAndChannels();
     db.updateChannel(channelTest2);
@@ -57,6 +59,7 @@ describe('the database manages the channels', () => {
       id: '123',
       users: [],
       messages: ['message1', 'message2'],
+      files: [],
     };
     db.loadUsersAndChannels();
     db.removeChannel(channelTest3.id);
