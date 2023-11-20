@@ -9,6 +9,7 @@ import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import type { ChannelInfoSchema } from '../help-functions/type-parsing/protocol-types.mjs';
 import { ChannelInfoSchema as CIS } from '../help-functions/type-parsing/protocol-types.mjs';
 import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
+import { getTime } from '../help-functions/messages/help-functions-messages.mjs';
 
 const db: Query = new Query('./database-files/database-clients-channels.json', './database-files/database-messages');
 
@@ -90,18 +91,6 @@ function clientLogout(user: string) {
     db.updateUser(currUser);
   }
   ws.close();
-}
-
-export function getTime(): string {
-  const currTime: string = new Date().getHours().toString() + ':' + new Date().getMinutes().toString();
-  const currDate: string =
-    new Date().getDate().toString() +
-    '-' +
-    (new Date().getMonth() + 1).toString() +
-    '-' +
-    new Date().getFullYear().toString();
-  const result: string = currDate + ' ' + currTime;
-  return result;
 }
 
 async function sendUserMessages() {

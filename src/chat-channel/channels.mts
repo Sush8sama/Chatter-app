@@ -3,7 +3,7 @@
 //import wsServer from '../chat-server/chat-server-script.mjs';
 import type { Channel, User } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
-import { getTime } from '../chat-client/chat-client-send-messages.mjs';
+import { getTime } from '../help-functions/messages/help-functions-messages.mjs';
 
 //let file_name: string;
 //if (__filename.endsWith('.mjs')) {
