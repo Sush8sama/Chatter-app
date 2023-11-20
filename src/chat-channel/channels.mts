@@ -32,6 +32,7 @@ export function joinChannel(channelRequest: ChannelInfo) {
       id: channelRequest.channelID,
       users: [channelRequest.user],
       messages: [],
+      files: [],
     };
     db.addChannel(newChannel);
   } else {

@@ -1,7 +1,7 @@
 // @authors Kobe raspoet, Yusuf Taskiran, Abtin Mojarad
 // @date 5/11/2023
 
-import type { UserId, ChannelId, UserNick, ChannelName, MessageId } from '../protocol/proto.mjs';
+import type { UserId, ChannelId, UserNick, ChannelName, MessageId, FileId } from '../protocol/proto.mjs';
 
 export interface DatabaseClientsChannels {
   clients: User[];
@@ -35,4 +35,5 @@ export interface Channel {
   id: ChannelId;
   users: UserId[];
   messages: MessageId[];
+  files: FileId[];
 }
