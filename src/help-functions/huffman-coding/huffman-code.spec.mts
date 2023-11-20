@@ -1,7 +1,7 @@
 // @author Kobe Raspoet
 // @date 2023-10-31
 
-import { expect, describe, it, vi } from 'vitest';
+import { expect, describe, it } from 'vitest';
 import './huffman-code.mjs';
 import { decode_huffman, encode_huffman, frequencyTable, huffman_tree, serialize_tree } from './huffman-code.mjs';
 import { Readable } from 'stream';

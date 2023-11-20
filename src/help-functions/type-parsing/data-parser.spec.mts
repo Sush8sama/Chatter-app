@@ -58,7 +58,6 @@ describe('Data parser', () => {
   });
 
   it('Preparse throws error when type is not found', () => {
-    const ws = new MockIWebSocket(fakeURL, 'client-1');
     const wrongBytes = Buffer.concat([Buffer.from(String.fromCharCode(255)), Buffer.from(objectString)]);
     expect(() => {
       preParseMessage(wrongBytes);
@@ -66,7 +65,6 @@ describe('Data parser', () => {
   });
 
   it('Preparse throws error when first byte is undefined', () => {
-    const ws = new MockIWebSocket(fakeURL, 'client-1');
     const wrongBytes = Buffer.from([]);
     expect(() => {
       preParseMessage(wrongBytes);
