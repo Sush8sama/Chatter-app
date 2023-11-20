@@ -3,11 +3,13 @@
 
 import { WebSocket, type RawData } from 'ws';
 
-import { ChannelInfoSchema, FileSharing, MessageInfo, Test, typeList } from './protocol-types.mjs';
+import { ChannelInfoSchema, FileSharing, LogoutInfo, MessageInfo, Test, typeList } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
 import { handleMessage } from '../../chat-message/messages.mjs';
+import { Query } from '../../database/queries.mjs';
+import { clientLogout } from '../../chat-message/logout.mjs';
 
 /**
  * Send data to the server or client.
@@ -49,7 +51,7 @@ export function preParseMessage(data: RawData): [string, string] {
  * Calls the correct function to handle the data.
  * A ChatServer and IWebSocket can be used if needed.
  */
-export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket) {
+export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
   const preParsed = preParseMessage(data);
   const [type, string] = preParsed;
   switch (type) {
@@ -80,25 +82,42 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       parsed;
       return;
     }
-    default: {
-      throw new Error('No case implemented.');
-    }
     case 'ChannelInfoSchema': {
       const channel = ChannelInfoSchema.parse(JSON.parse(string));
+      const db: Query = new Query(
+        './database-files/database-clients-channels.json',
+        './database-files/database-messages',
+      );
       switch (channel.action) {
         case 'join':
-          joinChannel(channel);
+          joinChannel(channel, db);
           break;
         case 'leave':
-          leaveChannel(channel);
+          leaveChannel(channel, db);
           break;
       }
       return;
     }
     case 'MessageInfo': {
       const message = MessageInfo.parse(JSON.parse(string));
-      handleMessage(message);
+      const db: Query = new Query(
+        './database-files/database-clients-channels.json',
+        './database-files/database-messages',
+      );
+      handleMessage(message, db);
       return;
+    }
+    case 'LogoutInfo': {
+      const logout = LogoutInfo.parse(JSON.parse(string));
+      const db: Query = new Query(
+        './database-files/database-clients-channels.json',
+        './database-files/database-messages',
+      );
+      clientLogout(logout, db);
+      return;
+    }
+    default: {
+      throw new Error('No case implemented.');
     }
   }
 }

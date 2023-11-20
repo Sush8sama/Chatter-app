@@ -42,7 +42,13 @@ export const MessageInfo = z.object({
   sender: z.string(),
   to: z.string(),
   msg: z.string(),
+  channel: z.string(),
 });
 export type MessageInfo = z.infer<typeof MessageInfo>;
 
-export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'ChannelInfoSchema', 'MessageInfo'];
+export const LogoutInfo = z.object({
+  user: z.string(),
+});
+export type LogoutInfo = z.infer<typeof LogoutInfo>;
+
+export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'ChannelInfoSchema', 'MessageInfo', 'LogoutInfo'];

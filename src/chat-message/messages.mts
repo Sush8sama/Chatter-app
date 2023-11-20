@@ -6,46 +6,46 @@ export interface MessageInfo {
   time: string;
   sender: string;
   to: string;
+  channel: string;
   msg: string;
 }
 
-const db: Query = new Query('./database-files/database-clients-channels.json', './database-files/database-messages');
-
-export function handleMessage(message: MessageInfo) {
+export function handleMessage(message: MessageInfo, db: Query) {
   let target_person = '';
-  let target_channel = '';
   const channel_of_message = db.getChannel(message.to);
 
   if (db.getUser(message.to) !== undefined) {
     target_person = message.to;
-  } else {
-    target_person = 'NULL';
-  }
-  if (channel_of_message !== undefined) {
-    target_channel = message.to;
-  } else {
-    target_channel = 'NULL';
-  }
-  const getSender = db.getUser(message.sender);
-  if (target_channel !== 'NULL' && getSender !== undefined && getSender.channels.indexOf(target_channel) === -1) {
-    console.log('Sender not in channel');
-  } else if (target_person !== 'NULL' && target_channel !== 'NULL') {
-    const newMessage: Message = {
-      M_id: message.M_id + ':' + new Date().getSeconds().toString() + ':' + new Date().getMilliseconds().toString(),
-      sender: message.sender,
-      msg: message.msg,
-      time: message.time,
-      channel: target_channel,
-      to: target_person,
-    };
 
-    db.addMessage(newMessage);
+    const getSender = db.getUser(message.sender);
+    const target_channel = db.getChannel(message.channel);
 
-    if (channel_of_message !== undefined) {
-      channel_of_message.messages.push(newMessage.M_id);
-      db.updateChannel(channel_of_message);
+    if (target_channel === undefined) {
+      console.log('channel does not exist');
+    } else if (
+      target_channel !== undefined &&
+      getSender !== undefined &&
+      getSender.channels.indexOf(target_channel.id) === -1
+    ) {
+      console.log('Sender not in channel');
+    } else if (target_person !== 'NULL' && target_channel !== undefined) {
+      const newMessage: Message = {
+        M_id: message.M_id + ':' + new Date().getSeconds().toString() + ':' + new Date().getMilliseconds().toString(),
+        sender: message.sender,
+        msg: message.msg,
+        time: message.time,
+        channel: target_channel.id,
+        to: target_person,
+      };
+
+      db.addMessage(newMessage);
+
+      if (channel_of_message !== undefined) {
+        channel_of_message.messages.push(newMessage.M_id);
+        db.updateChannel(channel_of_message);
+      }
+    } else {
+      console.log('Target channel or person does not exist.');
     }
-  } else {
-    console.log('Target channel or person does not exist.');
   }
 }
