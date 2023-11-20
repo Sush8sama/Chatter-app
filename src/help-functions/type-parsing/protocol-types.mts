@@ -1,0 +1,39 @@
+// @author Lars Jacobs, Wouter Lambrecht, Hanzhe Wang
+// @date 2023-11-06
+
+// PROTOCOL OBJECTS
+// -> format:
+// const ObjectName = z.object({
+//   key1: z.type(),
+//   key2: z.type(),
+//   ...
+// });
+// export type ObjectName = z.infer<typeof ObjectName>;
+//
+// -> add 'ObjectName' to typeList
+
+import { z } from 'zod';
+
+export const Test = z.object({
+  data: z.string(),
+});
+export type Test = z.infer<typeof Test>;
+
+export const FileSharing = z.object({
+  from: z.string(),
+  to: z.string(),
+  fileName: z.string(),
+  fileData: z.string(),
+  decodeData: z.string(),
+});
+export type FileSharing = z.infer<typeof FileSharing>;
+
+export const ChannelInfoSchema = z.object({
+  channelName: z.string(),
+  channelID: z.string(),
+  user: z.string(),
+  action: z.string(),
+});
+export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
+
+export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'ChannelInfoSchema'];
