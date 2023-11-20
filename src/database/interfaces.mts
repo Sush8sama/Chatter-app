@@ -18,6 +18,7 @@ export interface User {
   hashed_pass: string;
   channels: ChannelId[];
   last_seen: string;
+  self_destruct: string;
 }
 
 export interface Message {
