@@ -32,7 +32,7 @@ describe('the database deletes inactive users and channels', () => {
     hashed_pass: '1234',
     channels: ['channel1', 'channel2'],
     last_seen: '2023-11-20',
-    self_destruct: '2023-11-20',
+    self_destruct: new Date('2023-11-20').toUTCString(),
   };
   const purgingTestChannel1: Channel = {
     name: 'channelTest',
@@ -54,23 +54,23 @@ describe('the database deletes inactive users and channels', () => {
   };
   const message1: Message = {
     M_id: 'message1',
-    time: '06-11-5023',
+    time: new Date('06-11-5023').toUTCString(),
     sender: 'user-1@kuleuven.be',
     msg: 'content of message',
     channel: 'inactiveChannel',
   };
   if (__filename.endsWith('ts')) {
-    message1.time = '06-11-7023';
+    message1.time = new Date('06-11-7023').toUTCString();
   }
   const message2: Message = {
     M_id: 'message2',
-    time: '06-11-6023',
+    time: new Date('06-11-6023').toUTCString(),
     sender: 'user-1@kuleuven.be',
     msg: 'content of message',
     channel: 'inactiveChannel',
   };
   if (__filename.endsWith('ts')) {
-    message2.time = '06-11-8023';
+    message2.time = new Date('06-11-8023').toUTCString();
   }
 
   it('can delete inactive users', () => {
