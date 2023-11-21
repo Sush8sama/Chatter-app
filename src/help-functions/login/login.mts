@@ -1,0 +1,161 @@
+// @author Lars Jacobs
+// @Date  2023-10-30
+
+import readline from 'readline/promises';
+import { sendData } from '../type-parsing/data-parser.mjs';
+import type { WebSocket } from 'ws';
+import { Login, LoginResponse, Register } from '../type-parsing/protocol-types.mjs';
+import type { User } from '../../database/interfaces.mjs';
+import { Query } from '../../database/queries.mjs';
+import path from 'path';
+import { passwordHash } from '../../Password-Hash/password-hash.mjs';
+import type { IWebSocket } from '../../protocol/ws-interface.mjs';
+
+// TODO: store hashed pasword as number?
+// dont print connecting after exit
+// errors?
+
+const projectLocation = path.resolve('.').split('team-07')[0];
+if (projectLocation === undefined) throw new Error('Project location not found');
+const clientChannelsPath = path.join(projectLocation, './team-07/database-files/database-clients-channels.JSON');
+const messagesPath = path.join(projectLocation, './team-07/database-files/database-messages.JSON');
+const db = new Query(clientChannelsPath, messagesPath);
+
+export async function connect(ws: WebSocket): Promise<Error | void> {
+  console.log('Welcome to the login/register page');
+  return await ask(ws);
+}
+
+async function ask(ws: WebSocket): Promise<Error | void> {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  const input = await rl.question('Login or register (l/r/exit)');
+  if (input === 'l') {
+    const username = await rl.question('Username:');
+    const passwordString = await rl.question('Password:');
+    const password = passwordHash(passwordString);
+    const login: Login = {
+      username: username,
+      password: password,
+    };
+    rl.close();
+    loginRequest(login, ws);
+  } else if (input === 'r') {
+    const username = await rl.question('Username:\n');
+    const nickname = await rl.question("Nickname, leave empty if you don't want a nickname:\n");
+    rl.close();
+    const passwordString = await askPassword();
+    if (passwordString === '') {
+      return await ask(ws);
+    }
+    const password = passwordHash(passwordString);
+
+    let register: Register;
+    if (nickname === '') {
+      register = {
+        username: username,
+        password: password,
+      };
+    } else {
+      register = {
+        username: username,
+        password: password,
+        nickname: nickname,
+      };
+    }
+    registerRequest(register, ws);
+  } else if (input === 'exit') {
+    rl.close();
+    ws.close();
+    return Error('connect aborted by user');
+  } else {
+    let sum = 0;
+    for (const character of input) sum += parseInt(character.charCodeAt(0).toString(2), 2);
+    if (sum === 633) console.log('Nice!');
+    else {
+      console.log('Invalid input!');
+    }
+    rl.close();
+    return await ask(ws);
+  }
+}
+
+async function askPassword(): Promise<string> {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  const password = await rl.question('Please input your password, press enter without input to abort::\n');
+  if (password === '') {
+    rl.close();
+    return password;
+  }
+  const repeat = await rl.question('Repeat password:\n');
+  if (repeat !== '' && password !== repeat) {
+    console.log('Passwords do not match!');
+    rl.close();
+    return await askPassword();
+  }
+  rl.close();
+  return repeat;
+}
+
+export function serverLogin(login: Login, ws: IWebSocket) {
+  const user = db.getUser(login.username);
+  const loginResponse: LoginResponse = { goal: 'login', success: 'false', message: '' };
+  if (user === undefined) {
+    loginResponse.message = 'User does not exist.';
+    sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+    return;
+  } else if (user.hashed_pass === String(login.password)) {
+    loginResponse.success = 'true';
+    loginResponse.message = 'Login successful.';
+    sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+    return;
+  } else {
+    loginResponse.message = 'Wrong password.';
+    sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+    return;
+  }
+}
+
+export function serverRegister(register: Register, ws: IWebSocket) {
+  const date = new Date();
+  const time = date.toUTCString();
+  const loginResponse: LoginResponse = { goal: 'register', success: 'false', message: '' };
+  let user: User;
+  if (db.getUser(register.username) !== undefined) {
+    loginResponse.message = 'User already exists.';
+    sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+    return;
+  } else if (register.nickname === undefined) {
+    user = {
+      user: register.username,
+      hashed_pass: String(register.password),
+      channels: [],
+      last_seen: time,
+    };
+  } else {
+    user = {
+      user: register.username,
+      username: register.nickname,
+      hashed_pass: String(register.password),
+      channels: [],
+      last_seen: time,
+    };
+  }
+  db.addUser(user);
+  loginResponse.success = 'true';
+  loginResponse.message = 'Registration successful';
+  sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+}
+
+function loginRequest(login: Login, ws: WebSocket) {
+  sendData(JSON.stringify(login), 'Login', ws);
+}
+
+function registerRequest(register: Register, ws: WebSocket) {
+  sendData(JSON.stringify(register), 'Register', ws);
+}

@@ -3,10 +3,11 @@
 
 import { WebSocket, type RawData } from 'ws';
 
-import { ChannelInfoSchema, FileSharing, Test, Login, Register, typeList } from './protocol-types.mjs';
+import { ChannelInfoSchema, FileSharing, Test, Login, Register, typeList, LoginResponse } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
+import { serverLogin, serverRegister } from '../login/login.mjs';
 
 /**
  * Send data to the server or client.
@@ -14,7 +15,7 @@ import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
  */
 export function sendData(objectString: string, command: string, ws: WebSocket | IWebSocket): void {
   const typeNumber = typeList.indexOf(command);
-  if (typeNumber === -1) throw new Error('type not found');
+  if (typeNumber === -1) throw new Error('type not found for command: ' + command + '');
   const bytes = Buffer.from(objectString);
   const commandbyte = Buffer.from(String.fromCharCode(typeNumber));
   const dataToSend = Buffer.concat([commandbyte, bytes]);
@@ -93,12 +94,12 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     case 'Login': {
       const parsed = Login.parse(JSON.parse(string));
-      parsed;
+      serverLogin(parsed, ws);
       return;
     }
     case 'Register': {
       const parsed = Register.parse(JSON.parse(string));
-      parsed;
+      serverRegister(parsed, ws);
       return;
     }
     default: {
@@ -137,6 +138,11 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       // console.log('parsed type FileSharing:', parsed); //replace with function
       parsed;
       return;
+    }
+    case 'LoginResponse': {
+      const parsed: LoginResponse = LoginResponse.parse(JSON.parse(string));
+      const tmp = parsed.goal + '$$' + parsed.success + '$$' + parsed.message;
+      return tmp;
     }
     default: {
       throw new Error('No case implemented.');
