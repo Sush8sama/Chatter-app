@@ -38,7 +38,7 @@ describe('the database manages the messages', () => {
   };
   const test_id: string = __filename.endsWith('js') ? 'js' : 'ts';
   const db = new Query(
-    './database-files/database-test/database-clients-channels.json',
+    './database-files/database-test/database-clients-channels-messagesTest.json',
     './database-files/database-test/database-messages-test-' + test_id,
     '',
   );
@@ -97,5 +97,6 @@ describe('the database manages the messages', () => {
     const database = JSON.parse(file) as DatabaseMessages;
     expect(database.messages).toEqual([msg2]);
     db.removeMessage(msg2.M_id, msg2.channel);
+    db.removeChannel('testChannel');
   });
 });
