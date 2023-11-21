@@ -3,7 +3,7 @@
 
 import { WebSocket, type RawData } from 'ws';
 
-import { ChannelInfoSchema, FileSharing, Test, typeList } from './protocol-types.mjs';
+import { ChannelInfoSchema, FileSharing, Test, Login, Register, typeList } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
@@ -79,9 +79,6 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       parsed;
       return;
     }
-    default: {
-      throw new Error('No case implemented.');
-    }
     case 'ChannelInfoSchema': {
       const channel = ChannelInfoSchema.parse(JSON.parse(string));
       switch (channel.action) {
@@ -93,6 +90,19 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
           break;
       }
       return;
+    }
+    case 'Login': {
+      const parsed = Login.parse(JSON.parse(string));
+      parsed;
+      return;
+    }
+    case 'Register': {
+      const parsed = Register.parse(JSON.parse(string));
+      parsed;
+      return;
+    }
+    default: {
+      throw new Error('No case implemented.');
     }
   }
 }

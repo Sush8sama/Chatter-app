@@ -36,4 +36,17 @@ export const ChannelInfoSchema = z.object({
 });
 export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
 
-export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'ChannelInfoSchema'];
+export const Login = z.object({
+  username: z.string(),
+  password: z.string(),
+});
+export type Login = z.infer<typeof Login>;
+
+export const Register = z.object({
+  username: z.string(),
+  password: z.string(),
+  nickname: z.string().optional(),
+});
+export type Register = z.infer<typeof Register>;
+
+export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'ChannelInfoSchema', 'Login', 'Register'];
