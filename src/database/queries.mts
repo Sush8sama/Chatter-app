@@ -335,7 +335,7 @@ export class Query {
   }
 
   /**
-   * updates a User in the database
+   * updates a User in the database, keeping consistency is job of the caller!
    * @param client: User with updated fields (except id)
    */
   updateUser(client: User) {
@@ -352,7 +352,7 @@ export class Query {
   }
 
   /**
-   * update channel in the database
+   * update channel in the database, keeping consistency is job of the caller!
    * @param channel : channel with updated fields (except id)
    */
   updateChannel(channel: Channel): void {
@@ -503,7 +503,7 @@ export class Query {
   }
 
   /**
-   * removes user from channel
+   * removes user from channel, if channel is then empty removes channel
    * @param user: id
    * @param channel: id
    */
@@ -512,7 +512,7 @@ export class Query {
       if (chan.id === channel) {
         chan.users = chan.users.filter((usr) => usr !== user);
         //remove if channel is empty
-        if (chan.users.length === 0) this.channels = this.channels.filter((c) => c.id !== chan.id);
+        if (chan.users.length === 0) this.removeChannel(chan.id);
         //remove channel id from user
         for (const client of this.users) {
           if (client.user === user) {
@@ -584,7 +584,6 @@ export class Query {
         this.loadUsersAndChannels();
       }
     }
-    // console.log('Channel does not exist');
     return;
   }
 }
