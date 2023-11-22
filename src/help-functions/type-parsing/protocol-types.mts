@@ -46,9 +46,20 @@ export const MessageInfo = z.object({
 });
 export type MessageInfo = z.infer<typeof MessageInfo>;
 
-export const LogoutInfo = z.object({
+export const UserInfo = z.object({
   user: z.string(),
 });
+export type UserInfo = z.infer<typeof UserInfo>;
+
+export const LogoutInfo = z.string();
 export type LogoutInfo = z.infer<typeof LogoutInfo>;
 
-export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'ChannelInfoSchema', 'MessageInfo', 'LogoutInfo'];
+export const typeList = [
+  'Not_Implemented',
+  'Test',
+  'FileSharing',
+  'ChannelInfoSchema',
+  'MessageInfo',
+  'LogoutInfo',
+  'UserInfo',
+];

@@ -1,16 +1,22 @@
 // @author Luna Mei Baeyens
 // @date 2023-11-20
 
-import { it, describe, expect } from 'vitest';
-import { joinChannel, type ChannelInfo } from './channels.mjs';
+import { it, describe, expect, afterAll } from 'vitest';
+import { joinChannel, type ChannelInfo, leaveChannel } from './channels.mjs';
 import { Query } from '../database/queries.mjs';
 import type { Channel, User } from '../database/interfaces.mjs';
+import * as fs from 'fs';
+
+let file_name: string;
+if (__filename.endsWith('.mjs')) {
+  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mjs.json';
+} else {
+  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mts.json';
+}
 
 describe('JoinChannel test', () => {
-  const db: Query = new Query(
-    './database-files/database-test/database-clients-channels-test/database-clients-channels-test.json',
-    './database-files/database-test/database-messages-test-js',
-  );
+  const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  db.loadUsersAndChannels();
   const newChannel: Channel = {
     name: 'channel',
     id: 'channelID',
@@ -30,13 +36,70 @@ describe('JoinChannel test', () => {
   it('adds a user and a channel to the database', () => {
     const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
     joinChannel(channel, db);
-    expect(() => {
-      db.getChannel(channel.channelID) !== undefined;
-    });
+    expect(db.getChannel(channel.channelID) !== undefined);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
-      console.log(currChannelUsers[0]);
-      expect('user1').toEqual(currChannelUsers[0]);
+      expect(['user1']).toEqual(currChannelUsers);
+    }
+    expect(db.getUser(newUser.user) !== undefined);
+    if (db.getUser(newUser.user) !== undefined) {
+      const currUserChannels = db.getUser(newUser.user)!.channels;
+      expect(['channelID']).toEqual(currUserChannels);
     }
   });
+  const secondUser: User = {
+    user: 'user2',
+    hashed_pass: 'paswoord',
+    channels: [],
+    last_seen: 'today',
+    self_destruct: 'never',
+  };
+  it('adds a second user to the same channel', () => {
+    db.addUser(secondUser);
+    db.saveUsersAndChannels();
+    db.loadUsersAndChannels();
+    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user2', action: 'join' };
+    joinChannel(channel, db);
+    expect(db.getChannel(channel.channelID) !== undefined);
+    if (db.getChannel(channel.channelID) !== undefined) {
+      const currChannelUsers = db.getChannel(channel.channelID)!.users;
+      expect(['user1', 'user2']).toEqual(currChannelUsers);
+    }
+    expect(db.getUser(secondUser.user) !== undefined);
+    if (db.getUser(secondUser.user) !== undefined) {
+      const currUserChannels = db.getUser(secondUser.user)!.channels;
+      expect(['channelID']).toEqual(currUserChannels);
+    }
+  });
+  db.saveUsersAndChannels();
+});
+
+describe('LeaveChannel test', () => {
+  const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  db.loadUsersAndChannels();
+  it('removes the first user from the channel', () => {
+    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'leave' };
+    leaveChannel(channel, db);
+    expect(db.getChannel(channel.channelID) !== undefined);
+    if (db.getChannel(channel.channelID) !== undefined) {
+      const currChannelUsers = db.getChannel(channel.channelID)!.users;
+      expect(['user2']).toEqual(currChannelUsers);
+    }
+    expect(db.getUser('user1') !== undefined);
+    if (db.getUser('user1') !== undefined) {
+      const currUserChannels = db.getUser('user1')!.channels;
+      expect([]).toEqual(currUserChannels);
+    }
+  });
+  db.saveUsersAndChannels();
+});
+
+afterAll(() => {
+  const originalContent = {
+    clients: [],
+    channels: [],
+  };
+
+  const filePath = file_name;
+  fs.writeFileSync(filePath, JSON.stringify(originalContent, null, 2));
 });

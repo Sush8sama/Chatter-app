@@ -4,18 +4,13 @@ import { sendUserMessages } from './chat-client-send-messages.mjs';
 
 const ws = new WebSocket('ws://127.0.0.1:8080/');
 
-ws.on('open', () => {
-  //ws.send('something');
-});
-
-ws.on('message', (data) => {
-  parseMessageFromServer(data, ws);
-});
-
-//console.log('hi');
-//console.log(s);
-
 async function main() {
+  ws.on('open', () => {
+    //ws.send('something');
+  });
+  ws.on('message', (data) => {
+    parseMessageFromServer(data, ws);
+  });
   await sendUserMessages();
 }
 
