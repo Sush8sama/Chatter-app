@@ -1,4 +1,24 @@
 {
-  "clients": [],
-  "channels": []
+  "clients": [
+    {
+      "user": "joran",
+      "hashed_pass": "passwoord",
+      "channels": [
+        "channel7"
+      ],
+      "last_seen": "Thu, 23 Nov 2023 15:17:23 GMT",
+      "self_destruct": "Thu, 23 Nov 2023 15:15:50 GMT"
+    }
+  ],
+  "channels": [
+    {
+      "name": "channel7",
+      "id": "channel7",
+      "users": [
+        "joran"
+      ],
+      "messages": [],
+      "files": []
+    }
+  ]
 }
