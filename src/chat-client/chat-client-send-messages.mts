@@ -32,11 +32,10 @@ function handleUserMessage(message: string) {
     const command: string = messageSplit[0];
     const params = messageSplit.slice(1);
     const commandHandler = commandRegistry[command];
-
     if (commandHandler) {
       commandHandler.execute(params);
     } else {
-      console.log(`"${command}" is not a valid command. Type "help" to see valid commands.`);
+      console.log(`\n'${command}' is not a valid command. Type 'help' to see valid commands.\n`);
     }
   }
 }

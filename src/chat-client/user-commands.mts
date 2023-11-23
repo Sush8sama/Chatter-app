@@ -10,17 +10,27 @@ import {
 interface Command {
   description: string;
   execute: (params: string[]) => void;
+  expectedArgs?: number;
   getHelpMessage?: () => string;
 }
 
 class CreateUserCommand implements Command {
   description = 'Create a new user.';
+  expectedArgs = 1;
   execute(params: string[]) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
         commandHandler.execute(['create_user']);
       }
+      return;
+    }
+    if (params.length !== this.expectedArgs) {
+      console.log(
+        `\nThe command 'create_user' requires %s parameter(s), but received %s parameter(s). For more information, type 'create_user help' \n`,
+        this.expectedArgs,
+        params.length,
+      );
       return;
     }
     const newUser: UserInfo = UserInfo.parse({ user: params[0] });
@@ -34,12 +44,21 @@ class CreateUserCommand implements Command {
 
 class CreateChannelCommand implements Command {
   description = 'Create a new channel.';
+  expectedArgs = 1;
   execute(params: string[]) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
         commandHandler.execute(['create_channel']);
       }
+      return;
+    }
+    if (params.length !== this.expectedArgs) {
+      console.log(
+        `\nThe command 'create_channel' requires %s parameter(s), but received %s parameter(s). For more information, type 'create_channel help' \n`,
+        this.expectedArgs,
+        params.length,
+      );
       return;
     }
     const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
@@ -58,12 +77,21 @@ class CreateChannelCommand implements Command {
 
 class JoinChannelCommand implements Command {
   description = 'Join a channel.';
+  expectedArgs = 2;
   execute(params: string[]) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
         commandHandler.execute(['join']);
       }
+      return;
+    }
+    if (params.length !== this.expectedArgs) {
+      console.log(
+        `\nThe command 'join' requires %s parameter(s), but received %s parameter(s). For more information, type 'join help' \n`,
+        this.expectedArgs,
+        params.length,
+      );
       return;
     }
     const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
@@ -82,12 +110,21 @@ class JoinChannelCommand implements Command {
 
 class LeaveChannelCommand implements Command {
   description = 'Leave a channel.';
+  expectedArgs = 2;
   execute(params: string[]) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
         commandHandler.execute(['leave']);
       }
+      return;
+    }
+    if (params.length !== this.expectedArgs) {
+      console.log(
+        `\nThe command 'leave' requires %s parameter(s), but received %s parameter(s). For more information, type 'leave help' \n`,
+        this.expectedArgs,
+        params.length,
+      );
       return;
     }
     const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
@@ -114,6 +151,12 @@ class SendCommand implements Command {
       }
       return;
     }
+    if (params.length === 0) {
+      console.log(
+        `\nThe command 'send' requires more than 0 parameter(s), but received 0 parameter(s). For more information, type 'send help' \n`,
+      );
+      return;
+    }
     const message: MessageInfo = MessageInfo.parse({
       M_id: new Date(Date.now()).toUTCString(),
       time: new Date(Date.now()).toUTCString(),
@@ -132,12 +175,21 @@ class SendCommand implements Command {
 
 class SendFileCommand implements Command {
   description = 'Send a file in a channel.';
+  expectedArgs = 1;
   execute(params: string[]) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
         commandHandler.execute(['send_file']);
       }
+      return;
+    }
+    if (params.length !== this.expectedArgs) {
+      console.log(
+        `\nThe command 'send_file' requires %s parameter(s), but received %s parameter(s). For more information, type 'send_file help' \n`,
+        this.expectedArgs,
+        params.length,
+      );
       return;
     }
     console.log('not yet implemented');
@@ -149,12 +201,21 @@ class SendFileCommand implements Command {
 
 class LogoutCommand implements Command {
   description = 'Log a user out.';
+  expectedArgs = 1;
   execute(params: string[]) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
         commandHandler.execute(['logout']);
       }
+      return;
+    }
+    if (params.length !== this.expectedArgs) {
+      console.log(
+        `\nThe command 'logout' requires %s parameter(s), but received %s parameter(s). For more information, type 'logout help' \n`,
+        this.expectedArgs,
+        params.length,
+      );
       return;
     }
     const logout: LogoutInfo = LogoutInfo.parse(params[0]);
@@ -194,7 +255,7 @@ class HelpCommand implements Command {
       }
     }
     console.log('');
-    console.log('To get more information for a specific command, type "<command name> help".');
+    console.log(`To get more information for a specific command, type '<command name> help'.`);
     console.log('');
   }
 
