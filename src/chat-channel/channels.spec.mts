@@ -33,6 +33,7 @@ describe('JoinChannel test', () => {
   };
   db.addUser(newUser);
   db.addChannel(newChannel);
+
   it('adds a user and a channel to the database', () => {
     const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
     joinChannel(channel, db);
