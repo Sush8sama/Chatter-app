@@ -166,6 +166,7 @@ class SendCommand implements Command {
       sender: params[0],
       msg: params.splice(2).join(' '),
       channel: params[1],
+      to: '',
     });
     const messageString = JSON.stringify(message, null);
     sendData(messageString, 'MessageInfo', ws);
