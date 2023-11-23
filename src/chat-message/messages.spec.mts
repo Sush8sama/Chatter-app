@@ -4,7 +4,7 @@
 import { describe, it, expect, afterAll } from 'vitest';
 import { Query } from '../database/queries.mjs';
 import { handleMessage } from './messages.mjs';
-import type { Channel, User } from '../database/interfaces.mjs';
+import type { Channel, Message, User } from '../database/interfaces.mjs';
 import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 import * as fs from 'fs';
 
@@ -49,6 +49,13 @@ describe('handleMessage tests', () => {
       channel: 'channelID',
       to: 'Nobody',
     };
+    const corMessage1: Message = {
+      M_id: 'TestId1',
+      sender: 'user1',
+      msg: 'Testmsg1',
+      time: new Date(Date.now()).toUTCString(),
+      channel: 'channelID',
+    };
 
     db.loadUsersAndChannels();
     db.addUser(newUser1);
@@ -57,11 +64,7 @@ describe('handleMessage tests', () => {
     db.saveUsersAndChannels();
 
     handleMessage(testMessage1, db);
-    expect(db.getMessage('TestId1', 'channelID')?.M_id).toEqual(testMessage1.M_id);
-    expect(db.getMessage('TestId1', 'channelID')?.time).toEqual(testMessage1.time);
-    expect(db.getMessage('TestId1', 'channelID')?.sender).toEqual(testMessage1.sender);
-    expect(db.getMessage('TestId1', 'channelID')?.channel).toEqual(testMessage1.channel);
-    expect(db.getMessage('TestId1', 'channelID')?.msg).toEqual(testMessage1.msg);
+    expect(db.getMessage('TestId1', 'channelID')).toEqual(corMessage1);
   });
   it('works if sender and channel are in database and reciever is as well', () => {
     const testMessage2: MessageInfo = {
@@ -79,12 +82,7 @@ describe('handleMessage tests', () => {
     db.saveUsersAndChannels();
 
     handleMessage(testMessage2, db);
-    expect(db.getMessage('TestId2', 'channelID')?.M_id).toEqual(testMessage2.M_id);
-    expect(db.getMessage('TestId2', 'channelID')?.time).toEqual(testMessage2.time);
-    expect(db.getMessage('TestId2', 'channelID')?.sender).toEqual(testMessage2.sender);
-    expect(db.getMessage('TestId2', 'channelID')?.channel).toEqual(testMessage2.channel);
-    expect(db.getMessage('TestId2', 'channelID')?.msg).toEqual(testMessage2.msg);
-    expect(db.getMessage('TestId2', 'channelID')?.to).toEqual(testMessage2.to);
+    expect(db.getMessage('TestId2', 'channelID')).toEqual(testMessage2);
   });
   it("doesn't work if reciever exist but not in channel", () => {
     const testMessage3: MessageInfo = {
