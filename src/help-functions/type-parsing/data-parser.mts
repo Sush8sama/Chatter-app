@@ -3,13 +3,23 @@
 
 import { WebSocket, type RawData } from 'ws';
 
-import { ChannelInfoSchema, FileSharing, LogoutInfo, MessageInfo, Test, typeList } from './protocol-types.mjs';
+import {
+  ChannelInfoSchema,
+  FileSharing,
+  LogoutInfo,
+  MessageInfo,
+  Test,
+  UserInfo,
+  typeList,
+} from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
 import { handleMessage } from '../../chat-message/messages.mjs';
 import { Query } from '../../database/queries.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
+import { createUser } from '../../chat-message/create-user.mjs';
+import { createChannel } from '../../chat-message/create-channel.mjs';
 
 /**
  * Send data to the server or client.
@@ -82,6 +92,15 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       parsed;
       return;
     }
+    case 'UserInfo': {
+      const parsed = UserInfo.parse(JSON.parse(string));
+      const db: Query = new Query(
+        './database-files/database-clients-channels.json',
+        './database-files/database-messages',
+      );
+      createUser(parsed, db);
+      return;
+    }
     case 'ChannelInfoSchema': {
       const channel = ChannelInfoSchema.parse(JSON.parse(string));
       const db: Query = new Query(
@@ -94,6 +113,9 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
           break;
         case 'leave':
           leaveChannel(channel, db);
+          break;
+        case 'create':
+          createChannel(channel, db);
           break;
       }
       return;

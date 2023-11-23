@@ -5,7 +5,6 @@ import { describe, it, expect } from 'vitest';
 import { Query } from '../database/queries.mjs';
 import { handleMessage } from './messages.mjs';
 import type { Channel, User } from '../database/interfaces.mjs';
-import { getTime } from '../help-functions/messages/help-functions-messages.mjs';
 import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 
 const db: Query = new Query(
