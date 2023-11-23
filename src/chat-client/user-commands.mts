@@ -152,7 +152,7 @@ class SendCommand implements Command {
       }
       return;
     }
-    if (params.length !== this.expectedArgs) {
+    if (params.length < this.expectedArgs) {
       console.log(
         `\nThe command 'send' requires %s parameter(s), but received %s parameter(s). For more information, type 'send help' \n`,
         this.expectedArgs,
@@ -161,7 +161,7 @@ class SendCommand implements Command {
       return;
     }
     const message: MessageInfo = MessageInfo.parse({
-      M_id: params[0] + ':' + new Date(Date.now()).toUTCString(),
+      M_id: params[0] + ' : ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
       time: new Date(Date.now()).toUTCString(),
       sender: params[0],
       msg: params.splice(2).join(' '),
@@ -187,7 +187,7 @@ class SendPrivateCommand implements Command {
       }
       return;
     }
-    if (params.length !== this.expectedArgs) {
+    if (params.length < this.expectedArgs) {
       console.log(
         `\nThe command 'send_private' requires %s parameter(s), but received %s parameter(s). For more information, type 'send_private help' \n`,
         this.expectedArgs,
@@ -196,7 +196,7 @@ class SendPrivateCommand implements Command {
       return;
     }
     const message: MessageInfo = MessageInfo.parse({
-      M_id: params[0] + ':' + new Date(Date.now()).toUTCString(),
+      M_id: params[0] + ' : ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
       time: new Date(Date.now()).toUTCString(),
       sender: params[0],
       msg: params.splice(3).join(' '),
