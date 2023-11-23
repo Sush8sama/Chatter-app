@@ -1,41 +1,4 @@
 {
-  "clients": [
-    {
-      "user": "joran",
-      "hashed_pass": "passwoord",
-      "channels": [
-        "channel7"
-      ],
-      "last_seen": "Thu, 23 Nov 2023 15:17:23 GMT",
-      "self_destruct": "Thu, 23 Nov 2023 15:15:50 GMT"
-    },
-    {
-      "user": "herman",
-      "hashed_pass": "passwoord",
-      "channels": [],
-      "last_seen": "Thu, 23 Nov 2023 16:02:53 GMT",
-      "self_destruct": "Thu, 23 Nov 2023 16:02:53 GMT"
-    },
-    {
-      "user": "frank",
-      "hashed_pass": "passwoord",
-      "channels": [
-        "channel7"
-      ],
-      "last_seen": "Thu, 23 Nov 2023 16:03:25 GMT",
-      "self_destruct": "Thu, 23 Nov 2023 16:03:25 GMT"
-    }
-  ],
-  "channels": [
-    {
-      "name": "channel7",
-      "id": "channel7",
-      "users": [
-        "joran",
-        "frank"
-      ],
-      "messages": [],
-      "files": []
-    }
-  ]
+  "clients": [],
+  "channels": []
 }
