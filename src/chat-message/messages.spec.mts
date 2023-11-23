@@ -6,7 +6,6 @@ import { Query } from '../database/queries.mjs';
 import { handleMessage } from './messages.mjs';
 import type { Channel, User } from '../database/interfaces.mjs';
 import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
-import { joinChannel, type ChannelInfo } from '../chat-channel/channels.mjs';
 import * as fs from 'fs';
 
 let file_name: string;
