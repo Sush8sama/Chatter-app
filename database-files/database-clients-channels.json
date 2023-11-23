@@ -1,20 +1,4 @@
 {
-  "clients": [
-    {
-      "user": "luna",
-      "hashed_pass": "passwoord",
-      "channels": [],
-      "last_seen": "Wed, 22 Nov 2023 17:00:09 GMT",
-      "self_destruct": "Wed, 22 Nov 2023 16:59:23 GMT"
-    }
-  ],
-  "channels": [
-    {
-      "name": "channel1",
-      "id": "channel1",
-      "users": [],
-      "messages": [],
-      "files": []
-    }
-  ]
+  "clients": [],
+  "channels": []
 }
