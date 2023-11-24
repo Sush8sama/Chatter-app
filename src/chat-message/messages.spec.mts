@@ -16,7 +16,7 @@ if (__filename.endsWith('.mjs')) {
 }
 
 describe('handleMessage tests', () => {
-  const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  const db: Query = new Query(file_name, './database-files/database-test/database-handleMessagesTest-js');
   db.loadUsersAndChannels();
 
   const newChannel: Channel = {
@@ -151,7 +151,7 @@ afterAll(() => {
   };
   const filePath = file_name;
   fs.writeFileSync(filePath, JSON.stringify(originalContentChannels, null, 2));
-  if (fs.existsSync('./database-files/database-test/database-messages-test-js/channelID.json')) {
-    fs.unlinkSync('./database-files/database-test/database-messages-test-js/channelID.json');
+  if (fs.existsSync('./database-files/database-test/database-handleMessagesTest-js/channelID.json')) {
+    fs.unlinkSync('./database-files/database-test/database-handleMessagesTest-js/channelID.json');
   }
 });
