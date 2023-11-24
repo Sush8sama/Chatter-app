@@ -36,6 +36,12 @@ export const ChannelInfoSchema = z.object({
 });
 export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
 
+export const ViewChannel = z.string();
+export type ViewChannel = z.infer<typeof ViewChannel>;
+
+export const ViewChannelResponse = z.array(z.string());
+export type ViewChannelResponse = z.infer<typeof ViewChannelResponse>;
+
 export const MessageInfo = z.object({
   M_id: z.string(),
   time: z.string(),
@@ -63,6 +69,8 @@ export const typeList = [
   'Test',
   'FileSharing',
   'ChannelInfoSchema',
+  'ViewChannel',
+  'ViewChannelResponse',
   'MessageInfo',
   'LogoutInfo',
   'UserInfo',

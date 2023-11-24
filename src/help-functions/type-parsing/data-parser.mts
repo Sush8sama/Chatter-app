@@ -11,6 +11,8 @@ import {
   MessageInfo,
   Test,
   UserInfo,
+  ViewChannel,
+  ViewChannelResponse,
   typeList,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
@@ -21,6 +23,7 @@ import { Query } from '../../database/queries.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
 import { createUser } from '../../chat-message/create-user.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
+import { viewChannels } from '../../chat-channel/view-channels.mjs';
 
 /**
  * Send data to the server or client.
@@ -65,7 +68,6 @@ export function preParseMessage(data: RawData): [string, string] {
 export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
   const preParsed = preParseMessage(data);
   const [type, string] = preParsed;
-  console.log(type);
   switch (type) {
     /**
      * Add a case for each zodobject.
@@ -115,15 +117,24 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
           joinChannel(channel, db, ws);
           break;
         case 'leave':
-          leaveChannel(channel, db);
+          leaveChannel(channel, db, ws);
           break;
         case 'create':
-          createChannel(channel, db);
+          createChannel(channel, db, ws);
           break;
         case 'test':
           channel;
           break;
       }
+      return;
+    }
+    case 'ViewChannel': {
+      const viewChannel: ViewChannel = ViewChannel.parse(JSON.parse(string));
+      const db: Query = new Query(
+        './database-files/database-clients-channels.json',
+        './database-files/database-messages',
+      );
+      viewChannels(viewChannel, db, ws);
       return;
     }
     case 'MessageInfo': {
@@ -184,6 +195,14 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
       const tmp: string = parsed.goal + '$$' + parsed.message;
+      return tmp;
+    }
+    case 'ViewChannelResponse': {
+      const parsed: ViewChannelResponse = ViewChannelResponse.parse(JSON.parse(string));
+      let tmp: string = 'ViewChannelResponse$$';
+      for (const channel of parsed) {
+        tmp += channel + '$$';
+      }
       return tmp;
     }
     default: {

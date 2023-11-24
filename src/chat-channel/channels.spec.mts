@@ -129,9 +129,8 @@ describe('LeaveChannel test', () => {
     const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     joinChannel(channel, db, ws);
-    console.log(db.channels);
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'leave' };
-    leaveChannel(channel2, db);
+    leaveChannel(channel2, db, ws);
     expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
