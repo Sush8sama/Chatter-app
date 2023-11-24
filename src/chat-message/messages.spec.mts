@@ -1,7 +1,7 @@
 // @author Joran Dams
 // @date 2023-11-20
 
-import { describe, it, expect, afterAll } from 'vitest';
+import { describe, it, expect, afterEach } from 'vitest';
 import { Query } from '../database/queries.mjs';
 import { handleMessage } from './messages.mjs';
 import type { Channel, Message, User } from '../database/interfaces.mjs';
@@ -147,7 +147,7 @@ describe('handleMessage tests', () => {
   });
 });
 
-afterAll(() => {
+afterEach(() => {
   const originalContentChannels = {
     clients: [],
     channels: [],

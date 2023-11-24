@@ -1,7 +1,7 @@
 // @author Luna Mei Baeyens
 // @date 2023-11-20
 
-import { it, describe, expect, afterAll } from 'vitest';
+import { it, describe, expect, afterEach } from 'vitest';
 import { Query } from '../database/queries.mjs';
 import type { User } from '../database/interfaces.mjs';
 import * as fs from 'fs';
@@ -14,7 +14,7 @@ if (__filename.endsWith('.mjs')) {
   file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mts.json';
 }
 
-describe('JoinChannel test', () => {
+describe('CreateUser test', () => {
   const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
   it('adds a user and a channel to the database', () => {
     db.loadUsersAndChannels();
@@ -34,7 +34,7 @@ describe('JoinChannel test', () => {
   });
 });
 
-afterAll(() => {
+afterEach(() => {
   const originalContent = {
     clients: [],
     channels: [],

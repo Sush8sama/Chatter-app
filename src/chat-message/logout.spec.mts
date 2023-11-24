@@ -1,7 +1,7 @@
 // @author Luna Mei Baeyens
 // @date 2023-11-20
 
-import { it, describe, expect, afterAll } from 'vitest';
+import { it, describe, expect, afterEach } from 'vitest';
 import { Query } from '../database/queries.mjs';
 import type { User } from '../database/interfaces.mjs';
 import * as fs from 'fs';
@@ -35,7 +35,7 @@ describe('Logout test', () => {
   });
 });
 
-afterAll(() => {
+afterEach(() => {
   const originalContent = {
     clients: [],
     channels: [],

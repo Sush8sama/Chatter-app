@@ -1,12 +1,13 @@
 // @author Luna Mei Baeyens
 // @date 2023-11-20
 
-import { it, describe, expect, afterAll } from 'vitest';
+import { it, describe, expect, afterEach } from 'vitest';
 import { joinChannel, type ChannelInfo, leaveChannel } from './channels.mjs';
 import { Query } from '../database/queries.mjs';
 import type { Channel, User } from '../database/interfaces.mjs';
 import * as fs from 'fs';
 import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
+import { join } from 'path';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
@@ -67,6 +68,7 @@ describe('JoinChannel test', () => {
     expect(db.getChannel(channel.channelID) !== undefined);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
+      console.log(currChannelUsers);
       expect(['user1', 'user2']).toEqual(currChannelUsers);
     }
     expect(db.getUser(secondUser.user) !== undefined);
@@ -81,13 +83,32 @@ describe('JoinChannel test', () => {
 describe('LeaveChannel test', () => {
   const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
   db.loadUsersAndChannels();
-  it('removes the first user from the channel', () => {
+  const newChannel: Channel = {
+    name: 'channel',
+    id: 'channelID',
+    users: [],
+    messages: [],
+    files: [],
+  };
+  const newUser: User = {
+    user: 'user1',
+    hashed_pass: 'paswoord',
+    channels: [],
+    last_seen: 'today',
+    self_destruct: 'never',
+  };
+  db.addUser(newUser);
+  db.addChannel(newChannel);
+  const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
+  const ws: MockIWebSocket = new MockIWebSocket('https://test');
+  joinChannel(channel, db, ws);
+  it('removes user1 from the channel', () => {
     const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'leave' };
     leaveChannel(channel, db);
     expect(db.getChannel(channel.channelID) !== undefined);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
-      expect(['user2']).toEqual(currChannelUsers);
+      expect([]).toEqual(currChannelUsers);
     }
     expect(db.getUser('user1') !== undefined);
     if (db.getUser('user1') !== undefined) {
@@ -98,7 +119,7 @@ describe('LeaveChannel test', () => {
   db.saveUsersAndChannels();
 });
 
-afterAll(() => {
+afterEach(() => {
   const originalContent = {
     clients: [],
     channels: [],
