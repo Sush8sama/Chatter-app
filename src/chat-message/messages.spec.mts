@@ -1,89 +1,159 @@
 // @author Joran Dams
 // @date 2023-11-20
 
-import { describe, it, expect } from 'vitest';
+import { describe, it, expect, afterAll } from 'vitest';
 import { Query } from '../database/queries.mjs';
 import { handleMessage } from './messages.mjs';
-import type { Channel } from '../database/interfaces.mjs';
+import type { Channel, Message, User } from '../database/interfaces.mjs';
 import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
+import * as fs from 'fs';
 
-const db: Query = new Query(
-  './database-files/messages-database-test/database-clients-channels-handleMessageTest.json',
-  './database-files/messages-database-test/database-messages-handleMessageTest',
-);
+let file_name: string;
+if (__filename.endsWith('.mjs')) {
+  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mjs.json';
+} else {
+  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mts.json';
+}
 
 describe('handleMessage tests', () => {
-  const TestChannelWithUser: Channel = {
-    id: 'ChannelWithUser',
-    name: 'TestChannelWithUser',
-    users: ['testUser'],
+  const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
+
+  const newChannel: Channel = {
+    name: 'channel',
+    id: 'channelID',
+    users: [],
     messages: [],
     files: [],
   };
-  db.addChannel(TestChannelWithUser);
+  const newUser1: User = {
+    user: 'user1',
+    hashed_pass: 'paswoord',
+    channels: [],
+    last_seen: 'today',
+    self_destruct: 'never',
+  };
+  const newUser2: User = {
+    user: 'user2',
+    hashed_pass: 'paswoord2',
+    channels: [],
+    last_seen: 'today',
+    self_destruct: 'never',
+  };
 
-  // it('works if sender and channel are in database', () => {
-  //   const TestChannelWithUser: Channel = {
-  //     id: 'ChannelWithUser',
-  //     name: 'TestChannelWithUser',
-  //     users: ['testUser'],
-  //     messages: [],
-  //     files: [],
-  //   };
-  //   const TestSender: User = {
-  //     user: 'testUser',
-  //     hashed_pass: 'pass',
-  //     channels: ['ChannelWithUser'],
-  //     last_seen: new Date(Date.now()).toUTCString(),
-  //     self_destruct: new Date(Date.now()).toUTCString(),
-  //   };
-  //   const testMessage3: MessageInfo = {
-  //     M_id: 'TestId',
-  //     sender: 'TestUser',
-  //     msg: 'Testmsg',
-  //     time: new Date(Date.now()).toUTCString(),
-  //     channel: 'ChannelWithUser',
-  //     to: 'Nobody',
-  //   };
-  //   db.addChannel(TestChannelWithUser);
-  //   db.addUser(TestSender);
-  //   console.log(db.getChannel('ChannelWithUser'));
-
-  //   handleMessage(testMessage3, db);
-  //   expect(db.getMessage('TestId', 'ChannelWithUser')).toEqual(testMessage3);
-  // });
-
-  it(" doesn't add anything to database if channel not in database", () => {
+  it('works if sender and channel are in database and reciever is not', () => {
     const testMessage1: MessageInfo = {
-      M_id: 'TestId',
-      sender: 'TestSender',
-      msg: 'Testmsg',
-      time: 'TestTime',
-      to: 'TestTarget',
-      channel: 'TestChannel',
+      M_id: 'TestId1',
+      sender: 'user1',
+      msg: 'Testmsg1',
+      time: new Date(Date.now()).toUTCString(),
+      channel: 'channelID',
+      to: 'Nobody',
     };
-    handleMessage(testMessage1, db);
-    expect(db.getMessage('TestId', 'TestChannel')).toEqual(undefined);
-  });
+    const corMessage1: Message = {
+      M_id: 'TestId1',
+      sender: 'user1',
+      msg: 'Testmsg1',
+      time: new Date(Date.now()).toUTCString(),
+      channel: 'channelID',
+    };
 
-  it("doesn't add anything to database if sender not in database", () => {
-    const TestChannel: Channel = {
-      id: 'newChannel',
-      name: 'TestChannel',
-      users: [],
-      messages: [],
-      files: [],
-    };
-    db.addChannel(TestChannel);
-    const testMessage2: MessageInfo = {
-      M_id: 'TestId',
-      sender: 'TestSender',
-      msg: 'Testmsg',
-      time: 'TestTime',
-      to: 'TestTarget',
-      channel: 'TestChannel',
-    };
-    handleMessage(testMessage2, db);
-    expect(db.getMessage('TestId', 'TestChannel')).toEqual(undefined);
+    db.loadUsersAndChannels();
+    db.addUser(newUser1);
+    db.addChannel(newChannel);
+    db.joinChannel('user1', 'channelID');
+    db.saveUsersAndChannels();
+
+    handleMessage(testMessage1, db);
+    expect(db.getMessage('TestId1', 'channelID')).toEqual(corMessage1);
   });
+  it('works if sender and channel are in database and reciever is as well', () => {
+    const testMessage2: MessageInfo = {
+      M_id: 'TestId2',
+      sender: 'user1',
+      msg: 'Testmsg2',
+      time: new Date(Date.now()).toUTCString(),
+      channel: 'channelID',
+      to: 'user2',
+    };
+
+    db.loadUsersAndChannels();
+    db.addUser(newUser2);
+    db.joinChannel('user2', 'channelID');
+    db.saveUsersAndChannels();
+
+    handleMessage(testMessage2, db);
+    expect(db.getMessage('TestId2', 'channelID')).toEqual(testMessage2);
+  });
+  it("doesn't work if reciever exist but not in channel", () => {
+    const testMessage3: MessageInfo = {
+      M_id: 'TestId3',
+      sender: 'user1',
+      msg: 'Testmsg3',
+      time: new Date(Date.now()).toUTCString(),
+      channel: 'channelID',
+      to: 'user2',
+    };
+
+    db.loadUsersAndChannels();
+    db.leaveChannel('user2', 'channelID');
+    db.saveUsersAndChannels();
+
+    handleMessage(testMessage3, db);
+    expect(db.getMessage('TestId3', 'channelID')).toEqual(undefined);
+  });
+  it("doesn't work if channel doesn't exist", () => {
+    const testMessage4: MessageInfo = {
+      M_id: 'TestId4',
+      sender: 'user1',
+      msg: 'Testmsg4',
+      time: new Date(Date.now()).toUTCString(),
+      channel: 'channelID2',
+      to: 'user2',
+    };
+
+    db.loadUsersAndChannels();
+    db.joinChannel('user2', 'channelID');
+    db.saveUsersAndChannels();
+
+    handleMessage(testMessage4, db);
+    expect(db.getMessage('TestId4', 'channelID2')).toEqual(undefined);
+  });
+  it("doesn't work if sender doesn't exist", () => {
+    const testMessage5: MessageInfo = {
+      M_id: 'TestId5',
+      sender: 'user3',
+      msg: 'Testmsg5',
+      time: new Date(Date.now()).toUTCString(),
+      channel: 'channelID',
+      to: 'user2',
+    };
+    handleMessage(testMessage5, db);
+    expect(db.getMessage('TestId5', 'channelID')).toEqual(undefined);
+  });
+  it("doesn't work if sender not in channel", () => {
+    const testMessage6: MessageInfo = {
+      M_id: 'TestId6',
+      sender: 'user1',
+      msg: 'Testmsg6',
+      time: new Date(Date.now()).toUTCString(),
+      channel: 'channelID',
+      to: 'user2',
+    };
+    db.loadUsersAndChannels();
+    db.leaveChannel('user1', 'channelID');
+    db.saveUsersAndChannels();
+    handleMessage(testMessage6, db);
+    expect(db.getMessage('TestId6', 'channelID')).toEqual(undefined);
+  });
+});
+
+afterAll(() => {
+  const originalContentChannels = {
+    clients: [],
+    channels: [],
+  };
+
+  const filePath = file_name;
+  fs.writeFileSync(filePath, JSON.stringify(originalContentChannels, null, 2));
+  fs.unlinkSync('./database-files/database-test/database-messages-test-js/channelID.json');
 });

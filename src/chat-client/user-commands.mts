@@ -146,7 +146,8 @@ class LeaveChannelCommand implements Command {
 
 class SendCommand implements Command {
   description = 'Send a message in a channel.';
-  execute(params: string[], ws: WebSocket) {
+  expectedArgs = 3;
+  execute(params: string[]) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
@@ -154,25 +155,62 @@ class SendCommand implements Command {
       }
       return;
     }
-    if (params.length === 0) {
+    if (params.length < this.expectedArgs) {
       console.log(
-        `\nThe command 'send' requires more than 0 parameter(s), but received 0 parameter(s). For more information, type 'send help' \n`,
+        `\nThe command 'send' requires %s parameter(s), but received %s parameter(s). For more information, type 'send help' \n`,
+        this.expectedArgs,
+        params.length,
       );
       return;
     }
     const message: MessageInfo = MessageInfo.parse({
-      M_id: new Date(Date.now()).toUTCString(),
+      M_id: params[0] + ' : ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
       time: new Date(Date.now()).toUTCString(),
       sender: params[0],
-      to: params[1],
-      msg: params.splice(3).join(' '),
-      channel: params[2],
+      msg: params.splice(2).join(' '),
+      channel: params[1],
+      to: '',
     });
     const messageString = JSON.stringify(message, null);
     sendData(messageString, 'MessageInfo', ws);
   }
   getHelpMessage() {
     return 'Usage: send <username> <channelname> <message>';
+  }
+}
+
+class SendPrivateCommand implements Command {
+  description = 'Send a message in a channel to a specific person.';
+  expectedArgs = 4;
+  execute(params: string[]) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['send_private']);
+      }
+      return;
+    }
+    if (params.length < this.expectedArgs) {
+      console.log(
+        `\nThe command 'send_private' requires %s parameter(s), but received %s parameter(s). For more information, type 'send_private help' \n`,
+        this.expectedArgs,
+        params.length,
+      );
+      return;
+    }
+    const message: MessageInfo = MessageInfo.parse({
+      M_id: params[0] + ' : ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
+      time: new Date(Date.now()).toUTCString(),
+      sender: params[0],
+      msg: params.splice(3).join(' '),
+      channel: params[2],
+      to: params[1],
+    });
+    const messageString = JSON.stringify(message, null);
+    sendData(messageString, 'MessageInfo', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: send_private <username of sender> <usernamer of reciever> <channelname> <message>';
   }
 }
 
@@ -279,6 +317,7 @@ export const commandRegistry: Record<string, Command> = {
   join: new JoinChannelCommand(),
   leave: new LeaveChannelCommand(),
   send: new SendCommand(),
+  send_private: new SendPrivateCommand(),
   send_file: new SendFileCommand(),
   logout: new LogoutCommand(),
   help: new HelpCommand(),
