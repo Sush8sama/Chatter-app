@@ -147,7 +147,7 @@ class LeaveChannelCommand implements Command {
 class SendCommand implements Command {
   description = 'Send a message in a channel.';
   expectedArgs = 3;
-  execute(params: string[]) {
+  execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
@@ -182,11 +182,11 @@ class SendCommand implements Command {
 class SendPrivateCommand implements Command {
   description = 'Send a message in a channel to a specific person.';
   expectedArgs = 4;
-  execute(params: string[]) {
+  execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
-        commandHandler.execute(['send_private']);
+        commandHandler.execute(['send_private'], ws);
       }
       return;
     }
