@@ -6,6 +6,7 @@ import { Query } from '../database/queries.mjs';
 import { type ChannelInfo } from '../chat-channel/channels.mjs';
 import { createChannel } from './create-channel.mjs';
 import * as fs from 'fs';
+import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
@@ -27,7 +28,8 @@ describe('CreateChannel test', () => {
       user: '',
       action: '',
     };
-    createChannel(newChannel, db);
+    const ws: MockIWebSocket = new MockIWebSocket('https://test');
+    createChannel(newChannel, db, ws);
     expect(db.getChannel(newChannel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(newChannel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(newChannel.channelID)!.users;
