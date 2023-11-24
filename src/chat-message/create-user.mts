@@ -3,7 +3,6 @@
 
 import type { User } from '../database/interfaces.mjs';
 import type { Query } from '../database/queries.mjs';
-import type { UserInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 
 export function createUser(newUser: string, db: Query) {
   const userToAdd: User = {
