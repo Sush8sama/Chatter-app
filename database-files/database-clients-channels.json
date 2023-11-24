@@ -1,4 +1,34 @@
 {
-  "clients": [],
-  "channels": []
+  "clients": [
+    {
+      "user": "luna",
+      "hashed_pass": "passwoord",
+      "channels": [],
+      "last_seen": "Fri, 24 Nov 2023 11:26:57 GMT",
+      "self_destruct": "Fri, 24 Nov 2023 11:26:03 GMT"
+    },
+    {
+      "user": "user1",
+      "hashed_pass": "passwoord",
+      "channels": [],
+      "last_seen": "Fri, 24 Nov 2023 11:39:44 GMT",
+      "self_destruct": "Fri, 24 Nov 2023 11:38:04 GMT"
+    },
+    {
+      "user": "test",
+      "hashed_pass": "passwoord",
+      "channels": [],
+      "last_seen": "Fri, 24 Nov 2023 11:38:04 GMT",
+      "self_destruct": "Fri, 24 Nov 2023 11:38:04 GMT"
+    }
+  ],
+  "channels": [
+    {
+      "name": "channel1",
+      "id": "channel1",
+      "users": [],
+      "messages": [],
+      "files": []
+    }
+  ]
 }

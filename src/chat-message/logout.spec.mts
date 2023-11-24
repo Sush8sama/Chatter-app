@@ -28,7 +28,7 @@ describe('Logout test', () => {
     db.addUser(newUser);
     db.saveUsersAndChannels();
     clientLogout(newUser.user, db);
-    expect(db.getUser(newUser.user) !== undefined);
+    expect(db.getUser(newUser.user) !== undefined).toEqual(true);
     if (db.getUser(newUser.user) !== undefined) {
       expect(new Date(Date.now()).toUTCString()).toEqual(db.getUser(newUser.user)!.last_seen);
     }

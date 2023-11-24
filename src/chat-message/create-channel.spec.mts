@@ -1,7 +1,7 @@
 // @author Luna Mei Baeyens
 // @date 2023-11-23
 
-import { it, describe, expect, afterAll } from 'vitest';
+import { it, describe, expect, afterAll, afterEach } from 'vitest';
 import { Query } from '../database/queries.mjs';
 import { type ChannelInfo } from '../chat-channel/channels.mjs';
 import { createChannel } from './create-channel.mjs';
@@ -26,7 +26,7 @@ describe('CreateChannel test', () => {
       action: '',
     };
     createChannel(newChannel, db);
-    expect(db.getChannel(newChannel.channelID) !== undefined);
+    expect(db.getChannel(newChannel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(newChannel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(newChannel.channelID)!.users;
       expect([]).toEqual(currChannelUsers);
@@ -34,7 +34,7 @@ describe('CreateChannel test', () => {
   });
 });
 
-afterAll(() => {
+afterEach(() => {
   const originalContent = {
     clients: [],
     channels: [],

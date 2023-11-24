@@ -18,29 +18,29 @@ if (__filename.endsWith('.mjs')) {
 
 describe('JoinChannel test', () => {
   const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
-  db.loadUsersAndChannels();
-  const newChannel: Channel = {
-    name: 'channel',
-    id: 'channelID',
-    users: [],
-    messages: [],
-    files: [],
-  };
-  const newUser: User = {
-    user: 'user1',
-    hashed_pass: 'paswoord',
-    channels: [],
-    last_seen: 'today',
-    self_destruct: 'never',
-  };
-  db.addUser(newUser);
-  db.addChannel(newChannel);
-
   it('adds a user and a channel to the database', () => {
+    db.loadUsersAndChannels();
+    const newChannel: Channel = {
+      name: 'channel',
+      id: 'channelID',
+      users: [],
+      messages: [],
+      files: [],
+    };
+    const newUser: User = {
+      user: 'user1',
+      hashed_pass: 'paswoord',
+      channels: [],
+      last_seen: 'today',
+      self_destruct: 'never',
+    };
+    db.addUser(newUser);
+    db.addChannel(newChannel);
+    db.saveUsersAndChannels();
     const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     joinChannel(channel, db, ws);
-    expect(db.getChannel(channel.channelID) !== undefined);
+    expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
       expect(['user1']).toEqual(currChannelUsers);
@@ -50,28 +50,46 @@ describe('JoinChannel test', () => {
       const currUserChannels = db.getUser(newUser.user)!.channels;
       expect(['channelID']).toEqual(currUserChannels);
     }
-  });
-  const secondUser: User = {
-    user: 'user2',
-    hashed_pass: 'paswoord',
-    channels: [],
-    last_seen: 'today',
-    self_destruct: 'never',
-  };
-  it('adds a second user to the same channel', () => {
-    db.addUser(secondUser);
     db.saveUsersAndChannels();
+  });
+  it('adds a second user to the same channel', () => {
     db.loadUsersAndChannels();
-    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user2', action: 'join' };
+    const newChannel: Channel = {
+      name: 'channel',
+      id: 'channelID',
+      users: [],
+      messages: [],
+      files: [],
+    };
+    const newUser: User = {
+      user: 'user1',
+      hashed_pass: 'paswoord',
+      channels: [],
+      last_seen: 'today',
+      self_destruct: 'never',
+    };
+    const secondUser: User = {
+      user: 'user2',
+      hashed_pass: 'paswoord',
+      channels: [],
+      last_seen: 'today',
+      self_destruct: 'never',
+    };
+    db.addUser(newUser);
+    db.addUser(secondUser);
+    db.addChannel(newChannel);
+    db.saveUsersAndChannels();
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
+    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
+    const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user2', action: 'join' };
     joinChannel(channel, db, ws);
-    expect(db.getChannel(channel.channelID) !== undefined);
+    joinChannel(channel2, db, ws);
+    expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
-      console.log(currChannelUsers);
       expect(['user1', 'user2']).toEqual(currChannelUsers);
     }
-    expect(db.getUser(secondUser.user) !== undefined);
+    expect(db.getUser(secondUser.user) !== undefined).toEqual(true);
     if (db.getUser(secondUser.user) !== undefined) {
       const currUserChannels = db.getUser(secondUser.user)!.channels;
       expect(['channelID']).toEqual(currUserChannels);
@@ -82,35 +100,37 @@ describe('JoinChannel test', () => {
 
 describe('LeaveChannel test', () => {
   const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
-  db.loadUsersAndChannels();
-  const newChannel: Channel = {
-    name: 'channel',
-    id: 'channelID',
-    users: [],
-    messages: [],
-    files: [],
-  };
-  const newUser: User = {
-    user: 'user1',
-    hashed_pass: 'paswoord',
-    channels: [],
-    last_seen: 'today',
-    self_destruct: 'never',
-  };
-  db.addUser(newUser);
-  db.addChannel(newChannel);
-  const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
-  const ws: MockIWebSocket = new MockIWebSocket('https://test');
-  joinChannel(channel, db, ws);
   it('removes user1 from the channel', () => {
-    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'leave' };
-    leaveChannel(channel, db);
-    expect(db.getChannel(channel.channelID) !== undefined);
+    db.loadUsersAndChannels();
+    const newChannel: Channel = {
+      name: 'channel',
+      id: 'channelID',
+      users: [],
+      messages: [],
+      files: [],
+    };
+    const newUser: User = {
+      user: 'user1',
+      hashed_pass: 'paswoord',
+      channels: [],
+      last_seen: 'today',
+      self_destruct: 'never',
+    };
+    db.addUser(newUser);
+    db.addChannel(newChannel);
+    db.saveUsersAndChannels();
+    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
+    const ws: MockIWebSocket = new MockIWebSocket('https://test');
+    joinChannel(channel, db, ws);
+    console.log(db.channels);
+    const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'leave' };
+    leaveChannel(channel2, db);
+    expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
       expect([]).toEqual(currChannelUsers);
     }
-    expect(db.getUser('user1') !== undefined);
+    expect(db.getUser('user1') !== undefined).toEqual(true);
     if (db.getUser('user1') !== undefined) {
       const currUserChannels = db.getUser('user1')!.channels;
       expect([]).toEqual(currUserChannels);

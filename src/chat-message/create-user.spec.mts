@@ -26,7 +26,7 @@ describe('CreateUser test', () => {
       self_destruct: 'never',
     };
     createUser(newUser.user, db);
-    expect(db.getUser(newUser.user) !== undefined);
+    expect(db.getUser(newUser.user) !== undefined).toEqual(true);
     if (db.getUser(newUser.user) !== undefined) {
       const currUserChannels = db.getUser(newUser.user)!.channels;
       expect([]).toEqual(currUserChannels);
