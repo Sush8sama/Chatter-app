@@ -6,16 +6,12 @@ import { connect } from '../help-functions/login/login.mjs';
 const ws = new WebSocket('ws://127.0.0.1:8080/');
 
 ws.on('open', () => {
-  const p = connect(ws);
-  void p.then(() => {
-    console.log('connecting');
-  });
-
+  loginScreen();
   //ws.send('something');
 });
 
 function enableMessaging() {
-  main()
+  sendUserMessages()
     .then(() => {
       console.log('');
       process.exit();
@@ -23,6 +19,13 @@ function enableMessaging() {
     .catch((error) => {
       console.error('Error: ', error);
     });
+}
+
+function loginScreen() {
+  const p = connect(ws);
+  void p.then(() => {
+    console.log('connecting');
+  });
 }
 
 ws.on('message', (data) => {
@@ -35,22 +38,12 @@ ws.on('message', (data) => {
         if (parsedList[1] === 'true') {
           enableMessaging();
         } else {
-          const p = connect(ws);
-          void p.then(() => {
-            console.log('connecting');
-          });
+          loginScreen();
         }
         return;
       }
       case 'register': {
-        if (parsedList[1] === 'true') {
-          enableMessaging();
-        } else {
-          const p = connect(ws);
-          void p.then(() => {
-            console.log('connecting');
-          });
-        }
+        loginScreen();
         return;
       }
     }
@@ -59,9 +52,5 @@ ws.on('message', (data) => {
 
 //console.log('hi');
 //console.log(s);
-
-async function main() {
-  await sendUserMessages();
-}
 
 export default ws;

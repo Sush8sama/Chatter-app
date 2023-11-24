@@ -52,6 +52,7 @@ export function preParseMessage(data: RawData): [string, string] {
 export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket) {
   const preParsed = preParseMessage(data);
   const [type, string] = preParsed;
+  console.log('type:', type);
   switch (type) {
     /**
      * Add a case for each zodobject.
@@ -94,7 +95,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     case 'Login': {
       const parsed = Login.parse(JSON.parse(string));
-      serverLogin(parsed, ws);
+      serverLogin(parsed, chatServer, ws);
       return;
     }
     case 'Register': {

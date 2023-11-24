@@ -1,5 +1,5 @@
 // @author Lars Jacobs
-// @Date  2023-10-30
+// @Date  2023-11-22
 
 import readline from 'readline/promises';
 import { sendData } from '../type-parsing/data-parser.mjs';
@@ -10,6 +10,7 @@ import { Query } from '../../database/queries.mjs';
 import path from 'path';
 import { passwordHash } from '../../Password-Hash/password-hash.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
+import { ChatServer } from '../../chat-server/chat-server.mjs';
 
 // TODO: store hashed pasword as number?
 // dont print connecting after exit
@@ -22,7 +23,7 @@ const messagesPath = path.join(projectLocation, './team-07/database-files/databa
 const db = new Query(clientChannelsPath, messagesPath);
 
 export async function connect(ws: WebSocket): Promise<Error | void> {
-  console.log('Welcome to the login/register page');
+  console.log('Welcome to the login/register page.');
   return await ask(ws);
 }
 
@@ -51,7 +52,6 @@ async function ask(ws: WebSocket): Promise<Error | void> {
       return await ask(ws);
     }
     const password = passwordHash(passwordString);
-
     let register: Register;
     if (nickname === '') {
       register = {
@@ -102,16 +102,21 @@ async function askPassword(): Promise<string> {
   return repeat;
 }
 
-export function serverLogin(login: Login, ws: IWebSocket) {
+export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket) {
   const user = db.getUser(login.username);
   const loginResponse: LoginResponse = { goal: 'login', success: 'false', message: '' };
   if (user === undefined) {
     loginResponse.message = 'User does not exist.';
     sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
     return;
-  } else if (user.hashed_pass === String(login.password)) {
-    loginResponse.success = 'true';
-    loginResponse.message = 'Login successful.';
+  } else if (user.hashed_pass === login.password.toString()) {
+    if (!chatServer.userOnline(login.username, ws)) {
+      loginResponse.success = 'false';
+      loginResponse.message = 'User already logged in.';
+    } else {
+      loginResponse.success = 'true';
+      loginResponse.message = 'Login successful.';
+    }
     sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
     return;
   } else {
@@ -133,7 +138,7 @@ export function serverRegister(register: Register, ws: IWebSocket) {
   } else if (register.nickname === undefined) {
     user = {
       user: register.username,
-      hashed_pass: String(register.password),
+      hashed_pass: register.password.toString(),
       channels: [],
       last_seen: time,
     };
@@ -141,14 +146,14 @@ export function serverRegister(register: Register, ws: IWebSocket) {
     user = {
       user: register.username,
       username: register.nickname,
-      hashed_pass: String(register.password),
+      hashed_pass: register.password.toString(),
       channels: [],
       last_seen: time,
     };
   }
   db.addUser(user);
   loginResponse.success = 'true';
-  loginResponse.message = 'Registration successful';
+  loginResponse.message = 'Registration successful, please logi in.';
   sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
 }
 
