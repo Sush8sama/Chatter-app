@@ -14,9 +14,9 @@ if (__filename.endsWith('.mjs')) {
   file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mts.json';
 }
 
-describe('JoinChannel test', () => {
+describe('Logout test', () => {
   const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
-  it('adds a user and a channel to the database', () => {
+  it('logs user out and updates database', () => {
     db.loadUsersAndChannels();
     const newUser: User = {
       user: 'user1',
