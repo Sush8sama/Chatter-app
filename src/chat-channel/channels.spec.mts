@@ -7,17 +7,24 @@ import { Query } from '../database/queries.mjs';
 import type { Channel, User } from '../database/interfaces.mjs';
 import * as fs from 'fs';
 import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
-import { join } from 'path';
 
-let file_name: string;
+let file_name_join: string;
 if (__filename.endsWith('.mjs')) {
-  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mjs.json';
+  file_name_join = './database-files/database-test/database-channels-test/database-clients-channels-joinTest-mjs.json';
 } else {
-  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mts.json';
+  file_name_join = './database-files/database-test/database-channels-test/database-clients-channels-joinTest-mts.json';
+}
+let file_name_leave: string;
+if (__filename.endsWith('.mjs')) {
+  file_name_leave =
+    './database-files/database-test/database-channels-test/database-clients-channels-leaveTest-mjs.json';
+} else {
+  file_name_leave =
+    './database-files/database-test/database-channels-test/database-clients-channels-leaveTest-mts.json';
 }
 
 describe('JoinChannel test', () => {
-  const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  const db: Query = new Query(file_name_join, './database-files/database-test/database-messages-test-js');
   it('adds a user and a channel to the database', () => {
     db.loadUsersAndChannels();
     const newChannel: Channel = {
@@ -99,7 +106,7 @@ describe('JoinChannel test', () => {
 });
 
 describe('LeaveChannel test', () => {
-  const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  const db: Query = new Query(file_name_leave, './database-files/database-test/database-messages-test-js');
   it('removes user1 from the channel', () => {
     db.loadUsersAndChannels();
     const newChannel: Channel = {
@@ -145,6 +152,8 @@ afterEach(() => {
     channels: [],
   };
 
-  const filePath = file_name;
-  fs.writeFileSync(filePath, JSON.stringify(originalContent, null, 2));
+  const filePath_join = file_name_join;
+  const filePath_leave = file_name_leave;
+  fs.writeFileSync(filePath_join, JSON.stringify(originalContent, null, 2));
+  fs.writeFileSync(filePath_leave, JSON.stringify(originalContent, null, 2));
 });

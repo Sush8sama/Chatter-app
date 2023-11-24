@@ -9,9 +9,9 @@ import { clientLogout } from './logout.mjs';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
-  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mjs.json';
+  file_name = './database-files/database-test/database-channels-test/database-clients-channels-logoutTest-mjs.json';
 } else {
-  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mts.json';
+  file_name = './database-files/database-test/database-channels-test/database-clients-channels-logoutTest-mts.json';
 }
 
 describe('Logout test', () => {
