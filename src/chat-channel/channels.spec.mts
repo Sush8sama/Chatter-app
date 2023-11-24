@@ -6,6 +6,7 @@ import { joinChannel, type ChannelInfo, leaveChannel } from './channels.mjs';
 import { Query } from '../database/queries.mjs';
 import type { Channel, User } from '../database/interfaces.mjs';
 import * as fs from 'fs';
+import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
@@ -36,7 +37,8 @@ describe('JoinChannel test', () => {
 
   it('adds a user and a channel to the database', () => {
     const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
-    joinChannel(channel, db);
+    const ws: MockIWebSocket = new MockIWebSocket('https://test');
+    joinChannel(channel, db, ws);
     expect(db.getChannel(channel.channelID) !== undefined);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
@@ -60,7 +62,8 @@ describe('JoinChannel test', () => {
     db.saveUsersAndChannels();
     db.loadUsersAndChannels();
     const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user2', action: 'join' };
-    joinChannel(channel, db);
+    const ws: MockIWebSocket = new MockIWebSocket('https://test');
+    joinChannel(channel, db, ws);
     expect(db.getChannel(channel.channelID) !== undefined);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;

@@ -2,14 +2,13 @@
 // @date 2023-11-13
 
 import * as readline from 'readline';
-import ws from './chat-client.mjs';
 import { WebSocket } from 'ws';
 import { commandRegistry } from './user-commands.mjs';
 
 /*
 Reads the user input.
 */
-function sendUserMessage(): Promise<void> {
+async function sendUserMessage(ws: WebSocket): Promise<void> {
   return new Promise((resolve) => {
     const rl = readline.createInterface({
       input: process.stdin,
@@ -17,7 +16,7 @@ function sendUserMessage(): Promise<void> {
       terminal: false,
     });
     rl.question('> ', (message) => {
-      handleUserMessage(message);
+      handleUserMessage(message, ws);
       resolve();
     });
   });
@@ -26,23 +25,23 @@ function sendUserMessage(): Promise<void> {
 /*
 Takes message and acts according to the given instruction and sends it to the server.
 */
-function handleUserMessage(message: string) {
+function handleUserMessage(message: string, ws: WebSocket) {
   const messageSplit: string[] = message.split(' ');
   if (messageSplit[0] !== undefined) {
     const command: string = messageSplit[0];
     const params = messageSplit.slice(1);
     const commandHandler = commandRegistry[command];
     if (commandHandler) {
-      commandHandler.execute(params);
+      commandHandler.execute(params, ws);
     } else {
       console.log(`\n'${command}' is not a valid command. Type 'help' to see valid commands.\n`);
     }
   }
 }
 
-async function sendUserMessages() {
+async function sendUserMessages(ws: WebSocket) {
   while (!ws || ws.readyState === WebSocket.OPEN) {
-    await sendUserMessage();
+    await sendUserMessage(ws);
   }
 }
 

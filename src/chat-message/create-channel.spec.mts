@@ -1,0 +1,44 @@
+// @author Luna Mei Baeyens
+// @date 2023-11-23
+
+import { it, describe, expect, afterAll } from 'vitest';
+import { Query } from '../database/queries.mjs';
+import { type ChannelInfo } from '../chat-channel/channels.mjs';
+import { createChannel } from './create-channel.mjs';
+import * as fs from 'fs';
+
+let file_name: string;
+if (__filename.endsWith('.mjs')) {
+  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mjs.json';
+} else {
+  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mts.json';
+}
+
+describe('CreateChannel test', () => {
+  const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  db.loadUsersAndChannels();
+
+  it('adds a user and a channel to the database', () => {
+    const newChannel: ChannelInfo = {
+      channelName: 'channel',
+      channelID: 'channelID',
+      user: '',
+      action: '',
+    };
+    createChannel(newChannel, db);
+    expect(db.getChannel(newChannel.channelID) !== undefined);
+    if (db.getChannel(newChannel.channelID) !== undefined) {
+      const currChannelUsers = db.getChannel(newChannel.channelID)!.users;
+      expect([]).toEqual(currChannelUsers);
+    }
+  });
+});
+
+afterAll(() => {
+  const originalContent = {
+    clients: [],
+    channels: [],
+  };
+  const filePath = file_name;
+  fs.writeFileSync(filePath, JSON.stringify(originalContent, null, 2));
+});
