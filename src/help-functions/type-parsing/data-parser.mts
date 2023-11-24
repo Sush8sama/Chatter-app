@@ -5,6 +5,7 @@ import { WebSocket, type RawData } from 'ws';
 
 import {
   ChannelInfoSchema,
+  ChannelResponse,
   FileSharing,
   LogoutInfo,
   MessageInfo,
@@ -64,6 +65,7 @@ export function preParseMessage(data: RawData): [string, string] {
 export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
   const preParsed = preParseMessage(data);
   const [type, string] = preParsed;
+  console.log(type);
   switch (type) {
     /**
      * Add a case for each zodobject.
@@ -94,6 +96,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     case 'UserInfo': {
       const parsed = UserInfo.parse(JSON.parse(string));
+      console.log(parsed);
       const db: Query = new Query(
         './database-files/database-clients-channels.json',
         './database-files/database-messages',
@@ -109,13 +112,16 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       );
       switch (channel.action) {
         case 'join':
-          joinChannel(channel, db);
+          joinChannel(channel, db, ws);
           break;
         case 'leave':
           leaveChannel(channel, db);
           break;
         case 'create':
           createChannel(channel, db);
+          break;
+        case 'test':
+          channel;
           break;
       }
       return;
@@ -174,6 +180,11 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       // console.log('parsed type FileSharing:', parsed); //replace with function
       parsed;
       return;
+    }
+    case 'ChannelResponse': {
+      const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
+      const tmp: string = parsed.goal + '$$' + parsed.message;
+      return tmp;
     }
     default: {
       throw new Error('No case implemented.');

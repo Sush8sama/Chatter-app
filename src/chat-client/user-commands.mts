@@ -1,4 +1,7 @@
-import ws from './chat-client.mjs';
+// @author Luna Mei Baeyens
+// @date 2023-11-22
+
+import type { WebSocket } from 'ws';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import {
   ChannelInfoSchema,
@@ -9,7 +12,7 @@ import {
 
 interface Command {
   description: string;
-  execute: (params: string[]) => void;
+  execute: (params: string[], ws: WebSocket) => void;
   expectedArgs?: number;
   getHelpMessage?: () => string;
 }
@@ -17,11 +20,11 @@ interface Command {
 class CreateUserCommand implements Command {
   description = 'Create a new user.';
   expectedArgs = 1;
-  execute(params: string[]) {
+  execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
-        commandHandler.execute(['create_user']);
+        commandHandler.execute(['create_user'], ws);
       }
       return;
     }
@@ -33,7 +36,7 @@ class CreateUserCommand implements Command {
       );
       return;
     }
-    const newUser: UserInfo = UserInfo.parse({ user: params[0] });
+    const newUser: UserInfo = UserInfo.parse(params[0]);
     const userString = JSON.stringify(newUser, null);
     sendData(userString, 'UserInfo', ws);
   }
@@ -45,11 +48,11 @@ class CreateUserCommand implements Command {
 class CreateChannelCommand implements Command {
   description = 'Create a new channel.';
   expectedArgs = 1;
-  execute(params: string[]) {
+  execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
-        commandHandler.execute(['create_channel']);
+        commandHandler.execute(['create_channel'], ws);
       }
       return;
     }
@@ -78,11 +81,11 @@ class CreateChannelCommand implements Command {
 class JoinChannelCommand implements Command {
   description = 'Join a channel.';
   expectedArgs = 2;
-  execute(params: string[]) {
+  execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
-        commandHandler.execute(['join']);
+        commandHandler.execute(['join'], ws);
       }
       return;
     }
@@ -111,11 +114,11 @@ class JoinChannelCommand implements Command {
 class LeaveChannelCommand implements Command {
   description = 'Leave a channel.';
   expectedArgs = 2;
-  execute(params: string[]) {
+  execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
-        commandHandler.execute(['leave']);
+        commandHandler.execute(['leave'], ws);
       }
       return;
     }
@@ -143,11 +146,11 @@ class LeaveChannelCommand implements Command {
 
 class SendCommand implements Command {
   description = 'Send a message in a channel.';
-  execute(params: string[]) {
+  execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
-        commandHandler.execute(['send']);
+        commandHandler.execute(['send'], ws);
       }
       return;
     }
@@ -176,11 +179,11 @@ class SendCommand implements Command {
 class SendFileCommand implements Command {
   description = 'Send a file in a channel.';
   expectedArgs = 1;
-  execute(params: string[]) {
+  execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
-        commandHandler.execute(['send_file']);
+        commandHandler.execute(['send_file'], ws);
       }
       return;
     }
@@ -202,11 +205,11 @@ class SendFileCommand implements Command {
 class LogoutCommand implements Command {
   description = 'Log a user out.';
   expectedArgs = 1;
-  execute(params: string[]) {
+  execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
-        commandHandler.execute(['logout']);
+        commandHandler.execute(['logout'], ws);
       }
       return;
     }
