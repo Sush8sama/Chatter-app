@@ -72,7 +72,7 @@ describe('Data parser', () => {
 });
 
 describe('Data parser test for UserInfo', () => {
-  const userInfo: UserInfo = 'user1';
+  const userInfo: UserInfo = 'test';
   const objectString = JSON.stringify(userInfo);
   const typeNumber = typeList.indexOf('UserInfo');
   const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
@@ -85,7 +85,7 @@ describe('Data parser test for UserInfo', () => {
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
-    expect(result).toEqual(['UserInfo', '"user1"']);
+    expect(result).toEqual(['UserInfo', '"test"']);
   });
   it('Server receives UserInfo data from client', () => {
     expect(() => {

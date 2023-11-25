@@ -8,7 +8,9 @@ import {
   MessageInfo,
   LogoutInfo,
   UserInfo,
+  ViewChannel,
 } from '../help-functions/type-parsing/protocol-types.mjs';
+import { viewChannels } from '../chat-channel/view-channels.mjs';
 
 interface Command {
   description: string;
@@ -75,6 +77,34 @@ class CreateChannelCommand implements Command {
   }
   getHelpMessage() {
     return 'Usage: create_channel <channelname> <username>';
+  }
+}
+
+class ViewJoinedChannelsCommand implements Command {
+  description = 'View all joined channels.';
+  expectedArgs = 1;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['view_channels'], ws);
+      }
+      return;
+    }
+    if (params.length !== this.expectedArgs) {
+      console.log(
+        `\nThe command 'view_channels' requires %s parameter(s), but received %s parameter(s). For more information, type 'join help' \n`,
+        this.expectedArgs,
+        params.length,
+      );
+      return;
+    }
+    const viewChannel: ViewChannel = ViewChannel.parse(params[0]);
+    const viewChannelString = JSON.stringify(viewChannel, null);
+    sendData(viewChannelString, 'ViewChannel', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: join <channelname> <username>';
   }
 }
 
@@ -316,6 +346,7 @@ export const commandRegistry: Record<string, Command> = {
   create_channel: new CreateChannelCommand(),
   join: new JoinChannelCommand(),
   leave: new LeaveChannelCommand(),
+  view_channels: new ViewJoinedChannelsCommand(),
   send: new SendCommand(),
   send_private: new SendPrivateCommand(),
   send_file: new SendFileCommand(),

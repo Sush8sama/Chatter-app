@@ -10,13 +10,14 @@ import * as fs from 'fs';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
-  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mjs.json';
+  file_name = './database-files/database-test/database-channels-test/database-clients-channels-messageTest-mjs.json';
 } else {
-  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mts.json';
+  file_name = './database-files/database-test/database-channels-test/database-clients-channels-messageTest-mts.json';
 }
 
 describe('handleMessage tests', () => {
-  const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  const db: Query = new Query(file_name, './database-files/database-test/database-handleMessagesTest-js');
+  db.loadUsersAndChannels();
 
   const newChannel: Channel = {
     name: 'channel',
@@ -56,8 +57,6 @@ describe('handleMessage tests', () => {
       time: new Date(Date.now()).toUTCString(),
       channel: 'channelID',
     };
-
-    db.loadUsersAndChannels();
     db.addUser(newUser1);
     db.addChannel(newChannel);
     db.joinChannel('user1', 'channelID');
@@ -75,8 +74,6 @@ describe('handleMessage tests', () => {
       channel: 'channelID',
       to: 'user2',
     };
-
-    db.loadUsersAndChannels();
     db.addUser(newUser2);
     db.joinChannel('user2', 'channelID');
     db.saveUsersAndChannels();
@@ -94,7 +91,6 @@ describe('handleMessage tests', () => {
       to: 'user2',
     };
 
-    db.loadUsersAndChannels();
     db.leaveChannel('user2', 'channelID');
     db.saveUsersAndChannels();
 
@@ -111,7 +107,6 @@ describe('handleMessage tests', () => {
       to: 'user2',
     };
 
-    db.loadUsersAndChannels();
     db.joinChannel('user2', 'channelID');
     db.saveUsersAndChannels();
 
@@ -127,9 +122,11 @@ describe('handleMessage tests', () => {
       channel: 'channelID',
       to: 'user2',
     };
+
     handleMessage(testMessage5, db);
     expect(db.getMessage('TestId5', 'channelID')).toEqual(undefined);
   });
+
   it("doesn't work if sender not in channel", () => {
     const testMessage6: MessageInfo = {
       M_id: 'TestId6',
@@ -139,9 +136,9 @@ describe('handleMessage tests', () => {
       channel: 'channelID',
       to: 'user2',
     };
-    db.loadUsersAndChannels();
     db.leaveChannel('user1', 'channelID');
     db.saveUsersAndChannels();
+
     handleMessage(testMessage6, db);
     expect(db.getMessage('TestId6', 'channelID')).toEqual(undefined);
   });
@@ -152,8 +149,9 @@ afterAll(() => {
     clients: [],
     channels: [],
   };
-
   const filePath = file_name;
   fs.writeFileSync(filePath, JSON.stringify(originalContentChannels, null, 2));
-  fs.unlinkSync('./database-files/database-test/database-messages-test-js/channelID.json');
+  if (fs.existsSync('./database-files/database-test/database-handleMessagesTest-js/channelID.json')) {
+    fs.unlinkSync('./database-files/database-test/database-handleMessagesTest-js/channelID.json');
+  }
 });

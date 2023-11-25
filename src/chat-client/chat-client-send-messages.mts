@@ -34,7 +34,7 @@ function handleUserMessage(message: string, ws: WebSocket) {
     if (commandHandler) {
       commandHandler.execute(params, ws);
     } else {
-      console.log(`\n'${command}' is not a valid command. Type 'help' to see valid commands.\n`);
+      console.log(`\n'${message}' is not a valid command. Type 'help' to see valid commands.\n`);
     }
   }
 }

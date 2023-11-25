@@ -1,7 +1,7 @@
 // @author Luna Mei Baeyens
 // @date 2023-11-20
 
-import { it, describe, expect, afterAll } from 'vitest';
+import { it, describe, expect, afterEach } from 'vitest';
 import { Query } from '../database/queries.mjs';
 import type { User } from '../database/interfaces.mjs';
 import * as fs from 'fs';
@@ -9,15 +9,15 @@ import { createUser } from './create-user.mjs';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
-  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mjs.json';
+  file_name = './database-files/database-test/database-channels-test/database-clients-channels-createUserTest-mjs.json';
 } else {
-  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mts.json';
+  file_name = './database-files/database-test/database-channels-test/database-clients-channels-createUserTest-mts.json';
 }
 
-describe('JoinChannel test', () => {
+describe('CreateUser test', () => {
   const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  db.loadUsersAndChannels();
   it('adds a user and a channel to the database', () => {
-    db.loadUsersAndChannels();
     const newUser: User = {
       user: 'user1',
       hashed_pass: 'paswoord',
@@ -26,7 +26,7 @@ describe('JoinChannel test', () => {
       self_destruct: 'never',
     };
     createUser(newUser.user, db);
-    expect(db.getUser(newUser.user) !== undefined);
+    expect(db.getUser(newUser.user) !== undefined).toEqual(true);
     if (db.getUser(newUser.user) !== undefined) {
       const currUserChannels = db.getUser(newUser.user)!.channels;
       expect([]).toEqual(currUserChannels);
@@ -34,7 +34,7 @@ describe('JoinChannel test', () => {
   });
 });
 
-afterAll(() => {
+afterEach(() => {
   const originalContent = {
     clients: [],
     channels: [],

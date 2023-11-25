@@ -1,17 +1,20 @@
 // @author Luna Mei Baeyens
 // @date 2023-11-23
 
-import { it, describe, expect, afterAll } from 'vitest';
+import { it, describe, expect, afterEach } from 'vitest';
 import { Query } from '../database/queries.mjs';
 import { type ChannelInfo } from '../chat-channel/channels.mjs';
 import { createChannel } from './create-channel.mjs';
 import * as fs from 'fs';
+import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
-  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mjs.json';
+  file_name =
+    './database-files/database-test/database-channels-test/database-clients-channels-createChannelTest-mjs.json';
 } else {
-  file_name = './database-files/database-test/database-channels-test/database-clients-channels-test-mts.json';
+  file_name =
+    './database-files/database-test/database-channels-test/database-clients-channels-createChannelTest-mts.json';
 }
 
 describe('CreateChannel test', () => {
@@ -25,8 +28,9 @@ describe('CreateChannel test', () => {
       user: '',
       action: '',
     };
-    createChannel(newChannel, db);
-    expect(db.getChannel(newChannel.channelID) !== undefined);
+    const ws: MockIWebSocket = new MockIWebSocket('https://test');
+    createChannel(newChannel, db, ws);
+    expect(db.getChannel(newChannel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(newChannel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(newChannel.channelID)!.users;
       expect([]).toEqual(currChannelUsers);
@@ -34,7 +38,7 @@ describe('CreateChannel test', () => {
   });
 });
 
-afterAll(() => {
+afterEach(() => {
   const originalContent = {
     clients: [],
     channels: [],
