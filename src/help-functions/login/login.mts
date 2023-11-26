@@ -14,13 +14,14 @@ import { ChatServer } from '../../chat-server/chat-server.mjs';
 
 // TODO: store hashed pasword as number?
 // dont print connecting after exit
-// errors?
+// update self destruct time?
 
 const projectLocation = path.resolve('.').split('team-07')[0];
 if (projectLocation === undefined) throw new Error('Project location not found');
 const clientChannelsPath = path.join(projectLocation, 'team-07', 'database-files', 'database-clients-channels.json');
 const messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-messages');
-const defaultdb = new Query(clientChannelsPath, messagesPath);
+const filesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-shared-files');
+const defaultdb = new Query(clientChannelsPath, messagesPath, filesPath);
 
 export async function connect(ws: WebSocket): Promise<Error | void> {
   console.log('Welcome to the login/register page.');
@@ -129,6 +130,9 @@ export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket
 export function serverRegister(register: Register, chatServer: ChatServer, ws: IWebSocket, db: Query = defaultdb) {
   const date = new Date();
   const time = date.toUTCString();
+  // self destroy in 1 year
+  const selfDestructDate = new Date(date.getFullYear() + 1, date.getMonth(), date.getDate());
+  const selfDestructTime = selfDestructDate.toUTCString();
   const loginResponse: LoginResponse = { goal: 'register', success: 'false', message: '' };
   let user: User;
   if (db.getUser(register.username) !== undefined) {
@@ -141,6 +145,7 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
       hashed_pass: register.password.toString(),
       channels: [],
       last_seen: time,
+      self_destruct: selfDestructTime,
     };
   } else {
     user = {
@@ -149,6 +154,7 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
       hashed_pass: register.password.toString(),
       channels: [],
       last_seen: time,
+      self_destruct: selfDestructTime,
     };
   }
   db.addUser(user);

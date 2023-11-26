@@ -3,6 +3,7 @@
 //import wsServer from '../chat-server/chat-server-script.mjs';
 import type { Channel, User } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
+import { getTime } from '../help-functions/messages/help-functions-messages.mjs';
 
 //let file_name: string;
 //if (__filename.endsWith('.mjs')) {
@@ -13,7 +14,8 @@ import { Query } from '../database/queries.mjs';
 
 const db: Query = new Query(
   './database-files/database-clients-channels.json',
-  './database-files/database-test/database-messages-test',
+  '../database-files/database-messages.json',
+  '../database-files/database-shared-files',
 );
 
 export interface ChannelInfo {
@@ -31,6 +33,7 @@ export function joinChannel(channelRequest: ChannelInfo) {
       id: channelRequest.channelID,
       users: [channelRequest.user],
       messages: [],
+      files: [],
     };
     db.addChannel(newChannel);
   } else {
@@ -71,7 +74,8 @@ function checkJoinedUser(channelRequest: ChannelInfo) {
       username: channelRequest.user,
       hashed_pass: 'paswoord',
       channels: [channelRequest.channelID],
-      last_seen: new Date().toUTCString(),
+      last_seen: getTime(),
+      self_destruct: getTime(),
     };
     db.addUser(newUser);
   } else {

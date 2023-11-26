@@ -7,8 +7,6 @@ import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../../proto
 import { typeList, type Test, Login, Register, LoginResponse } from './protocol-types.mjs';
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
-import path from 'path';
-import { Query } from '../../database/queries.mjs';
 
 const test: Test = {
   data: 'data',
@@ -111,5 +109,34 @@ describe('Case tests', () => {
       ]);
       parseMessageFromServer(wrongBytes, ws);
     }).toThrow('No case implemented for case: Not_Implemented');
+  });
+});
+
+describe('Data parser', () => {
+  it('Send Test data to the server in the correct format', () => {
+    const ws = new MockIWebSocket(fakeURL, 'client-1');
+
+    sendData(objectString, 'Test', ws);
+    const expected = testBytes;
+    expect(wss.data[0]).toEqual(expected);
+  });
+
+  it('Processes raw data and separates the type and message', () => {
+    const result = preParseMessage(testBytes);
+    expect(result).toEqual(['Test', '{"data":"data"}']);
+  });
+
+  it('Preparse throws error when type is not found', () => {
+    const wrongBytes = Buffer.concat([Buffer.from(String.fromCharCode(255)), Buffer.from(objectString)]);
+    expect(() => {
+      preParseMessage(wrongBytes);
+    }).toThrow();
+  });
+
+  it('Preparse throws error when first byte is undefined', () => {
+    const wrongBytes = Buffer.from([]);
+    expect(() => {
+      preParseMessage(wrongBytes);
+    }).toThrow();
   });
 });

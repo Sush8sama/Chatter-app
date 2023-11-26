@@ -14,7 +14,7 @@ describe('we can give requests to the database', () => {
     } else {
       file_name = './database-files/database-test/database-requests-test-ts.json';
     }
-    db = new Query(file_name, './database-files/database-test/database-messages-test');
+    db = new Query(file_name, './database-files/database-test/database-messages-test', '');
   });
   it('can give a list of users with a username', () => {
     const new_user: User = {
@@ -23,6 +23,7 @@ describe('we can give requests to the database', () => {
       hashed_pass: 'pass',
       channels: [],
       last_seen: 'yesterday',
+      self_destruct: '',
     };
     db.addUser(new_user);
     expect(db.getUsersWithUsername('bert')).toEqual(new Array(new_user));
@@ -33,8 +34,9 @@ describe('we can give requests to the database', () => {
     const new_channel: Channel = {
       name: 'poCW',
       id: '123',
-      users: ['user-1', 'user-2'],
-      messages: ['message1', 'message2'],
+      users: [],
+      messages: [],
+      files: [],
     };
     db.addChannel(new_channel);
     expect(db.getChannelsWithName('poCW')).toEqual(new Array(new_channel));
@@ -46,7 +48,8 @@ describe('we can give requests to the database', () => {
       name: 'poCW',
       id: '123',
       users: ['bert', 'frank'],
-      messages: ['message1', 'message2'],
+      messages: [],
+      files: [],
     };
     const user1: User = {
       user: 'bert',
@@ -54,6 +57,7 @@ describe('we can give requests to the database', () => {
       hashed_pass: 'pass',
       channels: [],
       last_seen: 'yesterday',
+      self_destruct: '',
     };
     const user2: User = {
       user: 'frank',
@@ -61,6 +65,7 @@ describe('we can give requests to the database', () => {
       hashed_pass: 'pass',
       channels: [],
       last_seen: 'yesterday',
+      self_destruct: '',
     };
     db.addUser(user1);
     db.addUser(user2);

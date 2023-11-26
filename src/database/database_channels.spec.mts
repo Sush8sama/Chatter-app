@@ -15,7 +15,7 @@ if (__filename.endsWith('.mjs')) {
 
 let db: Query;
 beforeEach(() => {
-  db = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  db = new Query(file_name, './database-files/database-test/database-messages-test-js', '');
 });
 
 describe('the database manages the channels', () => {
@@ -23,11 +23,14 @@ describe('the database manages the channels', () => {
     const channelTest1: Channel = {
       name: 'channelTest',
       id: '123',
-      users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
-      messages: ['message1', 'message2'],
+      users: [],
+      messages: [],
+      files: [],
     };
 
+    db.loadUsersAndChannels();
     db.addChannel(channelTest1);
+    db.saveUsersAndChannels();
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.channels).toEqual(new Array(channelTest1));
@@ -37,11 +40,13 @@ describe('the database manages the channels', () => {
     const channelTest2: Channel = {
       name: 'channelTestUpdatedName',
       id: '123',
-      users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
-      messages: ['message1', 'message2'],
+      users: [],
+      messages: [],
+      files: [],
     };
-
+    db.loadUsersAndChannels();
     db.updateChannel(channelTest2);
+    db.saveUsersAndChannels();
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.channels).toEqual(new Array(channelTest2));
@@ -49,13 +54,9 @@ describe('the database manages the channels', () => {
   });
 
   it('can remove a channel from the database', () => {
-    const channelTest3: Channel = {
-      name: 'channelTest',
-      id: '123',
-      users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
-      messages: ['message1', 'message2'],
-    };
-    db.removeChannel(channelTest3.id);
+    db.loadUsersAndChannels();
+    db.removeChannel('123');
+    db.saveUsersAndChannels();
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.channels.length).toEqual(0);

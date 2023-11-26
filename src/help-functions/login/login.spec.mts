@@ -20,6 +20,7 @@ const projectLocation = path.resolve('.').split('team-07')[0];
 if (projectLocation === undefined) throw new Error('Project location not found');
 let clientChannelsPath = '';
 let messagesPath = '';
+let filePath = '';
 if (__filename.endsWith('.mjs')) {
   clientChannelsPath = path.join(
     projectLocation,
@@ -29,6 +30,7 @@ if (__filename.endsWith('.mjs')) {
     'database-user-logintest.json',
   );
   messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-test', 'database-messages-test-js');
+  filePath = path.join(projectLocation, 'team-07', 'database-files', 'database-test', 'database-shared-files-test-js');
 } else {
   clientChannelsPath = path.join(
     projectLocation,
@@ -38,8 +40,9 @@ if (__filename.endsWith('.mjs')) {
     'database-user-logintest2.json',
   );
   messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-test', 'database-messages-test-ts');
+  filePath = path.join(projectLocation, 'team-07', 'database-files', 'database-test', 'database-shared-files-test-ts');
 }
-const db = new Query(clientChannelsPath, messagesPath);
+const db = new Query(clientChannelsPath, messagesPath, filePath);
 
 const wsSpy = vi.spyOn(ws, 'send');
 
@@ -48,6 +51,7 @@ const user1: User = {
   hashed_pass: '123',
   channels: [],
   last_seen: new Date().toUTCString(),
+  self_destruct: '',
 };
 
 const user2: User = {
@@ -56,6 +60,7 @@ const user2: User = {
   hashed_pass: '123',
   channels: [],
   last_seen: new Date().toUTCString(),
+  self_destruct: '',
 };
 
 //connect, ask and askpassword are not tested due to the difficulty of simulating user input

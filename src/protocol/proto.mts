@@ -3,7 +3,7 @@ export type ChannelId = string;
 export type UserNick = string;
 export type ChannelName = string;
 export type MessageId = string;
-
+export type FileId = string;
 export interface Message {
   to?: string;
   msg: string;

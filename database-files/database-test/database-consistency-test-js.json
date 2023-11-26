@@ -1,0 +1,21 @@
+{
+  "clients": [
+    {
+      "user": "4",
+      "username": "jo",
+      "hashed_pass": "wajooo",
+      "channels": [],
+      "last_seen": "0811128",
+      "self_destruct": ""
+    },
+    {
+      "user": "5",
+      "username": "bert",
+      "hashed_pass": "wajooo",
+      "channels": [],
+      "last_seen": "0811128",
+      "self_destruct": ""
+    }
+  ],
+  "channels": []
+}

@@ -1,213 +1,387 @@
 //@authors Kobe Raspoet, Abtin Mojarad, Yusuf Taskiran
 
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
-import type { ChannelId, UserId, MessageId, UserNick, ChannelName } from '../protocol/proto.mjs';
-import { existsSync, readdirSync, readFileSync, writeFileSync } from 'fs';
+import type { ChannelId, UserId, MessageId, UserNick, ChannelName, FileId } from '../protocol/proto.mjs';
+import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'fs';
+import type { FileSharing } from '../help-functions/type-parsing/protocol-types.mjs';
 
 /**
  * a class with built-in functions to modify or request data from the database
+ * INITIALIZE:
+ *  - arguments are paths to database files/folders
  */
 export class Query {
   //path to clients-channels file
   database_clients_channels: string;
   //path to messages folder
   database_messages: string;
+  //path to shared files folder;
+  database_files: string;
+  //users and channels
+  users: User[];
+  channels: Channel[];
+  //messages
+  messsages = new Map<ChannelId, Message[]>();
 
-  constructor(database_clients_channels: string, database_messages: string) {
+  constructor(database_clients_channels: string, database_messages: string, database_files: string) {
     this.database_clients_channels = database_clients_channels;
     this.database_messages = database_messages;
+    this.database_files = database_files;
+    this.users = [];
+    this.channels = [];
   }
 
   /**
-   * adds a user to the database if not already present
+   * loads user and channels data from database files to local
+   */
+  loadUsersAndChannels() {
+    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
+    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
+    this.users = parsedData.clients;
+    this.channels = parsedData.channels;
+  }
+
+  /**
+   * stores Users and Channels to database files
+   */
+  saveUsersAndChannels() {
+    const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
+    writeFileSync(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf-8');
+  }
+
+  /**
+   * loads (maximum) count most recent messages from a channel out of the database file and returns them, does NOT include messages in buffer
+   * @param channel
+   * @param count
+   * @returns Message[] or undefined if not valid
+   */
+  loadMessagesFrom(channel: ChannelId, count: number): Message[] | undefined {
+    if (!existsSync(this.database_messages + '/' + channel + '.json')) {
+      return undefined;
+    }
+    if (!this.channels.some((c) => c.id === channel)) {
+      console.log('channel does not exits');
+      return undefined;
+    }
+    const data = readFileSync(this.database_messages + '/' + channel + '.json', 'utf-8');
+    const parsedData = JSON.parse(data) as DatabaseMessages;
+    return parsedData.messages.slice(count < parsedData.messages.length ? -count : 0);
+  }
+
+  /**
+   * returns the messages in the buffer of channel (recent messages)
+   * @param channel: channelId
+   * @returns a message array with all the messages in the buffer (= recent messages)
+   */
+  getRecentMessages(channel: ChannelId): Message[] {
+    if (this.messsages.has(channel)) return this.messsages.get(channel) as Message[];
+    return [];
+  }
+  /**
+   * stores messages of channel to database, keeps count messages in buffer
+   * @param channel: id of channel
+   * @param count: number of messages that remain in buffer, has to be less than the number of messages in the buffer
+   * @returns boolean indicating if successful or not
+   */
+  storeMessages(channel: ChannelId, count: number) {
+    if (!this.channels.some((c) => c.id === channel)) {
+      console.log('channel does not exits');
+      return false;
+    }
+    if (this.messsages.has(channel)) {
+      const len = (this.messsages.get(channel) as Message[]).length;
+      if (len < count) return false;
+      const msg = (this.messsages.get(channel) as Message[]).slice(0, len - count);
+      this.messsages.set(channel, (this.messsages.get(channel) as Message[]).slice(len - count));
+      //write msg to file
+      const path = this.database_messages + '/' + channel + '.json';
+      if (existsSync(path)) {
+        const file = readFileSync(path, 'utf8');
+        const database = JSON.parse(file) as DatabaseMessages;
+        database.messages.push(...msg);
+        writeFileSync(path, JSON.stringify(database, undefined, 2));
+        return true;
+      } else {
+        const database: DatabaseMessages = { messages: msg };
+        writeFileSync(path, JSON.stringify(database, undefined, 2));
+        return true;
+      }
+    } else {
+      return false;
+    }
+  }
+
+  /**
+   * stores all messages in buffer to files using storeMessages() function
+   */
+  storeAllMessages() {
+    for (const channel of this.channels) {
+      this.storeMessages(channel.id, 0);
+    }
+  }
+
+  /**
+   * adds a user to the database if not already present, user can't already be in a channel!
    * @param client
+   * @returns boolean indicating success
    */
   addUser(client: User) {
-    // Read file
-    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
-    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
-    // User present check
-    if (parsedData && parsedData.clients) {
-      for (const user of parsedData.clients) {
-        if (user.user === client.user) {
-          console.log('Client already present');
-        }
+    //user can't be in a channel already (user is new)
+    if (client.channels.length !== 0) {
+      console.log('invalid user addition, already has channels');
+      return false;
+    }
+    if (this.users.some((u) => u.user === client.user)) {
+      console.log('user already present');
+      return false;
+    }
+    // Add to list
+    this.users.push(client);
+    return true;
+  }
+
+  /**
+   * adds a channel to the database if it doesn't exist already, users have to be present in the database (otherwise invalid)
+   * @param channel; Channel object
+   * @returns boolean indicating success
+   */
+  addChannel(channel: Channel): boolean {
+    if (this.channels.some((c) => c.id === channel.id)) {
+      console.log('channel already exists');
+      return false;
+    }
+    if (channel.messages.length !== 0 || channel.files.length !== 0) {
+      console.log('new channel can not have files or messages already');
+      return false;
+    }
+    const users_channel = [];
+    for (const userID of channel.users) {
+      const new_user = this.users.find((client) => client.user === userID);
+      if (new_user === undefined) {
+        console.log('user in users array does not exist');
+        return false;
       }
-      // Add to list
-      parsedData.clients.push(client);
-      // Write to file
-      writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
+      users_channel.push(new_user);
     }
-  }
+    for (const new_user of users_channel) {
+      new_user.channels.push(channel.id);
+      this.users = this.users.filter((client) => client.user !== new_user.user);
+      this.users.push(new_user);
+    }
 
+    this.channels.push(channel);
+    return true;
+  }
   /**
-   * adds a channel to the database if it doesn't exist already
-   * @param channel
+   * adds message to the database, channel must exist
+   * @param message: Message object
+   * @returns boolean indicating success
    */
-  addChannel(channel: Channel): void {
-    const database = readFileSync(this.database_clients_channels, 'utf-8');
-    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
-
-    //if channel already there
-    if (dataParsed.channels.some((existingChannel) => existingChannel.id === channel.id)) {
-      console.log('Channel already exists');
-    } else {
-      dataParsed.channels.push(channel);
-      writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
+  addMessage(message: Message): boolean {
+    if (!this.channels.some((c) => c.id === message.channel)) {
+      console.log('channel does not exits');
+      return false;
     }
+    if (this.getChannel(message.channel)?.messages.includes(message.M_id)) {
+      console.log('messsage with M_id already present in channel');
+    }
+    this.getChannel(message.channel)?.messages.push(message.M_id);
+    if (this.messsages.has(message.channel)) {
+      this.messsages.get(message.channel)?.push(message);
+    } else {
+      this.messsages.set(message.channel, [message]);
+    }
+    return true;
   }
   /**
-   * adds message to the database
-   * @param message
+   * adds file to database
+   * @param id: id of File, has to be unique!
+   * @param file: FileSharing object
+   * @returns boolean indicating succes
    */
-  addMessage(message: Message) {
-    //get date of message transmission
-    const time = message.time.split(' ');
-    const date = time[0];
-    const path = this.database_messages + '/' + date + '.json';
-    //check if file of that date already exists or not
-    if (existsSync(path)) {
-      const file = readFileSync(path, 'utf8');
-      const database = JSON.parse(file) as DatabaseMessages;
-      database.messages.push(message);
-      writeFileSync(path, JSON.stringify(database, undefined, 2));
-    } else {
-      const database: DatabaseMessages = { messages: [] };
-      database.messages.push(message);
-      writeFileSync(path, JSON.stringify(database, undefined, 2));
+  addFile(id: FileId, file: FileSharing) {
+    if (existsSync(this.database_files + '/' + id + '.json')) return false;
+    if (!this.channels.some((c) => c.id === file.to)) return false;
+    writeFileSync(this.database_files + '/' + id + '.json', JSON.stringify(file, undefined, 2), 'utf-8');
+    //add id to channel
+    for (const channel of this.channels) {
+      if (channel.id === file.to) {
+        channel.files.push(id);
+        return true;
+      }
     }
+    console.log('Channel does not exist');
+    return false;
   }
 
   /**
-   * removes a user from the database
+   * removes a user from the database, also removes user from channels he/she is in
    * @param userID
+   * @returns boolean indicating success
    */
-  removeUser(userID: UserId) {
-    let counter = 0;
-    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
-    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
-
-    // User present check
-    if (parsedData && parsedData.clients) {
-      for (const user of parsedData.clients) {
-        if (user.user === userID) {
-          // remove from list
-          parsedData.clients.splice(counter);
-          writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
-        }
-        counter++;
+  removeUser(userID: UserId): boolean {
+    //filter for user and filter for all without user
+    const filtered = this.users.filter((user) => userID === user.user);
+    const filtered_without_user = this.users.filter((user) => userID !== user.user);
+    if (filtered.length === 0) {
+      console.log('Client not present');
+      return false;
+    }
+    //filter the channels members
+    const filtered_channels = new Array<Channel>();
+    for (const channel of this.channels) {
+      //if user was a member of this channel
+      if (filtered[0]!.channels.includes(channel.id)) {
+        const new_channel: Channel = {
+          name: channel.name,
+          id: channel.id,
+          users: channel.users.filter((user) => user !== userID),
+          messages: channel.messages,
+          files: channel.files,
+        };
+        //don't add empty channel
+        if (new_channel.users.length !== 0) filtered_channels.push(new_channel);
+      } else {
+        filtered_channels.push(channel);
       }
     }
-    console.log('Client not present');
+    this.channels = filtered_channels;
+    this.users = filtered_without_user;
+    return true;
   }
 
   /**
-   * removes a message from the database
+   * removes a message from the database in a specific channel
    * @param message: messageId
+   * @param channel: ChannelId
+   * @returns a boolean indicating success
    */
-  removeMessage(message: MessageId) {
-    const files_messages: string[] = readdirSync(this.database_messages);
-    //check in message files
-    for (const file of files_messages) {
-      const current_file = readFileSync(this.database_messages + '/' + file, 'utf8');
+  removeMessage(message: MessageId, channel: ChannelId) {
+    if (!this.channels.some((c) => c.id === channel)) {
+      console.log('channel does not exits');
+      return false;
+    }
+    //check if in recent messages
+    if (this.messsages.get(channel)?.some((m) => m.M_id === message)) {
+      this.messsages.get(channel)?.filter((m) => m.M_id !== message);
+      return true;
+    } else if (existsSync(this.database_messages + '/' + channel + '.json')) {
+      const current_file = readFileSync(this.database_messages + '/' + channel + '.json', 'utf8');
       const current_database = JSON.parse(current_file) as DatabaseMessages;
       const len = current_database.messages.length;
       //filter out messages with the same id as input
-      current_database.messages = current_database.messages.filter((msg) => {
-        msg.M_id !== message;
-      });
+      current_database.messages = current_database.messages.filter((msg) => msg.M_id !== message);
       //if there were messages with the same id, write the filtered result to the file
       if (len !== current_database.messages.length) {
-        writeFileSync(this.database_messages + '/' + file, JSON.stringify(current_database, undefined, 2));
-        break;
+        writeFileSync(this.database_messages + '/' + channel + '.json', JSON.stringify(current_database, undefined, 2));
+        return true;
       }
+      return false;
     }
+    return false;
   }
 
   /**
-   * removes a channel from the database
-   * @param channel
+   * removes a channel from the database, also deletes its messages and its files
+   * @param channel: channelID
+   * @returns boolean indicating success
    */
-  removeChannel(channel: ChannelId): void {
-    const database = readFileSync(this.database_clients_channels, 'utf-8');
-    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
-
-    if (dataParsed.channels.some((existingChannel) => existingChannel.id !== channel)) {
+  removeChannel(channel: ChannelId): boolean {
+    if (!this.channels.some((existingChannel) => existingChannel.id === channel)) {
       console.log('Channel does not exist');
-    } else {
-      for (const chan of dataParsed.channels) {
-        if (chan.id === channel) {
-          const indexOfChannel = dataParsed.channels.indexOf(chan);
-          dataParsed.channels.splice(indexOfChannel);
-          writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
+      return false;
+    }
+    for (const chan of this.channels) {
+      if (chan.id === channel) {
+        const indexOfChannel = this.channels.indexOf(chan);
+        this.channels.splice(indexOfChannel);
+        //remove channel id from its users
+        for (const user of chan.users) {
+          const new_user = this.users.filter((client) => client.user === user)[0];
+          if (new_user === undefined) return false;
+          new_user.channels = new_user.channels.filter((c) => c !== channel);
+          this.users = this.users.filter((client) => client.user !== user);
+          this.users.push(new_user);
         }
+        //remove messages
+        if (existsSync(this.database_messages + '/' + chan.id + '.json'))
+          unlinkSync(this.database_messages + '/' + chan.id + '.json');
+        //remove files
+        for (const fileID of chan.files) {
+          this.removeFile(fileID);
+        }
+        //write to db file
+        this.saveUsersAndChannels();
+        return true;
       }
     }
+    return false;
   }
 
   /**
-   * updates a User in the database
+   * removes file from database
+   * @param id
+   * @returns boolean indicating succes
+   */
+  removeFile(id: FileId) {
+    if (!existsSync(this.database_files + '/' + id + '.json')) return false;
+    //remove file from channels
+    for (const channel of this.channels) {
+      channel.files = channel.files.filter((f) => f !== id);
+    }
+    //remove file itself
+    unlinkSync(this.database_files + '/' + id + '.json');
+    return true;
+  }
+
+  /**
+   * updates a User in the database, keeping consistency is job of the caller!
    * @param client: User with updated fields (except id)
    */
   updateUser(client: User) {
     // Read file
-    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
-    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
 
-    // User present check
-    if (parsedData && parsedData.clients) {
-      for (const user of parsedData.clients) {
-        if (user.user === client.user) {
-          // Update user info
-          user.user = client.user;
-          if (client.username !== undefined) {
-            user.username = String(client.username);
-          }
-          user.channels = client.channels;
-          user.hashed_pass = client.hashed_pass;
-          user.last_seen = client.last_seen;
-          writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
-        }
+    for (let i = 0; i < this.users.length; i++) {
+      if (this.users[i]?.user === client.user) {
+        this.users[i] = client;
+        return;
       }
     }
+
     console.log('User not present');
   }
 
   /**
-   * update channel in the database
+   * update channel in the database, keeping consistency is job of the caller!
    * @param channel : channel with updated fields (except id)
    */
   updateChannel(channel: Channel): void {
-    const database = readFileSync(this.database_clients_channels, 'utf-8');
-    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
-
-    if (dataParsed.channels.some((existingChannel) => existingChannel.id !== channel.id)) {
-      console.log('Channel does not exist');
-    } else {
-      for (let i = 0; i < dataParsed.channels.length; i++) {
-        if (dataParsed.channels[i]?.id === channel.id) {
-          dataParsed.channels[i] = channel;
-          writeFileSync(this.database_clients_channels, JSON.stringify(dataParsed, null, 2), 'utf-8');
-        }
+    for (let i = 0; i < this.channels.length; i++) {
+      if (this.channels[i]?.id === channel.id) {
+        this.channels[i] = channel;
+        return;
       }
     }
+    console.log('Channel does not exist');
   }
   /**
    * gets message in database
    * @param messageid
    * @returns message | undefined
    */
-  getMessage(messageid: MessageId) {
-    const files_messages: string[] = readdirSync(this.database_messages);
-    //check all files
-    for (const file of files_messages) {
-      const current_file = readFileSync(this.database_messages + '/' + file, 'utf8');
+  getMessage(message: MessageId, channel: ChannelId): Message | undefined {
+    if (!this.channels.some((c) => c.id === channel)) {
+      console.log('channel does not exits');
+      return undefined;
+    }
+    //check if in recent messages
+    if (this.messsages.get(channel)?.some((m) => m.M_id === message)) {
+      return this.messsages.get(channel)?.filter((m) => m.M_id === message)[0];
+    } else if (existsSync(this.database_messages + '/' + channel + '.json')) {
+      const current_file = readFileSync(this.database_messages + '/' + channel + '.json', 'utf8');
       const current_database = JSON.parse(current_file) as DatabaseMessages;
-      for (const msg of current_database.messages) {
-        if (msg.M_id === messageid) {
-          return msg;
-        }
-      }
+      //filter out messages with the same id as input
+      return current_database.messages.filter((msg) => msg.M_id === message)[0];
     }
     return undefined;
   }
@@ -217,21 +391,16 @@ export class Query {
    * @param userid
    * @returns User | undefined
    */
-  getUser(userid: UserId) {
+  getUser(userid: UserId): User | undefined {
     // Read file
-    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
-    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
-
     // User present check
-    if (parsedData && parsedData.clients) {
-      for (const user of parsedData.clients) {
-        if (user.user === userid) {
-          // return user
-          return user;
-        }
+    for (const user of this.users) {
+      if (user.user === userid) {
+        // return user
+        return user;
       }
     }
-    console.log('Client not present');
+    console.log('User not present');
     return undefined;
   }
 
@@ -240,15 +409,27 @@ export class Query {
    * @param channelid
    * @returns channel | undefined
    */
-  getChannel(channelid: ChannelId): Channel | void {
-    const database = readFileSync(this.database_clients_channels, 'utf-8');
-    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
-    for (const chanid of dataParsed.channels) {
-      if (chanid.id === channelid) {
-        return chanid;
+  getChannel(channelid: ChannelId): Channel | undefined {
+    for (const channel of this.channels) {
+      if (channel.id === channelid) {
+        return channel;
       }
     }
     console.log('Channel was not found');
+    return undefined;
+  }
+
+  /**
+   * gets file data
+   * @param id
+   * @returns file if it exists, undefined otherwise
+   */
+  getFile(id: FileId) {
+    if (existsSync(this.database_files + '/' + id + '.json')) {
+      const data = readFileSync(this.database_files + '/' + id + '.json', 'utf-8');
+      const file = JSON.parse(data) as FileSharing;
+      return file;
+    }
     return undefined;
   }
 
@@ -257,12 +438,9 @@ export class Query {
    * @param user_name: nickname
    * @returns array with Users
    */
-  getUsersWithUsername(user_name: UserNick) {
-    // Read file
-    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
-    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
+  getUsersWithUsername(user_name: UserNick): User[] {
     const result: User[] = [];
-    for (const user of parsedData.clients) {
+    for (const user of this.users) {
       if (user.username && user.username.toLowerCase() === user_name.toLowerCase()) result.push(user);
     }
     return result;
@@ -273,11 +451,9 @@ export class Query {
    * @param channel_name
    * @returns Array with channels
    */
-  getChannelsWithName(channel_name: ChannelName) {
-    const database = readFileSync(this.database_clients_channels, 'utf-8');
-    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
+  getChannelsWithName(channel_name: ChannelName): Channel[] {
     const result: Channel[] = [];
-    for (const channel of dataParsed.channels) {
+    for (const channel of this.channels) {
       if (channel.name.toLowerCase() === channel_name.toLowerCase()) result.push(channel);
     }
     return result;
@@ -288,18 +464,126 @@ export class Query {
    * @param users_names : list of user nicknames
    * @returns array of channels with users with user with these nicknames
    */
-  getChannelsWithUsers(users_names: UserNick[]) {
-    const database = readFileSync(this.database_clients_channels, 'utf-8');
-    const dataParsed = JSON.parse(database) as DatabaseClientsChannels;
+  getChannelsWithUsers(users_names: UserNick[]): Channel[] {
     let users: User[] = [];
     for (const name of users_names) {
       users = users.concat(...this.getUsersWithUsername(name));
     }
     const result: Channel[] = [];
     if (users.length === 0) return result;
-    for (const channel of dataParsed.channels) {
+    for (const channel of this.channels) {
       if (users.every((user) => channel.users.includes(user.user))) result.push(channel);
     }
     return result;
+  }
+
+  /**
+   * adds user to channel
+   * @param user: id
+   * @param channel: id
+   */
+  joinChannel(user: UserId, channel: ChannelId) {
+    for (const chan of this.channels) {
+      if (chan.id === channel) {
+        for (const client of this.users) {
+          if (client.user === user) {
+            //check if already present
+            if (chan.users.includes(user) || client.channels.includes(channel)) return;
+            chan.users.push(user);
+            client.channels.push(channel);
+            return;
+          }
+        }
+        console.log('user does not exist');
+        return;
+      }
+    }
+    console.log('Channel does not exist');
+    return;
+  }
+
+  /**
+   * removes user from channel, if channel is then empty removes channel
+   * @param user: id
+   * @param channel: id
+   */
+  leaveChannel(user: UserId, channel: ChannelId) {
+    for (const chan of this.channels) {
+      if (chan.id === channel) {
+        chan.users = chan.users.filter((usr) => usr !== user);
+        //remove if channel is empty
+        if (chan.users.length === 0) this.removeChannel(chan.id);
+        //remove channel id from user
+        for (const client of this.users) {
+          if (client.user === user) {
+            client.channels = client.channels.filter((c) => c !== channel);
+            return;
+          }
+        }
+        console.log('user does not exist');
+        return;
+      }
+    }
+    console.log('Channel does not exist');
+    return;
+  }
+
+  /**
+   * (helper function) delete an inactive user from a channel
+   * @param dataParsed
+   * @param channelID
+   * @param userID : ID of inactive user
+   */
+  deleteInactiveUserFromChannel(dataParsed: DatabaseClientsChannels, channelID: string, userID: string): void {
+    for (const channel of dataParsed.channels) {
+      if (channelID === channel.id) {
+        for (const channelUserID of channel.users) {
+          if (userID === channelUserID) {
+            const indexOfChannelUserId = channel.users.indexOf(channelUserID);
+            channel.users.splice(indexOfChannelUserId);
+          }
+        }
+      }
+    }
+  }
+
+  /**
+   * deletes inactive users and channels from the database
+   */
+  databasePurge() {
+    const parsedData: DatabaseClientsChannels = { channels: this.channels, clients: this.users };
+    console.log(parsedData);
+    // set time (in ms) to decide which users are defined inactive
+    const time_to_purge = 10;
+    for (const client of parsedData.clients) {
+      const last_seen_date = new Date(client.last_seen);
+      const self_destruct_date = new Date(client.self_destruct);
+      const last_seen_time = last_seen_date.getTime();
+      const self_destruct_time = self_destruct_date.getTime();
+      if (self_destruct_time - last_seen_time <= time_to_purge) {
+        for (const channelID of client.channels) {
+          this.deleteInactiveUserFromChannel(parsedData, channelID, client.user);
+        }
+        // use the removeUser function
+        const indexOfClient = parsedData.clients.indexOf(client);
+        parsedData.clients.splice(indexOfClient);
+      }
+    }
+    // delete inactive channel (i.e channels without any users)
+    for (const channel of parsedData.channels) {
+      if (channel.users.length === 0) {
+        if (existsSync(this.database_messages + '/' + channel.id + '.json'))
+          unlinkSync(this.database_messages + '/' + channel.id + '.json');
+        for (const file of channel.files) {
+          this.removeFile(file);
+        }
+        // remove the inactive channel
+        const indexOfChannel = parsedData.channels.indexOf(channel);
+        parsedData.channels.splice(indexOfChannel);
+        writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
+        this.loadUsersAndChannels();
+      }
+    }
+    return;
   }
 }
