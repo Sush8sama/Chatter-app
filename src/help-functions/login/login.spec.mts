@@ -26,7 +26,7 @@ if (__filename.endsWith('.mjs')) {
     'team-07',
     'database-files',
     'database-test',
-    'database-user-logintest.JSON',
+    'database-user-logintest.json',
   );
   messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-test', 'database-messages-test-js');
 } else {
@@ -35,7 +35,7 @@ if (__filename.endsWith('.mjs')) {
     'team-07',
     'database-files',
     'database-test',
-    'database-user-logintest2.JSON',
+    'database-user-logintest2.json',
   );
   messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-test', 'database-messages-test-ts');
 }
