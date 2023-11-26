@@ -16,10 +16,10 @@ const chatServer = new ChatServer(wss);
 const iws = new MockIWebSocket(fakeURL, 'client-1');
 const ws = new DummyWebSocket(fakeURL);
 
-const projectLocation = path.resolve('.').split('src')[0];
+const projectLocation = path.resolve('.').split('team-07')[0];
 if (projectLocation === undefined) throw new Error('Project location not found');
-const clientChannelsPath = path.join(projectLocation, './database-files/database-clients-channels.JSON');
-const messagesPath = path.join(projectLocation, './database-files/database-messages');
+const clientChannelsPath = path.join(projectLocation, './team-07/database-files/database-clients-channels.JSON');
+const messagesPath = path.join(projectLocation, './team-07/database-files/database-messages');
 const db = new Query(clientChannelsPath, messagesPath);
 
 const wsSpy = vi.spyOn(ws, 'send');

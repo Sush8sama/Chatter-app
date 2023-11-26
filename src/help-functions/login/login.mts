@@ -16,10 +16,10 @@ import { ChatServer } from '../../chat-server/chat-server.mjs';
 // dont print connecting after exit
 // errors?
 
-const projectLocation = path.resolve('.').split('src')[0];
+const projectLocation = path.resolve('.').split('team-07')[0];
 if (projectLocation === undefined) throw new Error('Project location not found');
-const clientChannelsPath = path.join(projectLocation, './database-files/database-clients-channels.JSON');
-const messagesPath = path.join(projectLocation, './database-files/database-messages');
+const clientChannelsPath = path.join(projectLocation, './team-07/database-files/database-clients-channels.JSON');
+const messagesPath = path.join(projectLocation, './team-07/database-files/database-messages');
 const db = new Query(clientChannelsPath, messagesPath);
 
 export async function connect(ws: WebSocket): Promise<Error | void> {
