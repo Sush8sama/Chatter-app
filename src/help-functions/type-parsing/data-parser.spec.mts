@@ -7,6 +7,8 @@ import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../../proto
 import { typeList, type Test, Login, Register, LoginResponse } from './protocol-types.mjs';
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
+import path from 'path';
+import { Query } from '../../database/queries.mjs';
 
 const test: Test = {
   data: 'data',
@@ -20,6 +22,12 @@ const wss = new MockWebSocketServer(fakeURL);
 const chatServer = new ChatServer(wss);
 const iws = new MockIWebSocket(fakeURL, 'client-1');
 const ws = new DummyWebSocket(fakeURL);
+
+const projectLocation = path.resolve('.').split('team-07')[0];
+if (projectLocation === undefined) throw new Error('Project location not found');
+const clientChannelsPath = path.join(projectLocation, 'team-07', 'database-files', 'database-clients-channels.JSON');
+const messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-messages');
+const db = new Query(clientChannelsPath, messagesPath);
 
 describe('Data parser', () => {
   //This must be the first test, otherwise the index for the server data is wrong!
@@ -78,6 +86,7 @@ describe('Case tests', () => {
     expect(() => {
       parseMessageFromClient(registerBytes, chatServer, ws);
     }).toThrow('Send method on mockws not implemented.'); //sufficent to test that sendData is called
+    db.removeUser(register.username);
   });
   it('login response from server', () => {
     const loginResponse: LoginResponse = {

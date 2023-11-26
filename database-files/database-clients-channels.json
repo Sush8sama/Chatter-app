@@ -1,12 +1,4 @@
 {
-  "clients": [
-    {
-      "user": "lol",
-      "username": "haha",
-      "hashed_pass": "123",
-      "channels": [],
-      "last_seen": "Sun, 26 Nov 2023 19:53:11 GMT"
-    }
-  ],
+  "clients": [],
   "channels": []
 }

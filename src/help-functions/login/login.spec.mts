@@ -18,8 +18,27 @@ const ws = new DummyWebSocket(fakeURL);
 
 const projectLocation = path.resolve('.').split('team-07')[0];
 if (projectLocation === undefined) throw new Error('Project location not found');
-const clientChannelsPath = path.join(projectLocation, './team-07/database-files/database-clients-channels.JSON');
-const messagesPath = path.join(projectLocation, './team-07/database-files/database-messages');
+let clientChannelsPath = '';
+let messagesPath = '';
+if (__filename.endsWith('.mjs')) {
+  clientChannelsPath = path.join(
+    projectLocation,
+    'team-07',
+    'database-files',
+    'database-test',
+    'database-user-logintest.JSON',
+  );
+  messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-test', 'database-messages-test-js');
+} else {
+  clientChannelsPath = path.join(
+    projectLocation,
+    'team-07',
+    'database-files',
+    'database-test',
+    'database-user-logintest2.JSON',
+  );
+  messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-test', 'database-messages-test-ts');
+}
 const db = new Query(clientChannelsPath, messagesPath);
 
 const wsSpy = vi.spyOn(ws, 'send');
@@ -74,7 +93,8 @@ describe('serverRegister', () => {
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
     expect(() => {
-      serverRegister(register1, chatServer, ws);
+      db.removeUser(user1.user);
+      serverRegister(register1, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
@@ -89,7 +109,8 @@ describe('serverRegister', () => {
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
     expect(() => {
-      serverRegister(register2, chatServer, ws);
+      db.removeUser(user2.user);
+      serverRegister(register2, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
@@ -104,7 +125,8 @@ describe('serverRegister', () => {
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
     expect(() => {
-      serverRegister(register1, chatServer, ws);
+      db.addUser(user1);
+      serverRegister(register1, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
@@ -136,7 +158,7 @@ describe('serverLogin', () => {
     ]);
     expect(() => {
       db.removeUser(user1.user);
-      serverLogin(login1, chatServer, ws);
+      serverLogin(login1, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
@@ -154,7 +176,7 @@ describe('serverLogin', () => {
     expect(() => {
       db.addUser(user1);
       chatServer.userOffline(user1.user);
-      serverLogin(login1, chatServer, ws);
+      serverLogin(login1, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
@@ -171,7 +193,7 @@ describe('serverLogin', () => {
     expect(() => {
       db.addUser(user1);
       chatServer.userOnline(user1.user, ws);
-      serverLogin(login1, chatServer, ws);
+      serverLogin(login1, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
@@ -191,7 +213,7 @@ describe('serverLogin', () => {
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
     expect(() => {
-      serverLogin(login2, chatServer, ws);
+      serverLogin(login2, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });

@@ -18,9 +18,9 @@ import { ChatServer } from '../../chat-server/chat-server.mjs';
 
 const projectLocation = path.resolve('.').split('team-07')[0];
 if (projectLocation === undefined) throw new Error('Project location not found');
-const clientChannelsPath = path.join(projectLocation, './team-07/database-files/database-clients-channels.JSON');
-const messagesPath = path.join(projectLocation, './team-07/database-files/database-messages');
-const db = new Query(clientChannelsPath, messagesPath);
+const clientChannelsPath = path.join(projectLocation, 'team-07', 'database-files', 'database-clients-channels.JSON');
+const messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-messages');
+const defaultdb = new Query(clientChannelsPath, messagesPath);
 
 export async function connect(ws: WebSocket): Promise<Error | void> {
   console.log('Welcome to the login/register page.');
@@ -102,7 +102,7 @@ async function askPassword(): Promise<string> {
   return repeat;
 }
 
-export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket) {
+export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket, db: Query = defaultdb) {
   const user = db.getUser(login.username);
   const loginResponse: LoginResponse = { goal: 'login', success: 'false', message: '' };
   if (user === undefined) {
@@ -126,7 +126,7 @@ export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket
   }
 }
 
-export function serverRegister(register: Register, chatServer: ChatServer, ws: IWebSocket) {
+export function serverRegister(register: Register, chatServer: ChatServer, ws: IWebSocket, db: Query = defaultdb) {
   const date = new Date();
   const time = date.toUTCString();
   const loginResponse: LoginResponse = { goal: 'register', success: 'false', message: '' };
