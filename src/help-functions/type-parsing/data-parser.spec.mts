@@ -4,7 +4,7 @@
 import { expect, describe, it } from 'vitest';
 
 import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../../protocol/__mock__/ws-mock.mjs';
-import { typeList, type Test } from './protocol-types.mjs';
+import { typeList, type Test, Login, Register, LoginResponse } from './protocol-types.mjs';
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 
@@ -18,8 +18,34 @@ const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
 const fakeURL = 'ws://fake-url-1';
 const wss = new MockWebSocketServer(fakeURL);
 const chatServer = new ChatServer(wss);
-const ws = new MockIWebSocket(fakeURL, 'client-1');
-const dws = new DummyWebSocket(fakeURL);
+const iws = new MockIWebSocket(fakeURL, 'client-1');
+const ws = new DummyWebSocket(fakeURL);
+
+describe('Data parser', () => {
+  //This must be the first test, otherwise the index for the server data is wrong!
+  it('Send Test data to the server in the correct format', () => {
+    const iws = new MockIWebSocket(fakeURL, 'client-1');
+    sendData(objectString, 'Test', iws);
+    const expected = testBytes;
+    expect(wss.data[0]).toEqual(expected); //HERE
+  });
+  it('Processes raw data and separates the type and message', () => {
+    const result = preParseMessage(testBytes);
+    expect(result).toEqual(['Test', '{"data":"data"}']);
+  });
+  it('Preparse throws error when type is not found', () => {
+    const wrongBytes = Buffer.concat([Buffer.from(String.fromCharCode(255)), Buffer.from(objectString)]);
+    expect(() => {
+      preParseMessage(wrongBytes);
+    }).toThrow();
+  });
+  it('Preparse throws error when first byte is undefined', () => {
+    const wrongBytes = Buffer.from([]);
+    expect(() => {
+      preParseMessage(wrongBytes);
+    }).toThrow();
+  });
+});
 
 describe('Case tests', () => {
   it('Server receives Test data from client', () => {
@@ -27,49 +53,61 @@ describe('Case tests', () => {
       parseMessageFromClient(testBytes, chatServer, ws);
     }).not.toThrow();
     expect(() => {
-      parseMessageFromServer(testBytes, dws);
+      parseMessageFromServer(testBytes, ws);
     }).not.toThrow();
   });
-
+  it('login request from client', () => {
+    const login: Login = {
+      username: 'lol',
+      password: 123,
+    };
+    const loginCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Login')));
+    const loginBytes = Buffer.concat([loginCommandByte, Buffer.from(JSON.stringify(login))]);
+    expect(() => {
+      parseMessageFromClient(loginBytes, chatServer, ws);
+    }).toThrow('Send method on mockws not implemented.'); //sufficent to test that sendData is called
+  });
+  it('register request from client', () => {
+    const register: Register = {
+      username: 'lol',
+      password: 123,
+      nickname: 'haha',
+    };
+    const registerCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Register')));
+    const registerBytes = Buffer.concat([registerCommandByte, Buffer.from(JSON.stringify(register))]);
+    expect(() => {
+      parseMessageFromClient(registerBytes, chatServer, ws);
+    }).toThrow('Send method on mockws not implemented.'); //sufficent to test that sendData is called
+  });
+  it('login response from server', () => {
+    const loginResponse: LoginResponse = {
+      goal: 'login',
+      success: 'true',
+      message: 'test',
+    };
+    const loginResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('LoginResponse')));
+    const loginResponseBytes = Buffer.concat([loginResponseCommandByte, Buffer.from(JSON.stringify(loginResponse))]);
+    expect(() => {
+      parseMessageFromServer(loginResponseBytes, ws);
+    }).not.toThrow();
+    const result = parseMessageFromServer(loginResponseBytes, ws);
+    const expected = loginResponse.goal + '$$' + loginResponse.success + '$$' + loginResponse.message;
+    expect(result).toEqual(expected);
+  });
   it('throws error when no case is found', () => {
     expect(() => {
-      const wrongBytes = Buffer.concat([Buffer.from(String.fromCharCode(0)), Buffer.from(objectString)]);
+      const wrongBytes = Buffer.concat([
+        Buffer.from(String.fromCharCode(typeList.indexOf('Not_Implemented'))),
+        Buffer.from(objectString),
+      ]);
       parseMessageFromClient(wrongBytes, chatServer, ws);
-    }).toThrow();
+    }).toThrow('No case implemented for case: Not_Implemented');
     expect(() => {
-      const wrongBytes = Buffer.concat([Buffer.from(String.fromCharCode(0)), Buffer.from(objectString)]);
-      parseMessageFromServer(wrongBytes, dws);
-    }).toThrow();
-  });
-});
-
-describe('Data parser', () => {
-  it('Send Test data to the server in the correct format', () => {
-    const ws = new MockIWebSocket(fakeURL, 'client-1');
-
-    sendData(objectString, 'Test', ws);
-    const expected = testBytes;
-    expect(wss.data[0]).toEqual(expected);
-  });
-
-  it('Processes raw data and separates the type and message', () => {
-    const result = preParseMessage(testBytes);
-    expect(result).toEqual(['Test', '{"data":"data"}']);
-  });
-
-  it('Preparse throws error when type is not found', () => {
-    const ws = new MockIWebSocket(fakeURL, 'client-1');
-    const wrongBytes = Buffer.concat([Buffer.from(String.fromCharCode(255)), Buffer.from(objectString)]);
-    expect(() => {
-      preParseMessage(wrongBytes);
-    }).toThrow();
-  });
-
-  it('Preparse throws error when first byte is undefined', () => {
-    const ws = new MockIWebSocket(fakeURL, 'client-1');
-    const wrongBytes = Buffer.from([]);
-    expect(() => {
-      preParseMessage(wrongBytes);
-    }).toThrow();
+      const wrongBytes = Buffer.concat([
+        Buffer.from(String.fromCharCode(typeList.indexOf('Not_Implemented'))),
+        Buffer.from(objectString),
+      ]);
+      parseMessageFromServer(wrongBytes, ws);
+    }).toThrow('No case implemented for case: Not_Implemented');
   });
 });

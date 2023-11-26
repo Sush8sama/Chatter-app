@@ -28,7 +28,6 @@ export function sendData(objectString: string, command: string, ws: WebSocket | 
  */
 export function preParseMessage(data: RawData): [string, string] {
   const dataBuffer = Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data);
-
   const bytes = dataBuffer as Uint8Array;
   const firstByte = bytes[0];
   if (firstByte === undefined) {
@@ -52,7 +51,6 @@ export function preParseMessage(data: RawData): [string, string] {
 export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket) {
   const preParsed = preParseMessage(data);
   const [type, string] = preParsed;
-  console.log('type:', type);
   switch (type) {
     /**
      * Add a case for each zodobject.
@@ -100,11 +98,11 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     case 'Register': {
       const parsed = Register.parse(JSON.parse(string));
-      serverRegister(parsed, ws);
+      serverRegister(parsed, chatServer, ws);
       return;
     }
     default: {
-      throw new Error('No case implemented.');
+      throw new Error('No case implemented for case: ' + type);
     }
   }
 }
@@ -146,7 +144,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       return tmp;
     }
     default: {
-      throw new Error('No case implemented.');
+      throw new Error('No case implemented for case: ' + type);
     }
   }
 }

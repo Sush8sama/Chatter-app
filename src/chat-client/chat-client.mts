@@ -43,7 +43,11 @@ ws.on('message', (data) => {
         return;
       }
       case 'register': {
-        loginScreen();
+        if (parsedList[1] === 'true') {
+          enableMessaging();
+        } else {
+          loginScreen();
+        }
         return;
       }
     }

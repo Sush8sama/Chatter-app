@@ -16,10 +16,10 @@ import { ChatServer } from '../../chat-server/chat-server.mjs';
 // dont print connecting after exit
 // errors?
 
-const projectLocation = path.resolve('.').split('team-07')[0];
+const projectLocation = path.resolve('.').split('src')[0];
 if (projectLocation === undefined) throw new Error('Project location not found');
-const clientChannelsPath = path.join(projectLocation, './team-07/database-files/database-clients-channels.JSON');
-const messagesPath = path.join(projectLocation, './team-07/database-files/database-messages.JSON');
+const clientChannelsPath = path.join(projectLocation, './database-files/database-clients-channels.JSON');
+const messagesPath = path.join(projectLocation, './database-files/database-messages');
 const db = new Query(clientChannelsPath, messagesPath);
 
 export async function connect(ws: WebSocket): Promise<Error | void> {
@@ -34,7 +34,7 @@ async function ask(ws: WebSocket): Promise<Error | void> {
   });
   const input = await rl.question('Login or register (l/r/exit)');
   if (input === 'l') {
-    const username = await rl.question('Username:');
+    const username = await rl.question('Username (email):');
     const passwordString = await rl.question('Password:');
     const password = passwordHash(passwordString);
     const login: Login = {
@@ -42,9 +42,9 @@ async function ask(ws: WebSocket): Promise<Error | void> {
       password: password,
     };
     rl.close();
-    loginRequest(login, ws);
+    sendData(JSON.stringify(login), 'Login', ws);
   } else if (input === 'r') {
-    const username = await rl.question('Username:\n');
+    const username = await rl.question('Username (email):\n');
     const nickname = await rl.question("Nickname, leave empty if you don't want a nickname:\n");
     rl.close();
     const passwordString = await askPassword();
@@ -65,7 +65,7 @@ async function ask(ws: WebSocket): Promise<Error | void> {
         nickname: nickname,
       };
     }
-    registerRequest(register, ws);
+    sendData(JSON.stringify(register), 'Register', ws);
   } else if (input === 'exit') {
     rl.close();
     ws.close();
@@ -87,7 +87,7 @@ async function askPassword(): Promise<string> {
     input: process.stdin,
     output: process.stdout,
   });
-  const password = await rl.question('Please input your password, press enter without input to abort::\n');
+  const password = await rl.question('Please input your password, press enter without input to abort:\n');
   if (password === '') {
     rl.close();
     return password;
@@ -126,7 +126,7 @@ export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket
   }
 }
 
-export function serverRegister(register: Register, ws: IWebSocket) {
+export function serverRegister(register: Register, chatServer: ChatServer, ws: IWebSocket) {
   const date = new Date();
   const time = date.toUTCString();
   const loginResponse: LoginResponse = { goal: 'register', success: 'false', message: '' };
@@ -153,14 +153,10 @@ export function serverRegister(register: Register, ws: IWebSocket) {
   }
   db.addUser(user);
   loginResponse.success = 'true';
-  loginResponse.message = 'Registration successful, please logi in.';
+  if (!chatServer.userOnline(register.username, ws)) {
+    loginResponse.message = 'Registration succesfull but login failed, returning to login page.'; // shoudl never happen
+  } else {
+    loginResponse.message = 'Registration successful, you are logged in.';
+  }
   sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
-}
-
-function loginRequest(login: Login, ws: WebSocket) {
-  sendData(JSON.stringify(login), 'Login', ws);
-}
-
-function registerRequest(register: Register, ws: WebSocket) {
-  sendData(JSON.stringify(register), 'Register', ws);
 }
