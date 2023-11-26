@@ -15,6 +15,7 @@ download_dependencies:
   stage: build
   script:
     - npm ci
+    - npm run clean
     - npm run build
 
 npm_test:
