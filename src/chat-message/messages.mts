@@ -1,5 +1,11 @@
+// @author Joran Dams, Luna Mei Baeyens
+// @date 2023-11-06
+
 import { Query } from '../database/queries.mjs';
 import type { Channel, Message } from '../database/interfaces.mjs';
+import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
+import type { MessageResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import { getActiveUsers } from '../help-functions/active-users/activer-users.mjs';
 
 export interface MessageInfo {
   M_id: string;
@@ -13,7 +19,6 @@ export interface MessageInfo {
 //handles message of type Messageinfo
 export function handleMessage(message: MessageInfo, db: Query) {
   let target_person = '';
-
   db.loadUsersAndChannels();
   const channel_of_message = db.getChannel(message.channel);
 
@@ -21,7 +26,7 @@ export function handleMessage(message: MessageInfo, db: Query) {
   if (db.getUser(message.to) !== undefined) {
     target_person = message.to;
   }
-  const getReciever = db.getUser(message.to);
+  const getReceiver = db.getUser(message.to);
 
   const getSender = db.getUser(message.sender);
 
@@ -38,9 +43,9 @@ export function handleMessage(message: MessageInfo, db: Query) {
     console.log('Sender not in channel');
   } else {
     //if to-field is defined
-    if (getReciever !== undefined && channel_of_message !== undefined) {
-      if (getReciever.channels.indexOf(channel_of_message.id) === -1) {
-        console.log('Reciever not in channel');
+    if (getReceiver !== undefined && channel_of_message !== undefined) {
+      if (getReceiver.channels.indexOf(channel_of_message.id) === -1) {
+        console.log('Receiver not in channel');
       } else {
         const newMessage: Message = {
           //to-field defined
@@ -52,6 +57,7 @@ export function handleMessage(message: MessageInfo, db: Query) {
           to: target_person,
         };
         fixChannels(newMessage, db, channel_of_message);
+        sendToPrivateUserInChannel(message, db);
       }
     } else if (channel_of_message !== undefined) {
       const newMessage: Message = {
@@ -63,6 +69,7 @@ export function handleMessage(message: MessageInfo, db: Query) {
         channel: channel_of_message.id,
       };
       fixChannels(newMessage, db, channel_of_message);
+      sendToAllUsersInChannel(message, db);
     }
   }
 }
@@ -76,4 +83,45 @@ function fixChannels(newMessage: Message, db: Query, channel_of_message: Channel
   }
   db.storeAllMessages();
   db.saveUsersAndChannels();
+}
+
+function sendToAllUsersInChannel(message: MessageInfo, db: Query) {
+  db.loadUsersAndChannels();
+  const channel = db.getChannel(message.channel);
+  if (channel !== undefined) {
+    const channelUsers = channel.users;
+    for (const user of channelUsers) {
+      const activeUsers = getActiveUsers();
+      for (const client_ws of activeUsers) {
+        if (client_ws.userID === user) {
+          const response: MessageResponse = {
+            action: 'all',
+            sender: message.sender,
+            channel: message.channel,
+            message: message.msg,
+          };
+          sendData(JSON.stringify(response), 'MessageResponse', client_ws.ws);
+        }
+      }
+    }
+  }
+}
+
+function sendToPrivateUserInChannel(message: MessageInfo, db: Query) {
+  db.loadUsersAndChannels();
+  const sendTo = [message.sender, message.to];
+  for (const user of sendTo) {
+    const activeUsers = getActiveUsers();
+    for (const client_ws of activeUsers) {
+      if (client_ws.userID === user) {
+        const response: MessageResponse = {
+          action: 'private',
+          sender: message.sender,
+          channel: message.channel,
+          message: message.msg,
+        };
+        sendData(JSON.stringify(response), 'MessageResponse', client_ws.ws);
+      }
+    }
+  }
 }

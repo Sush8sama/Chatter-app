@@ -5,9 +5,9 @@ import * as readline from 'readline';
 import { WebSocket } from 'ws';
 import { commandRegistry } from './user-commands.mjs';
 
-/*
-Reads the user input.
-*/
+/**
+ * Reads the user input and sends it to handleUserMessage.
+ */
 async function sendUserMessage(ws: WebSocket): Promise<void> {
   return new Promise((resolve) => {
     const rl = readline.createInterface({
@@ -22,9 +22,10 @@ async function sendUserMessage(ws: WebSocket): Promise<void> {
   });
 }
 
-/*
-Takes message and acts according to the given instruction and sends it to the server.
-*/
+/**
+ * Takes message and executes the given instruction and sends it to the server.
+ * Takes message and client websocket as input.
+ */
 function handleUserMessage(message: string, ws: WebSocket) {
   const messageSplit: string[] = message.split(' ');
   if (messageSplit[0] !== undefined) {

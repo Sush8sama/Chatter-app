@@ -41,6 +41,22 @@ ws.on('message', (data) => {
         process.stdout.write('> ');
         break;
       }
+      case 'MessageResponse': {
+        if (parsedList[1] === 'all') {
+          console.log('\r\x1b[1m%s\x1b[0m', parsedList[2] + ` in channel ` + parsedList[3] + `:`, parsedList[4]);
+          console.log('');
+          process.stdout.write('> ');
+        } else if (parsedList[1] === 'private') {
+          console.log(
+            `\r\x1b[1m%s\x1b[0m`,
+            parsedList[2] + ` in channel ` + parsedList[3] + ` (private):`,
+            parsedList[4],
+          );
+          console.log('');
+          process.stdout.write('> ');
+        }
+        break;
+      }
     }
   }
 });

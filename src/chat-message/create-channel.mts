@@ -1,3 +1,6 @@
+// @author Luna Mei Baeyens
+// @date 2023-11-21
+
 import type { ChannelInfo } from '../chat-channel/channels.mjs';
 import type { Channel } from '../database/interfaces.mjs';
 import type { Query } from '../database/queries.mjs';

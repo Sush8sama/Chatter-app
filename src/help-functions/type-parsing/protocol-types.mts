@@ -58,6 +58,17 @@ export type UserInfo = z.infer<typeof UserInfo>;
 export const LogoutInfo = z.string();
 export type LogoutInfo = z.infer<typeof LogoutInfo>;
 
+export const LoginInfo = z.string();
+export type LoginInfo = z.infer<typeof LogoutInfo>;
+
+export const MessageResponse = z.object({
+  action: z.string(),
+  sender: z.string(),
+  channel: z.string(),
+  message: z.string(),
+});
+export type MessageResponse = z.infer<typeof MessageResponse>;
+
 export const ChannelResponse = z.object({
   goal: z.string(),
   message: z.string(),
@@ -75,4 +86,6 @@ export const typeList = [
   'LogoutInfo',
   'UserInfo',
   'ChannelResponse',
+  'MessageResponse',
+  'LoginInfo',
 ];

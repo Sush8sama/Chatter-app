@@ -2,13 +2,14 @@
 // @date 2023-11-13
 
 import { WebSocket, type RawData } from 'ws';
-
 import {
   ChannelInfoSchema,
   ChannelResponse,
   FileSharing,
+  LoginInfo,
   LogoutInfo,
   MessageInfo,
+  MessageResponse,
   Test,
   UserInfo,
   ViewChannel,
@@ -24,6 +25,12 @@ import { clientLogout } from '../../chat-message/logout.mjs';
 import { createUser } from '../../chat-message/create-user.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { viewChannels } from '../../chat-channel/view-channels.mjs';
+import { addActiveUser, removeActiveUser } from '../active-users/activer-users.mjs';
+
+export interface Login {
+  userID: string;
+  ws: IWebSocket;
+}
 
 /**
  * Send data to the server or client.
@@ -152,7 +159,15 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
         './database-files/database-clients-channels.json',
         './database-files/database-messages',
       );
+      const logoutInfo: Login = { userID: logout, ws: ws };
       clientLogout(logout, db);
+      removeActiveUser(logoutInfo);
+      return;
+    }
+    case 'LoginInfo': {
+      const login: LoginInfo = LoginInfo.parse(JSON.parse(string));
+      const currUser: Login = { userID: login, ws: ws };
+      addActiveUser(currUser);
       return;
     }
     default: {
@@ -203,6 +218,12 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       for (const channel of parsed) {
         tmp += channel + '$$';
       }
+      return tmp;
+    }
+    case 'MessageResponse': {
+      const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
+      const tmp: string =
+        'MessageResponse$$' + parsed.action + '$$' + parsed.sender + '$$' + parsed.channel + '$$' + parsed.message;
       return tmp;
     }
     default: {
