@@ -21,7 +21,19 @@ beforeEach(() => {
 describe('the database manages the clients, channels and messages', () => {
   //Add & Remove User
   it('can add a new user to the database', () => {
-    const user1: User = {
+    // USER1
+
+    // User1 with already channels
+    const user1_wrong: User = {
+      user: '1',
+      username: 'jo',
+      hashed_pass: 'wja',
+      channels: ['123'],
+      last_seen: '0828',
+      self_destruct: '15-02-2023',
+    };
+
+    const user1_correct: User = {
       user: '1',
       username: 'jo',
       hashed_pass: 'wja',
@@ -29,23 +41,67 @@ describe('the database manages the clients, channels and messages', () => {
       last_seen: '0828',
       self_destruct: '15-02-2023',
     };
+
+    const user1_not_present: User = {
+      user: '2',
+      username: 'jo',
+      hashed_pass: 'wja',
+      channels: [],
+      last_seen: '0828',
+      self_destruct: '15-02-2023',
+    };
+
+    // ADD_USER
+    // user with wrong input test
     db.loadUsersAndChannels();
-    db.addUser(user1);
+    db.addUser(user1_wrong);
     db.saveUsersAndChannels();
     let database = fs.readFileSync(file_name, 'utf-8');
     let databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
-    expect(databaseParsed.clients).toEqual(new Array(user1));
+    expect(databaseParsed.clients).toEqual([]);
 
-    db.removeUser(user1.user);
+    // user already present test
+    db.loadUsersAndChannels();
+    db.addUser(user1_correct);
+    db.saveUsersAndChannels();
+    database = fs.readFileSync(file_name, 'utf-8');
+    databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
+    expect(databaseParsed.clients).toEqual(new Array(user1_correct));
+
+    // user added test
+    db.loadUsersAndChannels();
+    db.addUser(user1_correct);
+    db.saveUsersAndChannels();
+    database = fs.readFileSync(file_name, 'utf-8');
+    databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
+    expect(databaseParsed.clients).toEqual(new Array(user1_correct));
+    expect(databaseParsed.clients.length === 1);
+
+    // REMOVE_USER
+    // user not present test
+    db.removeUser(user1_not_present.user);
+    db.saveUsersAndChannels();
+    database = fs.readFileSync(file_name, 'utf-8');
+    databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
+    expect(databaseParsed.clients).toEqual(new Array(user1_correct));
+
+    // user remove test
+    // also check if user deleted from channels and there is no empty channel
+    db.removeUser(user1_correct.user);
     db.saveUsersAndChannels();
     database = fs.readFileSync(file_name, 'utf-8');
     databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients.length).toEqual(0);
+    for (const channel of db.channels) {
+      expect(!channel.users.includes(user1_correct.user));
+      expect(channel.users.length !== 0);
+    }
   });
 
-  // Update User
+  // UPDATE_USER
   it('updates a user', () => {
-    const user2: User = {
+    // old_user2
+    const old_user2: User = {
       user: '1',
       username: 'jo',
       hashed_pass: 'wajooo',
@@ -53,10 +109,24 @@ describe('the database manages the clients, channels and messages', () => {
       last_seen: '0811128',
       self_destruct: '15-02-2023',
     };
-    db.loadUsersAndChannels();
-    db.addUser(user2);
 
-    const user3: User = {
+    db.loadUsersAndChannels();
+    db.addUser(old_user2);
+
+    const new_user2_wrong: User = {
+      user: '1',
+      username: 'jo',
+      hashed_pass: 'wajooo',
+      channels: [],
+      last_seen: '0811128',
+      self_destruct: '15-02-2023',
+    };
+
+    db.loadUsersAndChannels();
+    db.addUser(old_user2);
+
+    // new_user2
+    const new_user2: User = {
       user: '1',
       username: 'lo',
       hashed_pass: 'wajooo',
@@ -65,18 +135,35 @@ describe('the database manages the clients, channels and messages', () => {
       self_destruct: '15-02-2023',
     };
 
-    db.updateUser(user3);
+    // user not present test
+    db.updateUser(new_user2_wrong);
     db.saveUsersAndChannels();
-    const database = fs.readFileSync(file_name, 'utf-8');
-    const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
-    expect(databaseParsed.clients).toEqual(new Array(user3));
+    let database = fs.readFileSync(file_name, 'utf-8');
+    let databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
+    expect(databaseParsed.clients).toEqual(new Array(old_user2));
+
+    // update user test
+    db.updateUser(new_user2);
+    db.saveUsersAndChannels();
+    database = fs.readFileSync(file_name, 'utf-8');
+    databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
+    expect(databaseParsed.clients).toEqual(new Array(new_user2));
 
     db.removeUser('1');
     db.saveUsersAndChannels();
   });
 
-  // getUser
+  // GET_USER
   it('returns user from the database', () => {
+    const user3: User = {
+      user: '3',
+      username: 'jo',
+      hashed_pass: 'wajooo',
+      channels: [],
+      last_seen: '0811128',
+      self_destruct: '15-02-2023',
+    };
+
     const user4: User = {
       user: '4',
       username: 'jo',
@@ -85,10 +172,16 @@ describe('the database manages the clients, channels and messages', () => {
       last_seen: '0811128',
       self_destruct: '15-02-2023',
     };
+
     db.loadUsersAndChannels();
-    db.addUser(user4);
-    expect(db.getUser('4')).toEqual(user4);
-    db.removeUser(user4.user);
+    db.addUser(user3);
+
+    // user not present test
+    expect(db.getUser('4')).toEqual(undefined);
+
+    // get user test
+    expect(db.getUser('3')).toEqual(user3);
+    db.removeUser(user3.user);
     db.saveUsersAndChannels();
   });
 });
