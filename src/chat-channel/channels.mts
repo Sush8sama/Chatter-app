@@ -13,26 +13,39 @@ export interface ChannelInfo {
   user: string;
   action: string;
 }
+interface OpenedChannel {
+  [user: string]: { channel: string };
+}
+
+const userOpenedChannel: OpenedChannel = {};
 
 /**
  * Adds a user to a channel if they both exist and sends a message when joining is completed.
  * Takes ChannelInfo, database and websocket of joining user as input.
- * TODO: only add user once (now unlimited)
  */
 export function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket) {
   db.loadUsersAndChannels();
   let response: ChannelResponse;
   const oldChannel = db.getChannel(channelRequest.channelID);
-  if (oldChannel !== undefined) {
-    oldChannel.users.push(channelRequest.user);
-    db.updateChannel(oldChannel);
-    checkJoinedUser(channelRequest, db);
-    db.saveUsersAndChannels();
-    response = {
-      goal: 'channel',
-      message: `You joined channel '` + channelRequest.channelName + `'.`,
-    };
-    sendToAllJoinedUsers(channelRequest, db);
+  const oldUser = db.getUser(channelRequest.user);
+  if (oldChannel !== undefined && oldUser !== undefined) {
+    if (oldChannel.users.indexOf(channelRequest.user) === -1) {
+      oldChannel.users.push(channelRequest.user);
+      oldUser.channels.push(channelRequest.channelID);
+      db.updateUser(oldUser);
+      db.updateChannel(oldChannel);
+      db.saveUsersAndChannels();
+      response = {
+        goal: 'channel',
+        message: `You joined channel '` + channelRequest.channelName + `'.`,
+      };
+      sendToAllJoinedUsers(channelRequest, db);
+    } else {
+      response = {
+        goal: 'channel',
+        message: `Failed to join channel '` + channelRequest.channelName + `'. Reason: already in channel.`,
+      };
+    }
   } else {
     response = {
       goal: 'channel',
@@ -50,12 +63,14 @@ export function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
   db.loadUsersAndChannels();
   let response: ChannelResponse;
   const oldChannel = db.getChannel(channelRequest.channelID);
-  if (oldChannel !== undefined) {
+  const oldUser = db.getUser(channelRequest.user);
+  if (oldChannel !== undefined && oldUser !== undefined) {
     for (const user of oldChannel.users) {
       if (channelRequest.user === user) {
         oldChannel.users.splice(oldChannel.users.indexOf(channelRequest.user, 0), 1);
+        oldUser.channels.splice(oldUser.channels.indexOf(channelRequest.channelID, 0), 1);
+        db.updateUser(oldUser);
         db.updateChannel(oldChannel);
-        checkLeftUser(channelRequest, db);
       }
     }
     sendToAllJoinedUsers(channelRequest, db);
@@ -73,30 +88,60 @@ export function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
   db.saveUsersAndChannels();
 }
 
-/**
- * Checks if user is in the database and updates the joined channels of the user.
- * Takes ChannelInfo and database as input.
- */
-function checkJoinedUser(channelRequest: ChannelInfo, db: Query) {
-  const oldUser = db.getUser(channelRequest.user);
-  if (oldUser !== undefined) {
-    oldUser.channels.push(channelRequest.channelID);
-    db.updateUser(oldUser);
-    db.saveUsersAndChannels();
+export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket) {
+  db.loadUsersAndChannels();
+  let response: ChannelResponse;
+  const channel = db.getChannel(channelRequest.channelID);
+  if (channel !== undefined) {
+    if (channel.users.indexOf(channelRequest.user) > -1) {
+      userOpenedChannel[channelRequest.user] = { channel: channelRequest.channelID };
+      response = {
+        goal: 'open',
+        message: `You openened channel '` + channelRequest.channelName + `'.`,
+      };
+    } else {
+      response = {
+        goal: 'open',
+        message: `Failed to open channel '` + channelRequest.channelName + `'. Reason: not in channel.`,
+      };
+    }
+  } else {
+    response = {
+      goal: 'open',
+      message: `Failed to open channel '` + channelRequest.channelName + `'. Reason: channel does not exist.`,
+    };
   }
+  sendData(JSON.stringify(response), 'ChannelResponse', ws);
 }
 
-/**
- * Checks if user is in the database and removes this channel out of the joined channels of this user.
- * Takes ChannelInfo and database as input.
- */
-function checkLeftUser(channelRequest: ChannelInfo, db: Query) {
-  const oldUser = db.getUser(channelRequest.user);
-  if (oldUser !== undefined) {
-    oldUser.channels.splice(oldUser.channels.indexOf(channelRequest.channelID, 0), 1);
-    db.updateUser(oldUser);
-    db.saveUsersAndChannels();
+export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket) {
+  db.loadUsersAndChannels();
+  let response: ChannelResponse;
+  const channel = db.getChannel(channelRequest.channelID);
+  if (channel !== undefined) {
+    if (channel.users.indexOf(channelRequest.user) > -1) {
+      delete userOpenedChannel[channelRequest.user];
+      response = {
+        goal: 'close',
+        message: `You closed channel '` + channelRequest.channelName + `'.`,
+      };
+    } else {
+      response = {
+        goal: 'close',
+        message: `Failed to close channel '` + channelRequest.channelName + `'. Reason: not in channel.`,
+      };
+    }
+  } else {
+    response = {
+      goal: 'close',
+      message: `Failed to close channel '` + channelRequest.channelName + `'. Reason: channel does not exist.`,
+    };
   }
+  sendData(JSON.stringify(response), 'ChannelResponse', ws);
+}
+
+export function getOpenChannel(user: string): { channel: string } | undefined {
+  return userOpenedChannel[user];
 }
 
 /**

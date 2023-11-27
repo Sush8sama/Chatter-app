@@ -3,6 +3,7 @@ import { parseMessageFromServer } from '../help-functions/type-parsing/data-pars
 import { sendUserMessages } from './chat-client-send-messages.mjs';
 
 const ws = new WebSocket('ws://127.0.0.1:8080/');
+let userOpenChannel: string | undefined = '';
 
 ws.on('open', () => {
   enableMessaging();
@@ -12,7 +13,6 @@ ws.on('open', () => {
 function enableMessaging() {
   main()
     .then(() => {
-      console.log('');
       process.exit();
     })
     .catch((error) => {
@@ -28,7 +28,25 @@ ws.on('message', (data) => {
     switch (parsedList[0]) {
       case 'channel': {
         console.log('\r' + parsedList[1] + '\n');
-        process.stdout.write('> ');
+        process.stdout.write(getUserOpenChannel());
+        break;
+      }
+      case 'open': {
+        console.log('\r' + parsedList[1] + '\n');
+        if (parsedList[1] !== undefined) {
+          const tmp = parsedList[1].split(' ').pop();
+          if (tmp !== undefined) {
+            userOpenChannel = tmp.slice(1, tmp.length - 2);
+          }
+        }
+        process.stdout.write(getUserOpenChannel());
+        break;
+      }
+      case 'close': {
+        console.log('\r' + parsedList[1] + '\n');
+        userOpenChannel = undefined;
+        process.stdout.write(getUserOpenChannel());
+
         break;
       }
       case 'ViewChannelResponse': {
@@ -38,14 +56,14 @@ ws.on('message', (data) => {
           console.log(' - ' + channel);
         }
         console.log('');
-        process.stdout.write('> ');
+        process.stdout.write(getUserOpenChannel());
         break;
       }
       case 'MessageResponse': {
         if (parsedList[1] === 'all') {
           console.log('\r\x1b[1m%s\x1b[0m', parsedList[2] + ` in channel ` + parsedList[3] + `:`, parsedList[4]);
           console.log('');
-          process.stdout.write('> ');
+          process.stdout.write(getUserOpenChannel());
         } else if (parsedList[1] === 'private') {
           console.log(
             `\r\x1b[1m%s\x1b[0m`,
@@ -53,13 +71,18 @@ ws.on('message', (data) => {
             parsedList[4],
           );
           console.log('');
-          process.stdout.write('> ');
+          process.stdout.write(getUserOpenChannel());
         }
         break;
       }
     }
   }
 });
+
+export function getUserOpenChannel(): string {
+  if (userOpenChannel === undefined) return ' > ';
+  return ' ' + userOpenChannel + ' > ';
+}
 
 //console.log('hi');
 //console.log(s);

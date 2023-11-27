@@ -9,7 +9,7 @@ import type { IWebSocket } from '../protocol/ws-interface.mjs';
 
 /**
  * Sends all the channels back a user joined
- * TODO?: all channelNames + all channelIDs
+ * TODO?: all channelNames + (all channelIDs) + users in channel
  */
 export function viewChannels(viewChannel: ViewChannel, db: Query, ws: IWebSocket) {
   db.loadUsersAndChannels();

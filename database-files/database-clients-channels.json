@@ -1,12 +1,52 @@
 {
   "clients": [
     {
-      "user": "test",
+      "user": "luna",
       "hashed_pass": "passwoord",
-      "channels": [],
-      "last_seen": "Mon, 27 Nov 2023 10:23:55 GMT",
-      "self_destruct": "Mon, 27 Nov 2023 10:23:55 GMT"
+      "channels": [
+        "p&oCW"
+      ],
+      "last_seen": "Mon, 27 Nov 2023 13:06:42 GMT",
+      "self_destruct": "Mon, 27 Nov 2023 13:06:42 GMT"
+    },
+    {
+      "user": "joran",
+      "hashed_pass": "passwoord",
+      "channels": [
+        "p&oCW"
+      ],
+      "last_seen": "Mon, 27 Nov 2023 13:06:46 GMT",
+      "self_destruct": "Mon, 27 Nov 2023 13:06:46 GMT"
+    },
+    {
+      "user": "hanzhe",
+      "hashed_pass": "passwoord",
+      "channels": [
+        "p&oCW"
+      ],
+      "last_seen": "Mon, 27 Nov 2023 13:06:54 GMT",
+      "self_destruct": "Mon, 27 Nov 2023 13:06:54 GMT"
     }
   ],
-  "channels": []
+  "channels": [
+    {
+      "name": "p&oCW",
+      "id": "p&oCW",
+      "users": [
+        "luna",
+        "joran",
+        "hanzhe"
+      ],
+      "messages": [
+        "luna : Mon, 27 Nov 2023 13:37:43 GMT615",
+        "luna : Mon, 27 Nov 2023 13:44:32 GMT582",
+        "luna : Mon, 27 Nov 2023 13:48:08 GMT366",
+        "luna : Mon, 27 Nov 2023 14:35:44 GMT591",
+        "luna : Mon, 27 Nov 2023 14:38:22 GMT251",
+        "luna : Mon, 27 Nov 2023 14:41:23 GMT159",
+        "luna : Mon, 27 Nov 2023 14:42:21 GMT152"
+      ],
+      "files": []
+    }
+  ]
 }

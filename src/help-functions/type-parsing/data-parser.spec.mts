@@ -1,12 +1,13 @@
 // @author Wouter Lambrecht, Luna Mei Baeyens
 // @date 2023-11-07
 
-import { expect, describe, it } from 'vitest';
+import { expect, describe, it, afterAll } from 'vitest';
 
 import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../../protocol/__mock__/ws-mock.mjs';
 import { typeList, type Test, UserInfo, ChannelInfoSchema, MessageInfo, ChannelResponse } from './protocol-types.mjs';
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
+import { Query } from '../../database/queries.mjs';
 
 const test: Test = {
   data: 'data',
@@ -72,7 +73,7 @@ describe('Data parser', () => {
 });
 
 describe('Data parser test for UserInfo', () => {
-  const userInfo: UserInfo = 'test';
+  const userInfo: UserInfo = 'test1234567876543212345678';
   const objectString = JSON.stringify(userInfo);
   const typeNumber = typeList.indexOf('UserInfo');
   const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
@@ -85,7 +86,7 @@ describe('Data parser test for UserInfo', () => {
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
-    expect(result).toEqual(['UserInfo', '"test"']);
+    expect(result).toEqual(['UserInfo', '"test1234567876543212345678"']);
   });
   it('Server receives UserInfo data from client', () => {
     expect(() => {
@@ -192,4 +193,16 @@ describe('Data parser test for ChannelResponse', () => {
       parseMessageFromServer(testBytes, dws);
     }).not.toThrow();
   });
+});
+
+afterAll(() => {
+  const db: Query = new Query(
+    './database-files/database-clients-channels.json',
+    './database-files/database-messages',
+    './database-files/database-shared-files',
+  );
+
+  db.loadUsersAndChannels();
+  db.removeUser('test1234567876543212345678');
+  db.saveUsersAndChannels();
 });
