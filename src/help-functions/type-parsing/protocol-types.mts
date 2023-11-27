@@ -72,9 +72,6 @@ export const LoginResponse = z.object({
 });
 export type LoginResponse = z.infer<typeof LoginResponse>;
 
-export const UserInfo = z.string();
-export type UserInfo = z.infer<typeof UserInfo>;
-
 export const LogoutInfo = z.string();
 export type LogoutInfo = z.infer<typeof LogoutInfo>;
 

@@ -2,7 +2,7 @@
 // date: 2023-11-26
 
 import { expect, describe, it, vi, afterAll } from 'vitest';
-import { DummyWebSocket, MockIWebSocket, MockWebSocketServer } from '../../protocol/__mock__/ws-mock.mjs';
+import { DummyWebSocket, MockWebSocketServer } from '../../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { typeList, type Register, LoginResponse, Login } from '../type-parsing/protocol-types.mjs';
 import { serverLogin, serverRegister } from './login.mjs';
@@ -13,7 +13,6 @@ import type { User } from '../../database/interfaces.mjs';
 const fakeURL = 'ws://fake-url-1';
 const wss = new MockWebSocketServer(fakeURL);
 const chatServer = new ChatServer(wss);
-const iws = new MockIWebSocket(fakeURL, 'client-1');
 const ws = new DummyWebSocket(fakeURL);
 
 const projectLocation = path.resolve('.').split('team-07')[0];

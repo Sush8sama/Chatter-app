@@ -24,7 +24,7 @@ function enableMessaging() {
 function loginScreen() {
   const p = connect(ws);
   void p.then(() => {
-    console.log('connecting');
+    console.log('Connecting...\n');
   });
 }
 
@@ -60,7 +60,7 @@ ws.on('message', (data) => {
         console.log('\r' + parsedList[1] + '\n');
         if (parsedList[1] !== undefined) {
           const tmp = parsedList[1].split(' ').pop();
-          if (tmp !== undefined) {
+          if (tmp !== undefined && parsedList[1].split(' ')[0] !== 'Failed') {
             userOpenChannel = tmp.slice(1, tmp.length - 2);
           }
         }
@@ -85,15 +85,23 @@ ws.on('message', (data) => {
       }
       case 'MessageResponse': {
         if (parsedList[1] === 'all') {
-          console.log('\r\x1b[1m%s\x1b[0m', parsedList[2] + ` in channel ` + parsedList[3] + `:`, parsedList[4]);
+          if (parsedList[3] === getUserOpenChannel().split(' ')[0]) {
+            console.log('\r\x1b[1m%s\x1b[0m', parsedList[2], parsedList[4]);
+          } else {
+            console.log('\rYou have a new message in channel %s.', parsedList[3]);
+          }
           console.log('');
           process.stdout.write(getUserOpenChannel());
         } else if (parsedList[1] === 'private') {
-          console.log(
-            `\r\x1b[1m%s\x1b[0m`,
-            parsedList[2] + ` in channel ` + parsedList[3] + ` (private):`,
-            parsedList[4],
-          );
+          if (parsedList[3] === getUserOpenChannel().split(' ')[0]) {
+            console.log(`\r\x1b[1m%s\x1b[0m`, parsedList[2], parsedList[4]);
+          } else {
+            console.log('\rYou have a new message in channel %s.', parsedList[3]);
+          }
+          console.log('');
+          process.stdout.write(getUserOpenChannel());
+        } else if (parsedList[1] === 'open') {
+          console.log('\r\x1b[1m%s\x1b[0m', parsedList[2], parsedList[4]);
           console.log('');
           process.stdout.write(getUserOpenChannel());
         }
@@ -107,6 +115,3 @@ export function getUserOpenChannel(): string {
   if (userOpenChannel === undefined) return '> ';
   return userOpenChannel + ' > ';
 }
-
-//console.log('hi');
-//console.log(s);

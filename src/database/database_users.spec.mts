@@ -164,15 +164,6 @@ describe('the database manages the clients, channels and messages', () => {
       self_destruct: '15-02-2023',
     };
 
-    const user4: User = {
-      user: '4',
-      username: 'jo',
-      hashed_pass: 'wajooo',
-      channels: [],
-      last_seen: '0811128',
-      self_destruct: '15-02-2023',
-    };
-
     db.loadUsersAndChannels();
     db.addUser(user3);
 

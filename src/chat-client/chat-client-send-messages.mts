@@ -28,13 +28,12 @@ async function sendUserMessage(ws: WebSocket): Promise<void> {
  * Takes message and client websocket as input.
  */
 function handleUserMessage(message: string, ws: WebSocket) {
-  const validCommandsOpenChannel: string[] = ['help', 'close_channel', 'send_file', 'logout'];
+  const validCommandsOpenChannel: string[] = ['help', 'close_channel', 'send_file', 'logout', 'send_private'];
   const validCommandsMain: string[] = [
     'create_channel',
     'create_user',
     'join',
     'leave',
-    'send_private',
     'open_channel',
     'view_channels',
     'help',
