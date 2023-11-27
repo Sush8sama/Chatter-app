@@ -3,11 +3,27 @@
 
 import { WebSocket, type RawData } from 'ws';
 
-import { ChannelInfoSchema, FileSharing, MessageInfo, Test, typeList } from './protocol-types.mjs';
+import {
+  ChannelInfoSchema,
+  ChannelResponse,
+  FileSharing,
+  LogoutInfo,
+  MessageInfo,
+  Test,
+  UserInfo,
+  ViewChannel,
+  ViewChannelResponse,
+  typeList,
+} from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
 import { handleMessage } from '../../chat-message/messages.mjs';
+import { Query } from '../../database/queries.mjs';
+import { clientLogout } from '../../chat-message/logout.mjs';
+import { createUser } from '../../chat-message/create-user.mjs';
+import { createChannel } from '../../chat-message/create-channel.mjs';
+import { viewChannels } from '../../chat-channel/view-channels.mjs';
 
 /**
  * Send data to the server or client.
@@ -49,7 +65,12 @@ export function preParseMessage(data: RawData): [string, string] {
  * Calls the correct function to handle the data.
  * A ChatServer and IWebSocket can be used if needed.
  */
-export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket) {
+export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
+  const db: Query = new Query(
+    './database-files/database-clients-channels.json',
+    './database-files/database-messages',
+    './database-files/database-shared-files',
+  );
   const preParsed = preParseMessage(data);
   const [type, string] = preParsed;
   switch (type) {
@@ -80,25 +101,47 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       parsed;
       return;
     }
-    default: {
-      throw new Error('No case implemented.');
+    case 'UserInfo': {
+      const parsed = UserInfo.parse(JSON.parse(string));
+      console.log(parsed);
+      createUser(parsed, db);
+      return;
     }
     case 'ChannelInfoSchema': {
       const channel = ChannelInfoSchema.parse(JSON.parse(string));
       switch (channel.action) {
         case 'join':
-          joinChannel(channel);
+          joinChannel(channel, db, ws);
           break;
         case 'leave':
-          leaveChannel(channel);
+          leaveChannel(channel, db, ws);
+          break;
+        case 'create':
+          createChannel(channel, db, ws);
+          break;
+        case 'test':
+          channel;
           break;
       }
       return;
     }
+    case 'ViewChannel': {
+      const viewChannel: ViewChannel = ViewChannel.parse(JSON.parse(string));
+      viewChannels(viewChannel, db, ws);
+      return;
+    }
     case 'MessageInfo': {
       const message = MessageInfo.parse(JSON.parse(string));
-      handleMessage(message);
+      handleMessage(message, db);
       return;
+    }
+    case 'LogoutInfo': {
+      const logout = LogoutInfo.parse(JSON.parse(string));
+      clientLogout(logout, db);
+      return;
+    }
+    default: {
+      throw new Error('No case implemented.');
     }
   }
 }
@@ -133,6 +176,19 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       // console.log('parsed type FileSharing:', parsed); //replace with function
       parsed;
       return;
+    }
+    case 'ChannelResponse': {
+      const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
+      const tmp: string = parsed.goal + '$$' + parsed.message;
+      return tmp;
+    }
+    case 'ViewChannelResponse': {
+      const parsed: ViewChannelResponse = ViewChannelResponse.parse(JSON.parse(string));
+      let tmp: string = 'ViewChannelResponse$$';
+      for (const channel of parsed) {
+        tmp += channel + '$$';
+      }
+      return tmp;
     }
     default: {
       throw new Error('No case implemented.');
