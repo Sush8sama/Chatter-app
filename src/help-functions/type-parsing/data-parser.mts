@@ -73,6 +73,11 @@ export function preParseMessage(data: RawData): [string, string] {
  * A ChatServer and IWebSocket can be used if needed.
  */
 export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
+  const db: Query = new Query(
+    './database-files/database-clients-channels.json',
+    './database-files/database-messages',
+    './database-files/database-shared-files',
+  );
   const preParsed = preParseMessage(data);
   const [type, string] = preParsed;
   switch (type) {
@@ -106,19 +111,11 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     case 'UserInfo': {
       const parsed = UserInfo.parse(JSON.parse(string));
       console.log(parsed);
-      const db: Query = new Query(
-        './database-files/database-clients-channels.json',
-        './database-files/database-messages',
-      );
       createUser(parsed, db);
       return;
     }
     case 'ChannelInfoSchema': {
       const channel = ChannelInfoSchema.parse(JSON.parse(string));
-      const db: Query = new Query(
-        './database-files/database-clients-channels.json',
-        './database-files/database-messages',
-      );
       switch (channel.action) {
         case 'join':
           joinChannel(channel, db, ws);
@@ -137,29 +134,16 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     case 'ViewChannel': {
       const viewChannel: ViewChannel = ViewChannel.parse(JSON.parse(string));
-      const db: Query = new Query(
-        './database-files/database-clients-channels.json',
-        './database-files/database-messages',
-      );
       viewChannels(viewChannel, db, ws);
       return;
     }
     case 'MessageInfo': {
       const message = MessageInfo.parse(JSON.parse(string));
-      const db: Query = new Query(
-        './database-files/database-clients-channels.json',
-        './database-files/database-messages',
-      );
       handleMessage(message, db);
       return;
     }
     case 'LogoutInfo': {
       const logout = LogoutInfo.parse(JSON.parse(string));
-      const db: Query = new Query(
-        './database-files/database-clients-channels.json',
-        './database-files/database-messages',
-      );
-      const logoutInfo: Login = { userID: logout, ws: ws };
       clientLogout(logout, db);
       removeActiveUser(logoutInfo);
       return;

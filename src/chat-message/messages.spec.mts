@@ -16,7 +16,11 @@ if (__filename.endsWith('.mjs')) {
 }
 
 describe('handleMessage tests', () => {
-  const db: Query = new Query(file_name, './database-files/database-test/database-handleMessagesTest-js');
+  const db: Query = new Query(
+    file_name,
+    './database-files/database-test/database-handleMessagesTest-js',
+    './database-files/database-test/database-files-shared-js',
+  );
   db.loadUsersAndChannels();
 
   const newChannel: Channel = {

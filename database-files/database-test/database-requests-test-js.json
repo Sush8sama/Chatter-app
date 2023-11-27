@@ -1,4 +1,21 @@
 {
-  "clients": [],
+  "clients": [
+    {
+      "user": "bert",
+      "username": "Bert",
+      "hashed_pass": "pass",
+      "channels": [],
+      "last_seen": "yesterday",
+      "self_destruct": ""
+    },
+    {
+      "user": "frank",
+      "username": "Frank",
+      "hashed_pass": "pass",
+      "channels": [],
+      "last_seen": "yesterday",
+      "self_destruct": ""
+    }
+  ],
   "channels": []
 }

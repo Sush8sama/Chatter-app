@@ -1,6 +1,11 @@
 //@author Hanzhe Wang
 //@date 2023-10-30
 
+/**
+ * hashes a password in string format according to the polynomial rolling hash function, using prime = 131 and modulus 10^9 + 9.
+ * @param password : string input to be hashed
+ * @returns : hashed string input in number format
+ */
 export function passwordHash(password: string): number {
   // this hashing function uses the polynomial rolling hash function.
 

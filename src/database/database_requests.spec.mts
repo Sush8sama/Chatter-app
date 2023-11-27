@@ -14,7 +14,7 @@ describe('we can give requests to the database', () => {
     } else {
       file_name = './database-files/database-test/database-requests-test-ts.json';
     }
-    db = new Query(file_name, './database-files/database-test/database-messages-test');
+    db = new Query(file_name, './database-files/database-test/database-messages-test', '');
   });
   it('can give a list of users with a username', () => {
     const new_user: User = {
@@ -35,7 +35,7 @@ describe('we can give requests to the database', () => {
       name: 'poCW',
       id: '123',
       users: [],
-      messages: ['message1', 'message2'],
+      messages: [],
       files: [],
     };
     db.addChannel(new_channel);
@@ -48,7 +48,7 @@ describe('we can give requests to the database', () => {
       name: 'poCW',
       id: '123',
       users: ['bert', 'frank'],
-      messages: ['message1', 'message2'],
+      messages: [],
       files: [],
     };
     const user1: User = {

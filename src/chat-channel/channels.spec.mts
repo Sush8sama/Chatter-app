@@ -24,7 +24,11 @@ if (__filename.endsWith('.mjs')) {
 }
 
 describe('JoinChannel test', () => {
-  const db: Query = new Query(file_name_join, './database-files/database-test/database-messages-test-js');
+  const db: Query = new Query(
+    file_name_join,
+    './database-files/database-test/database-messages-test-js',
+    './database-files/database-test/database-files-shared-js',
+  );
   it('adds a user and a channel to the database', () => {
     db.loadUsersAndChannels();
     const newChannel: Channel = {
@@ -106,7 +110,11 @@ describe('JoinChannel test', () => {
 });
 
 describe('LeaveChannel test', () => {
-  const db: Query = new Query(file_name_leave, './database-files/database-test/database-messages-test-js');
+  const db: Query = new Query(
+    file_name_leave,
+    './database-files/database-test/database-messages-test-js',
+    './database-files/database-test/database-files-shared-js',
+  );
   it('removes user1 from the channel', () => {
     db.loadUsersAndChannels();
     const newChannel: Channel = {
