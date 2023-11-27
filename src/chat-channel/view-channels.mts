@@ -7,6 +7,10 @@ import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { ViewChannelResponse, type ViewChannel } from '../help-functions/type-parsing/protocol-types.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 
+/**
+ * Sends all the channels back a user joined
+ * TODO?: all channelNames + (all channelIDs) + users in channel
+ */
 export function viewChannels(viewChannel: ViewChannel, db: Query, ws: IWebSocket) {
   db.loadUsersAndChannels();
   const user: User | undefined = db.getUser(viewChannel);

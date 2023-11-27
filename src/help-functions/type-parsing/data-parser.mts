@@ -2,7 +2,6 @@
 // @date 2023-11-13
 
 import { WebSocket, type RawData } from 'ws';
-
 import {
   ChannelInfoSchema,
   FileSharing,
@@ -13,22 +12,21 @@ import {
   LoginResponse,
   MessageInfo,
   ChannelResponse,
-  LogoutInfo,
-  UserInfo,
   ViewChannel,
   ViewChannelResponse,
+  MessageResponse,
+  LogoutInfo,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
-import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
+import { closeChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
 import { serverLogin, serverRegister } from '../login/login.mjs';
 import { handleMessage } from '../../chat-message/messages.mjs';
 import { Query } from '../../database/queries.mjs';
-import { clientLogout } from '../../chat-message/logout.mjs';
-import { createUser } from '../../chat-message/create-user.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { viewChannels } from '../../chat-channel/view-channels.mjs';
 import path from 'path';
+import type { constants } from 'buffer';
 
 /**
  * Send data to the server or client.
@@ -70,7 +68,7 @@ export function preParseMessage(data: RawData): [string, string] {
  * A ChatServer and IWebSocket can be used if needed.
  */
 export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
-  //location adjusted to urrent running folder as long as it is root or lower
+  //location adjusted to current running folder as long as it is root or lower
   const projectLocation = path.resolve('.').split('team-07')[0];
   if (projectLocation === undefined) throw new Error('Project location not found');
   const clientChannelsPath = path.join(projectLocation, 'team-07', 'database-files', 'database-clients-channels.json');
@@ -107,23 +105,27 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       parsed;
       return;
     }
-    case 'UserInfo': {
-      const parsed = UserInfo.parse(JSON.parse(string));
-      console.log(parsed);
-      createUser(parsed, db);
-      return;
-    }
     case 'ChannelInfoSchema': {
       const channel = ChannelInfoSchema.parse(JSON.parse(string));
+      const currUser = chatServer.getUserByWs(ws);
+      if (currUser !== undefined) {
+        channel.user = currUser;
+      }
       switch (channel.action) {
         case 'join':
-          joinChannel(channel, db, ws);
+          joinChannel(channel, db, ws, chatServer);
           break;
         case 'leave':
-          leaveChannel(channel, db, ws);
+          leaveChannel(channel, db, ws, chatServer);
           break;
         case 'create':
           createChannel(channel, db, ws);
+          break;
+        case 'open':
+          openChannel(channel, db, ws);
+          break;
+        case 'close':
+          closeChannel(channel, db, ws);
           break;
         case 'test':
           channel;
@@ -132,13 +134,21 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       return;
     }
     case 'ViewChannel': {
-      const viewChannel: ViewChannel = ViewChannel.parse(JSON.parse(string));
+      let viewChannel: ViewChannel = ViewChannel.parse(JSON.parse(string));
+      const currUser = chatServer.getUserByWs(ws);
+      if (currUser !== undefined) {
+        viewChannel = currUser;
+      }
       viewChannels(viewChannel, db, ws);
       return;
     }
     case 'MessageInfo': {
       const message = MessageInfo.parse(JSON.parse(string));
-      handleMessage(message, db);
+      const currUser = chatServer.getUserByWs(ws);
+      if (currUser !== undefined) {
+        message.sender = currUser;
+      }
+      handleMessage(message, db, chatServer);
       return;
     }
     case 'Login': {
@@ -152,8 +162,10 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       return;
     }
     case 'LogoutInfo': {
-      const logout = LogoutInfo.parse(JSON.parse(string));
-      clientLogout(logout, db);
+      const user = chatServer.getUserByWs(ws);
+      if (user !== undefined) {
+        chatServer.userOffline(user);
+      }
       return;
     }
     default: {
@@ -209,6 +221,12 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       for (const channel of parsed) {
         tmp += channel + '$$';
       }
+      return tmp;
+    }
+    case 'MessageResponse': {
+      const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
+      const tmp: string =
+        'MessageResponse$$' + parsed.action + '$$' + parsed.sender + '$$' + parsed.channel + '$$' + parsed.message;
       return tmp;
     }
     default: {

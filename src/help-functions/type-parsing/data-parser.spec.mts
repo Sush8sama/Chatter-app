@@ -1,13 +1,12 @@
 // @author Wouter Lambrecht, Luna Mei Baeyens
 // @date 2023-11-07
 
-import { expect, describe, it } from 'vitest';
+import { expect, describe, it, afterAll } from 'vitest';
 
 import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../../protocol/__mock__/ws-mock.mjs';
 import {
   typeList,
   type Test,
-  UserInfo,
   ChannelInfoSchema,
   MessageInfo,
   ChannelResponse,
@@ -17,6 +16,7 @@ import {
 } from './protocol-types.mjs';
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
+import { Query } from '../../database/queries.mjs';
 
 const test: Test = {
   data: 'data',
@@ -28,7 +28,6 @@ const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
 const fakeURL = 'ws://fake-url-1';
 const wss = new MockWebSocketServer(fakeURL);
 const chatServer = new ChatServer(wss);
-const iws = new MockIWebSocket(fakeURL, 'client-1');
 const ws = new DummyWebSocket(fakeURL);
 
 describe('Data parser', () => {
@@ -150,29 +149,6 @@ describe('Data parser', () => {
   });
 });
 
-describe('Data parser test for UserInfo', () => {
-  const userInfo: UserInfo = 'test';
-  const objectString = JSON.stringify(userInfo);
-  const typeNumber = typeList.indexOf('UserInfo');
-  const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
-  const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
-  it('Send UserInfo data to the server in the correct format', () => {
-    const ws = new MockIWebSocket(fakeURL, 'client-2');
-    sendData(objectString, 'UserInfo', ws);
-    const expected = testBytes;
-    expect(wss.data[wss.data.length - 1]).toEqual(expected);
-  });
-  it('Processes raw data and separates the type and message', () => {
-    const result = preParseMessage(testBytes);
-    expect(result).toEqual(['UserInfo', '"test"']);
-  });
-  it('Server receives UserInfo data from client', () => {
-    expect(() => {
-      parseMessageFromClient(testBytes, chatServer, ws);
-    }).not.toThrow();
-  });
-});
-
 describe('Data parser test for ChannelInfoSchema', () => {
   const channelInfoSchema: ChannelInfoSchema = {
     channelName: 'channel',
@@ -237,29 +213,6 @@ describe('Data parser test for MessageInfo', () => {
   });
 });
 
-describe('Data parser test for LogoutInfo', () => {
-  const userInfo: UserInfo = 'user1';
-  const objectString = JSON.stringify(userInfo);
-  const typeNumber = typeList.indexOf('LogoutInfo');
-  const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
-  const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
-  it('Send LogoutInfo data to the server in the correct format', () => {
-    const ws = new MockIWebSocket(fakeURL, 'client-2');
-    sendData(objectString, 'LogoutInfo', ws);
-    const expected = testBytes;
-    expect(wss.data[wss.data.length - 1]).toEqual(expected);
-  });
-  it('Processes raw data and separates the type and message', () => {
-    const result = preParseMessage(testBytes);
-    expect(result).toEqual(['LogoutInfo', '"user1"']);
-  });
-  it('Server receives LogoutInfo data from client', () => {
-    expect(() => {
-      parseMessageFromClient(testBytes, chatServer, ws);
-    }).not.toThrow();
-  });
-});
-
 describe('Data parser test for ChannelResponse', () => {
   it('Client receives ChannelResponse data from server', () => {
     const channelResponse: ChannelResponse = { message: 'test', goal: 'join' };
@@ -271,4 +224,16 @@ describe('Data parser test for ChannelResponse', () => {
       parseMessageFromServer(testBytes, ws);
     }).not.toThrow();
   });
+});
+
+afterAll(() => {
+  const db: Query = new Query(
+    './database-files/database-clients-channels.json',
+    './database-files/database-messages',
+    './database-files/database-shared-files',
+  );
+
+  db.loadUsersAndChannels();
+  db.removeUser('test1234567876543212345678');
+  db.saveUsersAndChannels();
 });
