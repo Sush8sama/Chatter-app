@@ -21,8 +21,8 @@ export class ChatServer {
   /**
    * Create a new chat server.
    * Optionally provide a custom database. Defauft is the production database.
-   * @param server 
-   * @param db 
+   * @param server
+   * @param db
    */
   constructor(server: IWebSocketServer, db: Query = getProductionDb()) {
     this.server = server;
