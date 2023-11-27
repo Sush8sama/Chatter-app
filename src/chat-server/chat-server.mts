@@ -2,21 +2,31 @@
 // date: 2023-11-13
 
 import type { RawData } from 'ws';
-import type { IncomingMessage } from 'node:http';
+import { get, type IncomingMessage } from 'node:http';
 import type { ChannelId, ChannelName } from '../protocol/proto.mjs';
 import type { IWebSocket, IWebSocketServer } from '../protocol/ws-interface.mjs';
 import { parseMessageFromClient } from '../help-functions/type-parsing/data-parser.mjs';
 
 import Debug from 'debug';
+import type { Query } from '../database/queries.mjs';
+import { getProductionDb } from '../database/path-helper.mjs';
 const debug = Debug('chatter:ChatServer');
 
 export class ChatServer {
   ended: Promise<void>;
   server: IWebSocketServer;
   channels = new Map<ChannelId, ChannelName>();
+  db: Query;
 
-  constructor(server: IWebSocketServer) {
+  /**
+   * Create a new chat server.
+   * Optionally provide a custom database. Defauft is the production database.
+   * @param server 
+   * @param db 
+   */
+  constructor(server: IWebSocketServer, db: Query = getProductionDb()) {
     this.server = server;
+    this.db = db;
     this.ended = new Promise<void>((resolve, _reject) => {
       this.server.on('close', () => resolve());
     });
@@ -31,8 +41,22 @@ export class ChatServer {
     debug('WebSocketServer error: %o', error);
   }
 
+  onServerStart() {
+    debug('WebSocketServer started');
+
+    // load the database
+    this.db.loadUsersAndChannels();
+
+    // purge the database every day
+    this.db.databasePurge();
+    const everyDay = 1000 * 60 * 60 * 24;
+    setInterval(() => this.db.databasePurge(), everyDay);
+  }
+
   onServerClose() {
     debug('WebSocketServer closed');
+
+    this.db.saveUsersAndChannels();
   }
 
   /**

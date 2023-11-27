@@ -68,6 +68,12 @@ describe('ChatServer', () => {
     expect(spy).toHaveBeenCalled();
   });
   // placeholder test
+  it('debugs on server start', () => {
+    const spy = vitest.spyOn(chatServer, 'onServerStart');
+    chatServer.onServerStart();
+    expect(spy).toHaveBeenCalled();
+  });
+  // placeholder test
   it('debugs on server close', () => {
     const spy = vitest.spyOn(chatServer, 'onServerClose');
     chatServer.onServerClose();
