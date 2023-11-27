@@ -1,11 +1,15 @@
 // author: Wouter Lambrecht
 // date: 2023-11-20
 
-import { expect, describe, it } from 'vitest';
+import { expect, describe, it, vi } from 'vitest';
 
 import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../../protocol/__mock__/ws-mock.mjs';
 import type { FileSharing, RequestFile } from '../type-parsing/protocol-types.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
+import { bytesToString, sendFile } from './file-sharing.mjs';
+import { sendData } from '../type-parsing/data-parser.mjs';
+import { encode_huffman } from '../huffman-coding/huffman-code.mjs';
+import { createReadStream } from 'fs';
 
 const fakeURL = 'ws://fake-url-1';
 const wss = new MockWebSocketServer(fakeURL);
@@ -13,33 +17,33 @@ const chatServer = new ChatServer(wss);
 const ws = new MockIWebSocket(fakeURL, 'client-1');
 const dws = new DummyWebSocket(fakeURL);
 
-// describe('Data parser', () => {
-//   it('Send Test data to the server in the correct format', () => {
-//     const ws = new MockIWebSocket(fakeURL, 'client-1');
+describe('File sharing', () => {
+    const userId = 'user@example.com';
+    const channelId = '123';
+    const testFile = './src/help-functions/huffman-coding/huffman-test.txt';
 
-//     sendData(objectString, 'Test', ws);
-//     const expected = testBytes;
-//     expect(wss.data[0]).toEqual(expected);
-//   });
+    it('Client sends a non existing file to the server', async () => {
+        const spy = vi.spyOn(console, 'log');
+        await sendFile(userId, channelId, 'non-existing-file.txt', dws);
+        expect(spy).toHaveBeenCalledWith('Could not open file');
+    });
 
-//   it('Processes raw data and separates the type and message', () => {
-//     const result = preParseMessage(testBytes);
-//     expect(result).toEqual(['Test', '{"data":"data"}']);
-//   });
+    it('Client sends an existing txt file', async () => {
+        const spy = vi.spyOn(dws, 'send');
+        try {
+            await sendFile(userId, channelId, testFile, dws)
+        } catch (e) {}
+        expect(spy).toThrowError(new Error('Method not implemented.'));
+    })
 
-//   it('Preparse throws error when type is not found', () => {
-//     const ws = new MockIWebSocket(fakeURL, 'client-1');
-//     const wrongBytes = Buffer.concat([Buffer.from(String.fromCharCode(255)), Buffer.from(objectString)]);
-//     expect(() => {
-//       preParseMessage(wrongBytes);
-//     }).toThrow();
-//   });
-
-//   it('Preparse throws error when first byte is undefined', () => {
-//     const ws = new MockIWebSocket(fakeURL, 'client-1');
-//     const wrongBytes = Buffer.from([]);
-//     expect(() => {
-//       preParseMessage(wrongBytes);
-//     }).toThrow();
-//   });
-// });
+    it('Server handles a file upload', async () => {
+        const huffman = await encode_huffman(createReadStream(testFile));
+        const fileSharing: FileSharing = {
+            to: channelId,
+            from: userId,
+            fileName: 'huffman-test.txt',
+            fileData: bytesToString(huffman.data),
+            decodeData: bytesToString(huffman.decode_information),
+        }            
+    })
+});

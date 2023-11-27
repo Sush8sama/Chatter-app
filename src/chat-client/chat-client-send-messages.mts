@@ -10,6 +10,7 @@ import type { ChannelInfoSchema } from '../help-functions/type-parsing/protocol-
 import { ChannelInfoSchema as CIS } from '../help-functions/type-parsing/protocol-types.mjs';
 import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 import { getTime } from '../help-functions/messages/help-functions-messages.mjs';
+import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
 
 const db: Query = new Query(
   './database-files/database-clients-channels.json',
@@ -76,7 +77,24 @@ function handleUserMessage(message: string) {
       break;
     }
     case 'send_file': {
-      console.log('not yet implemented');
+      // TODO: get userId, current channelId (or target userId?) and ws as argument
+      const userId = messageSplit[1];
+      const channelId = messageSplit[2];
+      const fileName = messageSplit[3];
+      if (userId === undefined || channelId === undefined || fileName === undefined) {
+        console.log('Usage: send_file <userId> <channelId> <fileName>');
+        break;
+      }
+      sendFile(userId, channelId, fileName, ws);
+      break;
+    }
+    case 'request_file': {
+      const fileId = messageSplit[1];
+      if (fileId === undefined) {
+        console.log('Usage: request_file <fileId>');
+        break;
+      }
+      requestFile(fileId, ws);
       break;
     }
     case 'logout': {

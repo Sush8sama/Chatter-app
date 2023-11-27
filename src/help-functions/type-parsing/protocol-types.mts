@@ -29,8 +29,6 @@ export const FileSharing = z.object({
 export type FileSharing = z.infer<typeof FileSharing>;
 
 export const RequestFile = z.object({
-  from: z.string(),
-  to: z.string(),
   fileID: z.string(),
 });
 export type RequestFile = z.infer<typeof RequestFile>;
@@ -52,4 +50,4 @@ export const MessageInfo = z.object({
 });
 export type MessageInfo = z.infer<typeof MessageInfo>;
 
-export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'ChannelInfoSchema', 'MessageInfo'];
+export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'RequestFile', 'ChannelInfoSchema', 'MessageInfo'];

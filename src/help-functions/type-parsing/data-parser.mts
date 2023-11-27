@@ -3,11 +3,12 @@
 
 import { WebSocket, type RawData } from 'ws';
 
-import { ChannelInfoSchema, FileSharing, MessageInfo, Test, typeList } from './protocol-types.mjs';
+import { ChannelInfoSchema, FileSharing, MessageInfo, RequestFile, Test, typeList } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
 import { handleMessage } from '../../chat-message/messages.mjs';
+import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 
 /**
  * Send data to the server or client.
@@ -76,8 +77,12 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     case 'FileSharing': {
       const parsed = FileSharing.parse(JSON.parse(string));
-      // console.log('parsed type FileSharing:', parsed); //replace with function
-      parsed;
+      handleFileUpload(parsed, chatServer);
+      return;
+    }
+    case 'RequestFile': {
+      const parsed = RequestFile.parse(JSON.parse(string));
+      handleFileRequest(parsed, ws);
       return;
     }
     default: {
@@ -130,8 +135,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'FileSharing': {
       const parsed = FileSharing.parse(JSON.parse(string));
-      // console.log('parsed type FileSharing:', parsed); //replace with function
-      parsed;
+      handleFileDownload(parsed);
       return;
     }
     default: {
