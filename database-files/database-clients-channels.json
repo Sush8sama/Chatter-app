@@ -2,49 +2,42 @@
   "clients": [
     {
       "user": "luna",
-      "hashed_pass": "passwoord",
+      "hashed_pass": "262765418",
       "channels": [
-        "p&oCW"
+        "hanzhe"
       ],
-      "last_seen": "Mon, 27 Nov 2023 13:06:42 GMT",
-      "self_destruct": "Mon, 27 Nov 2023 13:06:42 GMT"
+      "last_seen": "Mon, 27 Nov 2023 16:34:10 GMT",
+      "self_destruct": "Tue, 26 Nov 2024 23:00:00 GMT"
     },
     {
       "user": "joran",
-      "hashed_pass": "passwoord",
+      "hashed_pass": "262765418",
       "channels": [
-        "p&oCW"
+        "hanzhe"
       ],
-      "last_seen": "Mon, 27 Nov 2023 13:06:46 GMT",
-      "self_destruct": "Mon, 27 Nov 2023 13:06:46 GMT"
+      "last_seen": "Mon, 27 Nov 2023 16:34:18 GMT",
+      "self_destruct": "Tue, 26 Nov 2024 23:00:00 GMT"
     },
     {
-      "user": "hanzhe",
-      "hashed_pass": "passwoord",
-      "channels": [
-        "p&oCW"
-      ],
-      "last_seen": "Mon, 27 Nov 2023 13:06:54 GMT",
-      "self_destruct": "Mon, 27 Nov 2023 13:06:54 GMT"
+      "user": "lol",
+      "username": "haha",
+      "hashed_pass": "123",
+      "channels": [],
+      "last_seen": "Mon, 27 Nov 2023 16:54:00 GMT",
+      "self_destruct": "Tue, 26 Nov 2024 23:00:00 GMT"
     }
   ],
   "channels": [
     {
-      "name": "p&oCW",
-      "id": "p&oCW",
+      "name": "hanzhe",
+      "id": "hanzhe",
       "users": [
         "luna",
-        "joran",
-        "hanzhe"
+        "joran"
       ],
       "messages": [
-        "luna : Mon, 27 Nov 2023 13:37:43 GMT615",
-        "luna : Mon, 27 Nov 2023 13:44:32 GMT582",
-        "luna : Mon, 27 Nov 2023 13:48:08 GMT366",
-        "luna : Mon, 27 Nov 2023 14:35:44 GMT591",
-        "luna : Mon, 27 Nov 2023 14:38:22 GMT251",
-        "luna : Mon, 27 Nov 2023 14:41:23 GMT159",
-        "luna : Mon, 27 Nov 2023 14:42:21 GMT152"
+        "message - Mon, 27 Nov 2023 16:47:58 GMT291",
+        "message - Mon, 27 Nov 2023 16:48:57 GMT652"
       ],
       "files": []
     }

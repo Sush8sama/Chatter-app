@@ -45,7 +45,7 @@ function handleUserMessage(message: string, ws: WebSocket) {
   if (messageSplit[0] !== undefined) {
     let command: string = '\x1b[1m' + messageSplit[0] + '\x1b[0m';
     let params: string[] = [];
-    if (getUserOpenChannel() !== '  > ') {
+    if (getUserOpenChannel() !== '> ') {
       if (validCommandsOpenChannel.indexOf(messageSplit[0]) === -1) {
         const channel = getUserOpenChannel().split(' ')[0];
         command = 'send';

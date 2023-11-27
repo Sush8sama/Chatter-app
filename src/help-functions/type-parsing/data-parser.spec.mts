@@ -7,7 +7,6 @@ import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../../proto
 import {
   typeList,
   type Test,
-  UserInfo,
   ChannelInfoSchema,
   MessageInfo,
   ChannelResponse,
@@ -29,7 +28,6 @@ const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
 const fakeURL = 'ws://fake-url-1';
 const wss = new MockWebSocketServer(fakeURL);
 const chatServer = new ChatServer(wss);
-const iws = new MockIWebSocket(fakeURL, 'client-1');
 const ws = new DummyWebSocket(fakeURL);
 
 describe('Data parser', () => {
@@ -151,29 +149,6 @@ describe('Data parser', () => {
   });
 });
 
-describe('Data parser test for UserInfo', () => {
-  const userInfo: UserInfo = 'test1234567876543212345678';
-  const objectString = JSON.stringify(userInfo);
-  const typeNumber = typeList.indexOf('UserInfo');
-  const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
-  const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
-  it('Send UserInfo data to the server in the correct format', () => {
-    const ws = new MockIWebSocket(fakeURL, 'client-2');
-    sendData(objectString, 'UserInfo', ws);
-    const expected = testBytes;
-    expect(wss.data[wss.data.length - 1]).toEqual(expected);
-  });
-  it('Processes raw data and separates the type and message', () => {
-    const result = preParseMessage(testBytes);
-    expect(result).toEqual(['UserInfo', '"test1234567876543212345678"']);
-  });
-  it('Server receives UserInfo data from client', () => {
-    expect(() => {
-      parseMessageFromClient(testBytes, chatServer, ws);
-    }).not.toThrow();
-  });
-});
-
 describe('Data parser test for ChannelInfoSchema', () => {
   const channelInfoSchema: ChannelInfoSchema = {
     channelName: 'channel',
@@ -232,29 +207,6 @@ describe('Data parser test for MessageInfo', () => {
     ]);
   });
   it('Server receives MessageInfo data from client', () => {
-    expect(() => {
-      parseMessageFromClient(testBytes, chatServer, ws);
-    }).not.toThrow();
-  });
-});
-
-describe('Data parser test for LogoutInfo', () => {
-  const userInfo: UserInfo = 'user1';
-  const objectString = JSON.stringify(userInfo);
-  const typeNumber = typeList.indexOf('LogoutInfo');
-  const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
-  const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
-  it('Send LogoutInfo data to the server in the correct format', () => {
-    const ws = new MockIWebSocket(fakeURL, 'client-2');
-    sendData(objectString, 'LogoutInfo', ws);
-    const expected = testBytes;
-    expect(wss.data[wss.data.length - 1]).toEqual(expected);
-  });
-  it('Processes raw data and separates the type and message', () => {
-    const result = preParseMessage(testBytes);
-    expect(result).toEqual(['LogoutInfo', '"user1"']);
-  });
-  it('Server receives LogoutInfo data from client', () => {
     expect(() => {
       parseMessageFromClient(testBytes, chatServer, ws);
     }).not.toThrow();

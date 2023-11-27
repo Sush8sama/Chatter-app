@@ -4,11 +4,10 @@ import { sendUserMessages } from './chat-client-send-messages.mjs';
 import { connect } from '../help-functions/login/login.mjs';
 
 const ws = new WebSocket('ws://127.0.0.1:8080/');
-let userOpenChannel: string | undefined = '';
+let userOpenChannel: string | undefined;
 
 ws.on('open', () => {
   loginScreen();
-  //ws.send('something');
 });
 
 function enableMessaging() {
@@ -32,7 +31,6 @@ ws.on('message', (data) => {
   const parsed = parseMessageFromServer(data, ws);
   if (parsed !== undefined) {
     const parsedList: string[] = parsed.split('$$');
-    console.log(parsedList[2]);
     switch (parsedList[0]) {
       case 'login': {
         if (parsedList[1] === 'true') {
@@ -51,12 +49,11 @@ ws.on('message', (data) => {
         return;
       }
     }
-    //console.log(parsedList[2]);
     switch (parsedList[0]) {
       case 'channel': {
         console.log('\r' + parsedList[1] + '\n');
         process.stdout.write(getUserOpenChannel());
-        break;
+        return;
       }
       case 'open': {
         console.log('\r' + parsedList[1] + '\n');
@@ -67,14 +64,13 @@ ws.on('message', (data) => {
           }
         }
         process.stdout.write(getUserOpenChannel());
-        break;
+        return;
       }
       case 'close': {
         console.log('\r' + parsedList[1] + '\n');
         userOpenChannel = undefined;
         process.stdout.write(getUserOpenChannel());
-
-        break;
+        return;
       }
       case 'ViewChannelResponse': {
         console.log('\rYou have joined the following channels:');
@@ -84,7 +80,7 @@ ws.on('message', (data) => {
         }
         console.log('');
         process.stdout.write(getUserOpenChannel());
-        break;
+        return;
       }
       case 'MessageResponse': {
         if (parsedList[1] === 'all') {
@@ -100,15 +96,15 @@ ws.on('message', (data) => {
           console.log('');
           process.stdout.write(getUserOpenChannel());
         }
-        break;
+        return;
       }
     }
   }
 });
 
 export function getUserOpenChannel(): string {
-  if (userOpenChannel === undefined) return ' > ';
-  return ' ' + userOpenChannel + ' > ';
+  if (userOpenChannel === undefined) return '> ';
+  return userOpenChannel + ' > ';
 }
 
 //console.log('hi');

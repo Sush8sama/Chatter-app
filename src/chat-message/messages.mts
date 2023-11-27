@@ -5,7 +5,7 @@ import { Query } from '../database/queries.mjs';
 import type { Channel, Message } from '../database/interfaces.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import type { MessageResponse } from '../help-functions/type-parsing/protocol-types.mjs';
-import { getActiveUsers } from '../help-functions/active-users/activer-users.mjs';
+import type { ChatServer } from '../chat-server/chat-server.mjs';
 
 export interface MessageInfo {
   M_id: string;
@@ -17,7 +17,7 @@ export interface MessageInfo {
 }
 
 //handles message of type Messageinfo
-export function handleMessage(message: MessageInfo, db: Query) {
+export function handleMessage(message: MessageInfo, db: Query, chatServer: ChatServer) {
   let target_person = '';
   db.loadUsersAndChannels();
   const channel_of_message = db.getChannel(message.channel);
@@ -57,7 +57,7 @@ export function handleMessage(message: MessageInfo, db: Query) {
           to: target_person,
         };
         fixChannels(newMessage, db, channel_of_message);
-        sendToPrivateUserInChannel(message, db);
+        sendToPrivateUserInChannel(message, db, chatServer);
       }
     } else if (channel_of_message !== undefined) {
       const newMessage: Message = {
@@ -69,7 +69,7 @@ export function handleMessage(message: MessageInfo, db: Query) {
         channel: channel_of_message.id,
       };
       fixChannels(newMessage, db, channel_of_message);
-      sendToAllUsersInChannel(message, db);
+      sendToAllUsersInChannel(message, db, chatServer);
     }
   }
 }
@@ -85,43 +85,41 @@ function fixChannels(newMessage: Message, db: Query, channel_of_message: Channel
   db.saveUsersAndChannels();
 }
 
-function sendToAllUsersInChannel(message: MessageInfo, db: Query) {
+function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
+  const response: MessageResponse = {
+    action: 'all',
+    sender: message.sender,
+    channel: message.channel,
+    message: message.msg,
+  };
+
   const channel = db.getChannel(message.channel);
   if (channel !== undefined) {
     const channelUsers = channel.users;
     for (const user of channelUsers) {
-      const activeUsers = getActiveUsers();
-      for (const client_ws of activeUsers) {
-        if (client_ws.userID === user) {
-          const response: MessageResponse = {
-            action: 'all',
-            sender: message.sender,
-            channel: message.channel,
-            message: message.msg,
-          };
-          sendData(JSON.stringify(response), 'MessageResponse', client_ws.ws);
-        }
+      const client_ws = chatServer.getUserById(user);
+      if (client_ws !== undefined) {
+        sendData(JSON.stringify(response), 'MessageResponse', client_ws);
       }
     }
   }
 }
 
-function sendToPrivateUserInChannel(message: MessageInfo, db: Query) {
+function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
+  const response: MessageResponse = {
+    action: 'private',
+    sender: message.sender,
+    channel: message.channel,
+    message: message.msg,
+  };
+
   const sendTo = [message.sender, message.to];
   for (const user of sendTo) {
-    const activeUsers = getActiveUsers();
-    for (const client_ws of activeUsers) {
-      if (client_ws.userID === user) {
-        const response: MessageResponse = {
-          action: 'private',
-          sender: message.sender,
-          channel: message.channel,
-          message: message.msg,
-        };
-        sendData(JSON.stringify(response), 'MessageResponse', client_ws.ws);
-      }
+    const client_ws = chatServer.getUserById(user);
+    if (client_ws !== undefined) {
+      sendData(JSON.stringify(response), 'MessageResponse', client_ws);
     }
   }
 }

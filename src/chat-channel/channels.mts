@@ -1,10 +1,10 @@
 // @author Luna Mei Baeyens, Joran Dams
 // @date 2023-10-30
 
+import type { ChatServer } from '../chat-server/chat-server.mjs';
 import { Query } from '../database/queries.mjs';
-import { getActiveUsers } from '../help-functions/active-users/activer-users.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import type { ChannelResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import { ChannelResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 
 export interface ChannelInfo {
@@ -13,6 +13,7 @@ export interface ChannelInfo {
   user: string;
   action: string;
 }
+
 interface OpenedChannel {
   [user: string]: { channel: string };
 }
@@ -23,7 +24,7 @@ const userOpenedChannel: OpenedChannel = {};
  * Adds a user to a channel if they both exist and sends a message when joining is completed.
  * Takes ChannelInfo, database and websocket of joining user as input.
  */
-export function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket) {
+export function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket, chatServer: ChatServer) {
   db.loadUsersAndChannels();
   let response: ChannelResponse;
   const oldChannel = db.getChannel(channelRequest.channelID);
@@ -39,7 +40,7 @@ export function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
         goal: 'channel',
         message: `You joined channel '` + channelRequest.channelName + `'.`,
       };
-      sendToAllJoinedUsers(channelRequest, db);
+      sendToAllJoinedUsers(channelRequest, db, chatServer);
     } else {
       response = {
         goal: 'channel',
@@ -59,7 +60,7 @@ export function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
  * Removes a user from a channel if they both exist and sends a message when leaving is completed.
  * Takes ChannelInfo, database and websocket of leaving user as input.
  */
-export function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket) {
+export function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket, chatServer: ChatServer) {
   db.loadUsersAndChannels();
   let response: ChannelResponse;
   const oldChannel = db.getChannel(channelRequest.channelID);
@@ -71,9 +72,10 @@ export function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
         oldUser.channels.splice(oldUser.channels.indexOf(channelRequest.channelID, 0), 1);
         db.updateUser(oldUser);
         db.updateChannel(oldChannel);
+        db.saveUsersAndChannels();
       }
     }
-    sendToAllJoinedUsers(channelRequest, db);
+    sendToAllJoinedUsers(channelRequest, db, chatServer);
     response = {
       goal: 'channel',
       message: `You left channel '` + channelRequest.channelName + `'.`,
@@ -91,10 +93,9 @@ export function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
 export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket) {
   db.loadUsersAndChannels();
   let response: ChannelResponse;
-  const channel = db.getChannel(channelRequest.channelID);
-  if (channel !== undefined) {
-    if (channel.users.indexOf(channelRequest.user) > -1) {
-      userOpenedChannel[channelRequest.user] = { channel: channelRequest.channelID };
+  const channel = db.getChannelsWithName(channelRequest.channelName);
+  if (channel[0] !== undefined) {
+    if (channel[0].users.indexOf(channelRequest.user) > -1) {
       response = {
         goal: 'open',
         message: `You openened channel '` + channelRequest.channelName + `'.`,
@@ -117,9 +118,9 @@ export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
 export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket) {
   db.loadUsersAndChannels();
   let response: ChannelResponse;
-  const channel = db.getChannel(channelRequest.channelID);
-  if (channel !== undefined) {
-    if (channel.users.indexOf(channelRequest.user) > -1) {
+  const channel = db.getChannelsWithName(channelRequest.channelName);
+  if (channel[0] !== undefined) {
+    if (channel[0].users.indexOf(channelRequest.user) > -1) {
       delete userOpenedChannel[channelRequest.user];
       response = {
         goal: 'close',
@@ -140,36 +141,33 @@ export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
   sendData(JSON.stringify(response), 'ChannelResponse', ws);
 }
 
-export function getOpenChannel(user: string): { channel: string } | undefined {
-  return userOpenedChannel[user];
-}
-
 /**
  * Sends to all active users (except this user) that this user joined the channel.
  * Takes ChannelInfo and database as input.
  */
-function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query) {
+function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
+  let message = '';
+  if (channelRequest.action === 'join') {
+    message = `'${channelRequest.user}' joined channel '${channelRequest.channelName}'.`;
+  } else if (channelRequest.action === 'leave') {
+    message = `'${channelRequest.user}' left channel '${channelRequest.channelName}'.`;
+  }
+  const response = {
+    goal: 'channel',
+    message: message,
+  };
   const channel = db.getChannel(channelRequest.channelID);
   if (channel !== undefined) {
     const channelUsers = channel.users;
-    const activeUsers = getActiveUsers();
     channelUsers
       .filter((user) => user !== channelRequest.user)
       .forEach((filteredUser) => {
-        const client_ws = activeUsers.find((ws) => ws.userID === filteredUser);
+        console.log(chatServer);
+        const client_ws = chatServer.getUserById(filteredUser);
+        console.log(client_ws);
         if (client_ws !== undefined) {
-          let message = '';
-          if (channelRequest.action === 'join') {
-            message = `'${channelRequest.user}' joined channel '${channelRequest.channelName}'.`;
-          } else if (channelRequest.action === 'leave') {
-            message = `'${channelRequest.user}' left channel '${channelRequest.channelName}'.`;
-          }
-          const response = {
-            goal: 'channel',
-            message: message,
-          };
-          sendData(JSON.stringify(response), 'ChannelResponse', client_ws.ws);
+          sendData(JSON.stringify(response), 'ChannelResponse', client_ws);
         }
       });
   }

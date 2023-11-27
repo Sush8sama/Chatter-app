@@ -6,7 +6,8 @@ import { joinChannel, type ChannelInfo, leaveChannel } from './channels.mjs';
 import { Query } from '../database/queries.mjs';
 import type { Channel, User } from '../database/interfaces.mjs';
 import * as fs from 'fs';
-import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
+import { MockIWebSocket, MockWebSocketServer } from '../protocol/__mock__/ws-mock.mjs';
+import { ChatServer } from '../chat-server/chat-server.mjs';
 
 let file_name_join: string;
 if (__filename.endsWith('.mjs')) {
@@ -50,7 +51,8 @@ describe('JoinChannel test', () => {
     db.saveUsersAndChannels();
     const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
-    joinChannel(channel, db, ws);
+    const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://qhdfgjhskdbv'));
+    joinChannel(channel, db, ws, cs);
     expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
@@ -93,8 +95,9 @@ describe('JoinChannel test', () => {
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user2', action: 'join' };
-    joinChannel(channel, db, ws);
-    joinChannel(channel2, db, ws);
+    const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://shdgvc'));
+    joinChannel(channel, db, ws, cs);
+    joinChannel(channel2, db, ws, cs);
     expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
@@ -136,18 +139,19 @@ describe('LeaveChannel test', () => {
     db.saveUsersAndChannels();
     const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
-    joinChannel(channel, db, ws);
+    const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://dsxfcgh'));
+    joinChannel(channel, db, ws, cs);
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'leave' };
-    leaveChannel(channel2, db, ws);
+    leaveChannel(channel2, db, ws, cs);
     expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
-      //expect([]).toEqual(currChannelUsers);
+      expect([]).toEqual(currChannelUsers);
     }
     expect(db.getUser('user1') !== undefined).toEqual(true);
     if (db.getUser('user1') !== undefined) {
       const currUserChannels = db.getUser('user1')!.channels;
-      //expect(currUserChannels).toEqual([]);
+      expect(currUserChannels).toEqual([]);
     }
   });
   db.saveUsersAndChannels();
