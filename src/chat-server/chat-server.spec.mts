@@ -107,4 +107,30 @@ describe('ChatServer', () => {
     chatServer.onServerError(new Error());
     expect(spy).toHaveBeenCalled();
   });
+  it('userOnline returns true when user is not online', () => {
+    const result = chatServer.userOnline('test', ws1);
+    expect(result).toEqual(true);
+    expect(chatServer.users.has('test')).toEqual(true);
+    expect(chatServer.users.get('test')).toEqual(ws1);
+    expect(chatServer.users.size).toEqual(1);
+  });
+  it('userOnline returns false when user is online', () => {
+    const result = chatServer.userOnline('test', ws2);
+    expect(result).toEqual(false);
+    expect(chatServer.users.has('test')).toEqual(true);
+    expect(chatServer.users.get('test')).toEqual(ws1);
+    expect(chatServer.users.size).toEqual(1);
+  });
+  it('userOffline returns true when user was online', () => {
+    const result = chatServer.userOffline('test');
+    expect(result).toEqual(true);
+    expect(chatServer.users.has('test')).toEqual(false);
+    expect(chatServer.users.size).toEqual(0);
+  });
+  it('userOffline returns false when user was not online', () => {
+    const result = chatServer.userOffline('test');
+    expect(result).toEqual(false);
+    expect(chatServer.users.has('test')).toEqual(false);
+    expect(chatServer.users.size).toEqual(0);
+  });
 });

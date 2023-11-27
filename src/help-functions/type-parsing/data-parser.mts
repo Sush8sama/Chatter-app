@@ -5,25 +5,30 @@ import { WebSocket, type RawData } from 'ws';
 
 import {
   ChannelInfoSchema,
-  ChannelResponse,
   FileSharing,
-  LogoutInfo,
-  MessageInfo,
   Test,
+  Login,
+  Register,
+  typeList,
+  LoginResponse,
+  MessageInfo,
+  ChannelResponse,
+  LogoutInfo,
   UserInfo,
   ViewChannel,
   ViewChannelResponse,
-  typeList,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
+import { serverLogin, serverRegister } from '../login/login.mjs';
 import { handleMessage } from '../../chat-message/messages.mjs';
 import { Query } from '../../database/queries.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
 import { createUser } from '../../chat-message/create-user.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { viewChannels } from '../../chat-channel/view-channels.mjs';
+import path from 'path';
 
 /**
  * Send data to the server or client.
@@ -31,7 +36,7 @@ import { viewChannels } from '../../chat-channel/view-channels.mjs';
  */
 export function sendData(objectString: string, command: string, ws: WebSocket | IWebSocket): void {
   const typeNumber = typeList.indexOf(command);
-  if (typeNumber === -1) throw new Error('type not found');
+  if (typeNumber === -1) throw new Error('type not found for command: ' + command + '');
   const bytes = Buffer.from(objectString);
   const commandbyte = Buffer.from(String.fromCharCode(typeNumber));
   const dataToSend = Buffer.concat([commandbyte, bytes]);
@@ -44,7 +49,6 @@ export function sendData(objectString: string, command: string, ws: WebSocket | 
  */
 export function preParseMessage(data: RawData): [string, string] {
   const dataBuffer = Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data);
-
   const bytes = dataBuffer as Uint8Array;
   const firstByte = bytes[0];
   if (firstByte === undefined) {
@@ -66,11 +70,13 @@ export function preParseMessage(data: RawData): [string, string] {
  * A ChatServer and IWebSocket can be used if needed.
  */
 export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
-  const db: Query = new Query(
-    './database-files/database-clients-channels.json',
-    './database-files/database-messages',
-    './database-files/database-shared-files',
-  );
+  //location adjusted to urrent running folder as long as it is root or lower
+  const projectLocation = path.resolve('.').split('team-07')[0];
+  if (projectLocation === undefined) throw new Error('Project location not found');
+  const clientChannelsPath = path.join(projectLocation, 'team-07', 'database-files', 'database-clients-channels.json');
+  const messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-messages');
+  const filesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-shared-files');
+  const db = new Query(clientChannelsPath, messagesPath, filesPath);
   const preParsed = preParseMessage(data);
   const [type, string] = preParsed;
   switch (type) {
@@ -135,13 +141,23 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       handleMessage(message, db);
       return;
     }
+    case 'Login': {
+      const parsed = Login.parse(JSON.parse(string));
+      serverLogin(parsed, chatServer, ws, db);
+      return;
+    }
+    case 'Register': {
+      const parsed = Register.parse(JSON.parse(string));
+      serverRegister(parsed, chatServer, ws, db);
+      return;
+    }
     case 'LogoutInfo': {
       const logout = LogoutInfo.parse(JSON.parse(string));
       clientLogout(logout, db);
       return;
     }
     default: {
-      throw new Error('No case implemented.');
+      throw new Error('No case implemented for case: ' + type);
     }
   }
 }
@@ -177,6 +193,11 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       parsed;
       return;
     }
+    case 'LoginResponse': {
+      const parsed: LoginResponse = LoginResponse.parse(JSON.parse(string));
+      const tmp = parsed.goal + '$$' + parsed.success + '$$' + parsed.message;
+      return tmp;
+    }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
       const tmp: string = parsed.goal + '$$' + parsed.message;
@@ -191,7 +212,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       return tmp;
     }
     default: {
-      throw new Error('No case implemented.');
+      throw new Error('No case implemented for case: ' + type);
     }
   }
 }
