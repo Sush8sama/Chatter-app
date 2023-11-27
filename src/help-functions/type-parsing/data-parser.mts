@@ -16,6 +16,7 @@ import {
   ViewChannelResponse,
   MessageResponse,
   LogoutInfo,
+  RequestFile,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -25,7 +26,7 @@ import { handleMessage } from '../../chat-message/messages.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { viewChannels } from '../../chat-channel/view-channels.mjs';
 import { constants } from 'buffer';
-import { handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
+import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 
 /**
  * Send data to the server or client.
@@ -94,7 +95,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     case 'FileSharing': {
       const parsed = FileSharing.parse(JSON.parse(string));
-      handleFileUpload(parsed, chatServer);
+      void handleFileUpload(parsed, chatServer);
       return;
     }
     case 'RequestFile': {

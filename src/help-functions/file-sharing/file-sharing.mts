@@ -176,5 +176,5 @@ export function handleFileDownload(fileSharing: FileSharing) {
   // save file to client
   const downloadDirectory = getDownloadsDirectory();
   const filePath = path.join(downloadDirectory, fileSharing.fileName);
-  writeFile(filePath, textFileStream, (err) => {console.log("File could not be downloaded: " + err);});
+  writeFile(filePath, textFileStream, (err) => {console.log("File could not be downloaded: ", err);});
 }

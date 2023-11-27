@@ -279,7 +279,7 @@ class SendFileCommand implements Command {
     const channelId = params[0];
     const filePath = params[1];
     if (channelId === undefined || filePath === undefined) return;
-    sendFile(channelId, filePath, ws);
+    void sendFile(channelId, filePath, ws);
   }
   getHelpMessage() {
     return 'Usage: send_file <filepath>';

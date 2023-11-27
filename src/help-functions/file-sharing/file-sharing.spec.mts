@@ -32,9 +32,11 @@ describe('File sharing', () => {
         const spy = vi.spyOn(dws, 'send');
         try {
             await sendFile(channelId, testFile, dws)
-        } catch (e) {}
+        } catch (e) {
+            console.log(e);
+        }
         expect(spy).toThrowError(new Error('Send method on mockws not implemented.'));
-    })
+    });
 
     it('Server handles a file upload', async () => {
         const huffman = await encode_huffman(createReadStream(testFile));

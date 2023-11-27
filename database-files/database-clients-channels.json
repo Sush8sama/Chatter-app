@@ -25,6 +25,16 @@
       "channels": [],
       "last_seen": "Mon, 27 Nov 2023 16:54:00 GMT",
       "self_destruct": "Tue, 26 Nov 2024 23:00:00 GMT"
+    },
+    {
+      "user": "wouter@example.com",
+      "username": "wouter",
+      "hashed_pass": "679505056",
+      "channels": [
+        "wuttersprivatechannel"
+      ],
+      "last_seen": "Mon, 27 Nov 2023 20:47:33 GMT",
+      "self_destruct": "Tue, 26 Nov 2024 23:00:00 GMT"
     }
   ],
   "channels": [
@@ -38,6 +48,19 @@
       "messages": [
         "message - Mon, 27 Nov 2023 16:47:58 GMT291",
         "message - Mon, 27 Nov 2023 16:48:57 GMT652"
+      ],
+      "files": []
+    },
+    {
+      "name": "wuttersprivatechannel",
+      "id": "wuttersprivatechannel",
+      "users": [
+        "wouter@example.com"
+      ],
+      "messages": [
+        "message - Mon, 27 Nov 2023 21:03:53 GMT332",
+        "message - Mon, 27 Nov 2023 21:07:51 GMT429",
+        "message - Mon, 27 Nov 2023 21:53:56 GMT577"
       ],
       "files": []
     }
