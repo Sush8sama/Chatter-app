@@ -16,13 +16,6 @@ import { ChatServer } from '../../chat-server/chat-server.mjs';
 // dont print connecting after exit
 // update self destruct time?
 
-const projectLocation = path.resolve('.').split('team-07')[0];
-if (projectLocation === undefined) throw new Error('Project location not found');
-const clientChannelsPath = path.join(projectLocation, 'team-07', 'database-files', 'database-clients-channels.json');
-const messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-messages');
-const filesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-shared-files');
-const defaultdb = new Query(clientChannelsPath, messagesPath, filesPath);
-
 export async function connect(ws: WebSocket): Promise<Error | void> {
   console.log('Welcome to the login/register page.');
   return await ask(ws);
@@ -103,7 +96,8 @@ async function askPassword(): Promise<string> {
   return repeat;
 }
 
-export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket, db: Query = defaultdb) {
+export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket, db: Query) {
+  db.loadUsersAndChannels();
   const user = db.getUser(login.username);
   const loginResponse: LoginResponse = { goal: 'login', success: 'false', message: '' };
   if (user === undefined) {
@@ -127,7 +121,7 @@ export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket
   }
 }
 
-export function serverRegister(register: Register, chatServer: ChatServer, ws: IWebSocket, db: Query = defaultdb) {
+export function serverRegister(register: Register, chatServer: ChatServer, ws: IWebSocket, db: Query) {
   const date = new Date();
   const time = date.toUTCString();
   // self destroy in 1 year
@@ -135,6 +129,7 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
   const selfDestructTime = selfDestructDate.toUTCString();
   const loginResponse: LoginResponse = { goal: 'register', success: 'false', message: '' };
   let user: User;
+  db.loadUsersAndChannels();
   if (db.getUser(register.username) !== undefined) {
     loginResponse.message = 'User already exists.';
     sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
@@ -158,6 +153,7 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
     };
   }
   db.addUser(user);
+  db.saveUsersAndChannels();
   loginResponse.success = 'true';
   if (!chatServer.userOnline(register.username, ws)) {
     loginResponse.message = 'Registration succesfull but login failed, returning to login page.'; // shoudl never happen

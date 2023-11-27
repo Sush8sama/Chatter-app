@@ -12,12 +12,23 @@ import {
   typeList,
   LoginResponse,
   MessageInfo,
+  ChannelResponse,
+  LogoutInfo,
+  UserInfo,
+  ViewChannel,
+  ViewChannelResponse,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
 import { serverLogin, serverRegister } from '../login/login.mjs';
 import { handleMessage } from '../../chat-message/messages.mjs';
+import { Query } from '../../database/queries.mjs';
+import { clientLogout } from '../../chat-message/logout.mjs';
+import { createUser } from '../../chat-message/create-user.mjs';
+import { createChannel } from '../../chat-message/create-channel.mjs';
+import { viewChannels } from '../../chat-channel/view-channels.mjs';
+import path from 'path';
 
 /**
  * Send data to the server or client.
@@ -58,7 +69,14 @@ export function preParseMessage(data: RawData): [string, string] {
  * Calls the correct function to handle the data.
  * A ChatServer and IWebSocket can be used if needed.
  */
-export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket) {
+export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
+  //location adjusted to urrent running folder as long as it is root or lower
+  const projectLocation = path.resolve('.').split('team-07')[0];
+  if (projectLocation === undefined) throw new Error('Project location not found');
+  const clientChannelsPath = path.join(projectLocation, 'team-07', 'database-files', 'database-clients-channels.json');
+  const messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-messages');
+  const filesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-shared-files');
+  const db = new Query(clientChannelsPath, messagesPath, filesPath);
   const preParsed = preParseMessage(data);
   const [type, string] = preParsed;
   switch (type) {
@@ -89,31 +107,53 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       parsed;
       return;
     }
+    case 'UserInfo': {
+      const parsed = UserInfo.parse(JSON.parse(string));
+      console.log(parsed);
+      createUser(parsed, db);
+      return;
+    }
     case 'ChannelInfoSchema': {
       const channel = ChannelInfoSchema.parse(JSON.parse(string));
       switch (channel.action) {
         case 'join':
-          joinChannel(channel);
+          joinChannel(channel, db, ws);
           break;
         case 'leave':
-          leaveChannel(channel);
+          leaveChannel(channel, db, ws);
+          break;
+        case 'create':
+          createChannel(channel, db, ws);
+          break;
+        case 'test':
+          channel;
           break;
       }
       return;
     }
+    case 'ViewChannel': {
+      const viewChannel: ViewChannel = ViewChannel.parse(JSON.parse(string));
+      viewChannels(viewChannel, db, ws);
+      return;
+    }
     case 'MessageInfo': {
       const message = MessageInfo.parse(JSON.parse(string));
-      handleMessage(message);
+      handleMessage(message, db);
       return;
     }
     case 'Login': {
       const parsed = Login.parse(JSON.parse(string));
-      serverLogin(parsed, chatServer, ws);
+      serverLogin(parsed, chatServer, ws, db);
       return;
     }
     case 'Register': {
       const parsed = Register.parse(JSON.parse(string));
-      serverRegister(parsed, chatServer, ws);
+      serverRegister(parsed, chatServer, ws, db);
+      return;
+    }
+    case 'LogoutInfo': {
+      const logout = LogoutInfo.parse(JSON.parse(string));
+      clientLogout(logout, db);
       return;
     }
     default: {
@@ -156,6 +196,19 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     case 'LoginResponse': {
       const parsed: LoginResponse = LoginResponse.parse(JSON.parse(string));
       const tmp = parsed.goal + '$$' + parsed.success + '$$' + parsed.message;
+      return tmp;
+    }
+    case 'ChannelResponse': {
+      const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
+      const tmp: string = parsed.goal + '$$' + parsed.message;
+      return tmp;
+    }
+    case 'ViewChannelResponse': {
+      const parsed: ViewChannelResponse = ViewChannelResponse.parse(JSON.parse(string));
+      let tmp: string = 'ViewChannelResponse$$';
+      for (const channel of parsed) {
+        tmp += channel + '$$';
+      }
       return tmp;
     }
     default: {

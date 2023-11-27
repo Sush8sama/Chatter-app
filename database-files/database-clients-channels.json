@@ -1,4 +1,12 @@
 {
-  "clients": [],
+  "clients": [
+    {
+      "user": "test",
+      "hashed_pass": "passwoord",
+      "channels": [],
+      "last_seen": "Mon, 27 Nov 2023 10:23:55 GMT",
+      "self_destruct": "Mon, 27 Nov 2023 10:23:55 GMT"
+    }
+  ],
   "channels": []
 }

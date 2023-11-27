@@ -2,7 +2,7 @@
 // @date 06-11-2023
 
 import { expect, describe, it, beforeEach } from 'vitest';
-import type { DatabaseClientsChannels, Channel, User, Message, DatabaseMessages } from './interfaces.mjs';
+import type { DatabaseClientsChannels, Channel, User, Message } from './interfaces.mjs';
 import * as fs from 'fs';
 import { Query } from './queries.mjs';
 

@@ -73,6 +73,7 @@ afterAll(() => {
   chatServer.userOffline(user2.user);
   db.removeUser(user1.user);
   db.removeUser(user2.user);
+  db.saveUsersAndChannels();
 });
 
 describe('serverRegister', () => {
@@ -162,8 +163,11 @@ describe('serverLogin', () => {
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
     expect(() => {
-      db.removeUser(user1.user);
-      serverLogin(login1, chatServer, ws, db);
+      const login3: Login = {
+        username: 'nonexistentuser',
+        password: Number(user1.hashed_pass),
+      }
+      serverLogin(login3, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });

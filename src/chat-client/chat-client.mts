@@ -11,7 +11,7 @@ ws.on('open', () => {
 });
 
 function enableMessaging() {
-  sendUserMessages()
+  sendUserMessages(ws)
     .then(() => {
       console.log('');
       process.exit();
@@ -51,10 +51,26 @@ ws.on('message', (data) => {
         return;
       }
     }
+    //console.log(parsedList[2]);
+    switch (parsedList[0]) {
+      case 'channel': {
+        console.log('\r' + parsedList[1] + '\n');
+        process.stdout.write('> ');
+        break;
+      }
+      case 'ViewChannelResponse': {
+        console.log('\rYou have joined the following channels:');
+        parsedList.pop();
+        for (const channel of parsedList.splice(1)) {
+          console.log(' - ' + channel);
+        }
+        console.log('');
+        process.stdout.write('> ');
+        break;
+      }
+    }
   }
 });
 
 //console.log('hi');
 //console.log(s);
-
-export default ws;

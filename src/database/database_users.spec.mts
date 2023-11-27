@@ -1,7 +1,7 @@
 //@authors  Yusuf Taskiran
 
 import { expect, describe, it, beforeEach } from 'vitest';
-import type { DatabaseClientsChannels, User, Channel } from './interfaces.mjs';
+import type { DatabaseClientsChannels, User } from './interfaces.mjs';
 import { Query } from './queries.mjs';
 import * as fs from 'fs';
 
