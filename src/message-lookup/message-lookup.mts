@@ -112,6 +112,17 @@ function binarySearch(
   return messages;
 }
 
+/**
+ *
+ * Given a time, channel and database query it will serach for up to 5 messages around the given time.
+ * in the following format: [most accurate message, two messages before the most accurate message (if they exist), two messages after the most accurate message (if they exist)]
+ *
+ *
+ * @param time : string input of the inquested time for a message in a given channel
+ * @param channelId : the channel in which the message will be searched
+ * @param db : database query
+ * @returns : returns an array of messages with the requested messages
+ */
 export function messageLookupWithDB(time: string, channelId: ChannelId, db: Query): Array<Message | undefined> {
   // const channel = db.getChannel(channelId) as Channel;
   const messages = db.loadMessagesFrom(channelId, -1);
