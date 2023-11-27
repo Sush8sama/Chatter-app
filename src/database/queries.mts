@@ -65,6 +65,9 @@ export class Query {
     }
     const data = readFileSync(this.database_messages + '/' + channel + '.json', 'utf-8');
     const parsedData = JSON.parse(data) as DatabaseMessages;
+    if (count < 0) {
+      return parsedData.messages;
+    }
     return parsedData.messages.slice(count < parsedData.messages.length ? -count : 0);
   }
 

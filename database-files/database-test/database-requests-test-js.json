@@ -15,7 +15,41 @@
       "channels": [],
       "last_seen": "yesterday",
       "self_destruct": ""
+    },
+    {
+      "user": "1",
+      "username": "Bert",
+      "hashed_pass": "pass",
+      "channels": [],
+      "last_seen": "yesterday"
+    },
+    {
+      "user": "bert",
+      "username": "Bert",
+      "hashed_pass": "pass",
+      "channels": [],
+      "last_seen": "yesterday"
+    },
+    {
+      "user": "frank",
+      "username": "Frank",
+      "hashed_pass": "pass",
+      "channels": [],
+      "last_seen": "yesterday"
     }
   ],
-  "channels": []
+  "channels": [
+    {
+      "name": "poCW",
+      "id": "123",
+      "users": [
+        "bert",
+        "frank"
+      ],
+      "messages": [
+        "message1",
+        "message2"
+      ]
+    }
+  ]
 }

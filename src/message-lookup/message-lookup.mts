@@ -1,7 +1,7 @@
 // @author Hanzhe Wang
 // @date 20/11/2023
 
-import type { Channel, Message } from '../database/interfaces.mjs';
+import type { Message } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
 import type { ChannelId, MessageId } from '../protocol/proto.mjs';
 
@@ -13,6 +13,7 @@ import type { ChannelId, MessageId } from '../protocol/proto.mjs';
  * @returns : time in the format of a "Date" object ==> date.getTime().
  */
 function messageGetTime(messageId: MessageId, db: Query, channelId: ChannelId): number {
+  // console.log(messageId + ' ' + channelId);
   const message = db.getMessage(messageId, channelId);
   if (message === undefined) throw new Error('MESSAGE DOES NOT EXIST');
   const time = message.time;
@@ -53,6 +54,18 @@ function addHigherandLower(
 }
 
 /**
+ * rounds a given number downwards.
+ * @param number : number to be rounded
+ * @returns : rounded number
+ */
+function round(number: number): number {
+  const string = number.toString();
+  const numbers = string.split('.');
+  if (numbers[0] === undefined) throw new Error();
+  return +numbers[0];
+}
+
+/**
  * Simple binary search algorithm.
  * @param array : chronologically sorted array of messages.
  * @param time : target time
@@ -80,91 +93,36 @@ function binarySearch(
         const highdiff = messageGetTime(array[high] as string, db, channelId) - time;
         if (array[low] === undefined || array[high] === undefined) throw new Error('SHOULD NOT HAPPEN');
         lowdiff < highdiff ? addHigherandLower(array, messages, low) : addHigherandLower(array, messages, high);
+        break;
       }
-      const a = (low + high) / 2;
-      if (messageGetTime(array[a] as string, db, channelId) === time) addHigherandLower(array, messages, a);
+      const a = round((low + high) / 2);
+      // console.log(a);
+      if (messageGetTime(array[a] as string, db, channelId) === time) {
+        addHigherandLower(array, messages, a);
+        break;
+      }
       if (messageGetTime(array[a] as string, db, channelId) > time) {
+        // console.log('HIGH');
         high = a;
       } else {
+        // console.log('LOW');
         low = a;
       }
     }
   return messages;
 }
 
-/**
- *
- * @param time : string input, message lookup searches up to 5 messages closest to this time.
- * @param channelId : Channel in which the messages are searched in.
- * @param dbClient : Client files used for database.
- * @param dbMessages : Messages files used for datebase.
- * @param dbFiles : File containing shared files used for data base.
- * @returns : returns a single array containing up to 5 message Id's whith time closest to the given time input.
- */
-export function messageIdLookup(
-  time: string,
-  channelId: ChannelId,
-  dbClient: string,
-  dbMessages: string,
-  dbFiles: string,
-): Array<MessageId | undefined> {
-  const db = new Query(dbClient, dbMessages, dbFiles);
-  const channel = db.getChannel(channelId) as Channel;
-  const messages: MessageId[] = channel.messages;
+export function messageLookupWithDB(time: string, channelId: ChannelId, db: Query): Array<Message | undefined> {
+  // const channel = db.getChannel(channelId) as Channel;
+  const messages = db.loadMessagesFrom(channelId, -1);
+
+  if (messages === undefined) return []; // means that there are no messages in this channel!
+  const messageIds = messages.flatMap((x) => x.M_id);
 
   const timeAsked = new Date(time);
+  // console.log(timeAsked);
 
-  const result = binarySearch(messages, timeAsked.getTime(), db, channelId);
-  return result;
-}
-/**
- *
- * @param time : string input, message lookup searches up to 5 messages closest to this time.
- * @param channelId : Channel in which the messages are searched in.
- * @param dbClient : Client files used for database.
- * @param dbMessages : Messages files used for datebase.
- * @param dbFiles : File containing shared files used for data base.
- * @returns : returns a single array containing up to 5 message objects whith time closest to the given time input.
- */
-export function messageLookup(
-  time: string,
-  channelId: ChannelId,
-  dbClient: string,
-  dbMessages: string,
-  dbFiles: string,
-): Array<Message | undefined> {
-  const db = new Query(dbClient, dbMessages, dbFiles);
-  const channel = db.getChannel(channelId) as Channel;
-  const messages: MessageId[] = channel.messages;
-
-  const timeAsked = new Date(time);
-
-  const result = binarySearch(messages, timeAsked.getTime(), db, channelId);
+  const result = binarySearch(messageIds, timeAsked.getTime(), db, channelId);
   const resultArray = result.flatMap((x) => db.getMessage(x as string, channelId));
   return resultArray;
 }
-
-function test(string: string) {
-  const test = new Date(string);
-  return test;
-}
-const somethign1 = test('06-11-2023 12:11');
-const somethign2 = test('06-11-2023');
-const somethign3 = test('07-11-2023');
-
-console.log(somethign1.toUTCString());
-console.log(somethign1.getTime());
-console.log(somethign2.toUTCString());
-console.log(somethign2.getTime());
-console.log(somethign3.toUTCString());
-console.log(somethign3.getTime());
-
-/**
- * vragen
- *
- * hoe werkt die time format??
- * (comparen gwn altijd met .getTime())??
- * hoe willen we de messages kiezen(5 messages)
- *
- *
- */

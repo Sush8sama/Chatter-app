@@ -8,6 +8,7 @@ import type { ChannelId, MessageId } from '../protocol/proto.mjs';
 // returns a long string  which concats the time to yyyymmddhhmm format used for comparison
 function messageGetTime(messageId: MessageId, db: Query, channelId: ChannelId): number {
   const message = db.getMessage(messageId, channelId);
+
   if (message === undefined) throw new Error('MESSAGE DOES NOT EXIST');
   const time = message.time;
 
