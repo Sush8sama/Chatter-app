@@ -15,7 +15,11 @@ if (__filename.endsWith('.mjs')) {
 }
 
 describe('CreateUser test', () => {
-  const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  const db: Query = new Query(
+    file_name,
+    './database-files/database-test/database-messages-test-js',
+    './database-files/database-test/database-files-shared-js',
+  );
   db.loadUsersAndChannels();
   it('adds a user and a channel to the database', () => {
     const newUser: User = {

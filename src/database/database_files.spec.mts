@@ -5,7 +5,7 @@ import { expect, describe, it, beforeEach } from 'vitest';
 import type { User, Channel } from './interfaces.mjs';
 import { Query } from './queries.mjs';
 import type { FileSharing } from '../help-functions/type-parsing/protocol-types.mjs';
-import { readFileSync, readdirSync, existsSync } from 'fs';
+import { readFileSync, existsSync } from 'fs';
 
 let db: Query;
 let file_name: string;

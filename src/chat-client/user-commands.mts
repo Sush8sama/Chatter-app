@@ -10,8 +10,6 @@ import {
   UserInfo,
   ViewChannel,
 } from '../help-functions/type-parsing/protocol-types.mjs';
-import { viewChannels } from '../chat-channel/view-channels.mjs';
-
 interface Command {
   description: string;
   execute: (params: string[], ws: WebSocket) => void;

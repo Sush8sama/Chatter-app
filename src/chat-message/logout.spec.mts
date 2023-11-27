@@ -15,7 +15,11 @@ if (__filename.endsWith('.mjs')) {
 }
 
 describe('Logout test', () => {
-  const db: Query = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  const db: Query = new Query(
+    file_name,
+    './database-files/database-test/database-messages-test-js',
+    './database-files/database-test/database-files-shared-js',
+  );
   it('logs user out and updates database', () => {
     db.loadUsersAndChannels();
     const newUser: User = {
