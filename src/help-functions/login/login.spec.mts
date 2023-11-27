@@ -166,7 +166,7 @@ describe('serverLogin', () => {
       const login3: Login = {
         username: 'nonexistentuser',
         password: Number(user1.hashed_pass),
-      }
+      };
       serverLogin(login3, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);

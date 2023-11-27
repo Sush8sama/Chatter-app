@@ -4,7 +4,17 @@
 import { expect, describe, it } from 'vitest';
 
 import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../../protocol/__mock__/ws-mock.mjs';
-import { typeList, type Test, UserInfo, ChannelInfoSchema, MessageInfo, ChannelResponse, Login, Register, LoginResponse } from './protocol-types.mjs';
+import {
+  typeList,
+  type Test,
+  UserInfo,
+  ChannelInfoSchema,
+  MessageInfo,
+  ChannelResponse,
+  Login,
+  Register,
+  LoginResponse,
+} from './protocol-types.mjs';
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 
@@ -150,7 +160,7 @@ describe('Data parser test for UserInfo', () => {
     const ws = new MockIWebSocket(fakeURL, 'client-2');
     sendData(objectString, 'UserInfo', ws);
     const expected = testBytes;
-    expect(wss.data[wss.data.length-1]).toEqual(expected);
+    expect(wss.data[wss.data.length - 1]).toEqual(expected);
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
@@ -178,7 +188,7 @@ describe('Data parser test for ChannelInfoSchema', () => {
     const ws = new MockIWebSocket(fakeURL, 'client-2');
     sendData(objectString, 'ChannelInfoSchema', ws);
     const expected = testBytes;
-    expect(wss.data[wss.data.length-1]).toEqual(expected);
+    expect(wss.data[wss.data.length - 1]).toEqual(expected);
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
@@ -211,7 +221,7 @@ describe('Data parser test for MessageInfo', () => {
     const ws = new MockIWebSocket(fakeURL, 'client-2');
     sendData(objectString, 'MessageInfo', ws);
     const expected = testBytes;
-    expect(wss.data[wss.data.length-1]).toEqual(expected);
+    expect(wss.data[wss.data.length - 1]).toEqual(expected);
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
@@ -237,7 +247,7 @@ describe('Data parser test for LogoutInfo', () => {
     const ws = new MockIWebSocket(fakeURL, 'client-2');
     sendData(objectString, 'LogoutInfo', ws);
     const expected = testBytes;
-    expect(wss.data[wss.data.length-1]).toEqual(expected);
+    expect(wss.data[wss.data.length - 1]).toEqual(expected);
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
