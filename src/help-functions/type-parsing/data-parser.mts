@@ -144,6 +144,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     case 'LogoutInfo': {
       const logout = LogoutInfo.parse(JSON.parse(string));
+      const logoutInfo: Login = { userID: logout, ws: ws };
       clientLogout(logout, db);
       removeActiveUser(logoutInfo);
       return;
