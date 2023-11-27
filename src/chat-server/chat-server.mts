@@ -14,6 +14,7 @@ export class ChatServer {
   ended: Promise<void>;
   server: IWebSocketServer;
   channels = new Map<ChannelId, ChannelName>();
+  users = new Map<string, IWebSocket>(); // email -> ws
 
   constructor(server: IWebSocketServer) {
     this.server = server;
@@ -56,5 +57,23 @@ export class ChatServer {
 
   onClientClose(code: number, reason: Buffer) {
     debug('Client closed connection: %d: %s', code, reason.toString());
+  }
+
+  userOnline(email: string, ws: IWebSocket) {
+    if (this.users.has(email)) {
+      return false;
+    } else {
+      this.users.set(email, ws);
+      return true;
+    }
+  }
+
+  userOffline(email: string) {
+    if (this.users.has(email)) {
+      this.users.delete(email);
+      return true;
+    } else {
+      return false;
+    }
   }
 }

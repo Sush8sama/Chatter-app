@@ -52,6 +52,26 @@ export const MessageInfo = z.object({
 });
 export type MessageInfo = z.infer<typeof MessageInfo>;
 
+export const Login = z.object({
+  username: z.string(),
+  password: z.number(),
+});
+export type Login = z.infer<typeof Login>;
+
+export const Register = z.object({
+  username: z.string(),
+  password: z.number(),
+  nickname: z.string().optional(),
+});
+export type Register = z.infer<typeof Register>;
+
+export const LoginResponse = z.object({
+  goal: z.string(),
+  success: z.string(),
+  message: z.string(),
+});
+export type LoginResponse = z.infer<typeof LoginResponse>;
+
 export const UserInfo = z.string();
 export type UserInfo = z.infer<typeof UserInfo>;
 
@@ -80,11 +100,14 @@ export const typeList = [
   'Test',
   'FileSharing',
   'ChannelInfoSchema',
+  'MessageInfo',
+  'Login',
+  'Register',
+  'LoginResponse',
+  'UserInfo',
   'ViewChannel',
   'ViewChannelResponse',
-  'MessageInfo',
   'LogoutInfo',
-  'UserInfo',
   'ChannelResponse',
   'MessageResponse',
   'LoginInfo',

@@ -133,7 +133,9 @@ export class DummyWebSocket implements WebSocket {
     cb?: ((err?: Error | undefined) => void) | undefined,
   ): void;
   send(_data: unknown, _options?: unknown, _cb?: unknown): void {
-    throw new Error('Method not implemented.');
+    // const buff = _data as Buffer;
+    // console.log(buff.toString());
+    throw new Error('Send method on mockws not implemented.');
   }
   terminate(): void {
     throw new Error('Method not implemented.');
