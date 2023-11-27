@@ -23,12 +23,10 @@ import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { joinChannel, leaveChannel } from '../../chat-channel/channels.mjs';
 import { serverLogin, serverRegister } from '../login/login.mjs';
 import { handleMessage } from '../../chat-message/messages.mjs';
-import { Query } from '../../database/queries.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
 import { createUser } from '../../chat-message/create-user.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { viewChannels } from '../../chat-channel/view-channels.mjs';
-import path from 'path';
 
 /**
  * Send data to the server or client.
@@ -70,13 +68,7 @@ export function preParseMessage(data: RawData): [string, string] {
  * A ChatServer and IWebSocket can be used if needed.
  */
 export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
-  //location adjusted to urrent running folder as long as it is root or lower
-  const projectLocation = path.resolve('.').split('team-07')[0];
-  if (projectLocation === undefined) throw new Error('Project location not found');
-  const clientChannelsPath = path.join(projectLocation, 'team-07', 'database-files', 'database-clients-channels.json');
-  const messagesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-messages');
-  const filesPath = path.join(projectLocation, 'team-07', 'database-files', 'database-shared-files');
-  const db = new Query(clientChannelsPath, messagesPath, filesPath);
+  const db = chatServer.db;
   const preParsed = preParseMessage(data);
   const [type, string] = preParsed;
   switch (type) {

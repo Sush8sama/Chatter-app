@@ -1,7 +1,7 @@
 // @author Lars Jacobs, Wouter Lambrecht, Hanzhe Wang
 // @date 2023-11-13
 
-import { expect, describe, it, vi, vitest } from 'vitest';
+import { expect, describe, it, vi, vitest, afterAll } from 'vitest';
 
 import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from './chat-server.mjs';
@@ -11,7 +11,7 @@ import {
   parseMessageFromServer,
   sendData,
 } from '../help-functions/type-parsing/data-parser.mjs';
-import { getProductionDb } from '../database/path-helper.mjs';
+import { createSeparateFiles, createTestDb, deleteTestDb } from '../database/db-helper.mjs';
 
 async function flushPromises() {
   await new Promise<void>((resolve) => setTimeout(resolve));
@@ -19,7 +19,8 @@ async function flushPromises() {
 
 const fakeURL = 'ws://fake-url-1';
 const wss = new MockWebSocketServer(fakeURL);
-const db = getProductionDb();
+const testDbPath = 'chat-server-test' + createSeparateFiles(__filename);
+const db = createTestDb(testDbPath);
 const chatServer = new ChatServer(wss, db);
 const serverSpy = vi.spyOn(chatServer, 'onClientRawMessage');
 const receivedData = new Array<string>();
@@ -28,7 +29,12 @@ const ws = new DummyWebSocket(fakeURL);
 const ws1 = new MockIWebSocket(fakeURL, 'client-1');
 const ws2 = new MockIWebSocket(fakeURL, 'client-2');
 
+afterAll(() => {
+  deleteTestDb(testDbPath);
+});
+
 describe('ChatServer', () => {
+  it('succeeds', () => {});
   it('All connected clients receive all messages (in our dummy test setup where we broadcast to all clients)', async () => {
     expect(wss.socketsClientToServer.has(ws1)).toEqual(true);
     expect(wss.socketsClientToServer.has(ws2)).toEqual(true);
