@@ -1,7 +1,7 @@
 //@authors  Yusuf Taskiran
 
 import { expect, describe, it, beforeEach } from 'vitest';
-import type { DatabaseClientsChannels, User, Channel } from './interfaces.mjs';
+import type { DatabaseClientsChannels, User } from './interfaces.mjs';
 import { Query } from './queries.mjs';
 import * as fs from 'fs';
 
@@ -21,7 +21,6 @@ beforeEach(() => {
 describe('the database manages the clients, channels and messages', () => {
   //Add & Remove User
   it('can add a new user to the database', () => {
-
     // USER1
 
     // User1 with already channels
@@ -52,7 +51,6 @@ describe('the database manages the clients, channels and messages', () => {
       self_destruct: '15-02-2023',
     };
 
-
     // ADD_USER
     // user with wrong input test
     db.loadUsersAndChannels();
@@ -60,7 +58,7 @@ describe('the database manages the clients, channels and messages', () => {
     db.saveUsersAndChannels();
     let database = fs.readFileSync(file_name, 'utf-8');
     let databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
-    expect(databaseParsed.clients).toEqual(new Array());
+    expect(databaseParsed.clients).toEqual([]);
 
     // user already present test
     db.loadUsersAndChannels();
@@ -78,8 +76,6 @@ describe('the database manages the clients, channels and messages', () => {
     databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients).toEqual(new Array(user1_correct));
     expect(databaseParsed.clients.length === 1);
-
-
 
     // REMOVE_USER
     // user not present test
@@ -99,13 +95,11 @@ describe('the database manages the clients, channels and messages', () => {
     for (const channel of db.channels) {
       expect(!channel.users.includes(user1_correct.user));
       expect(channel.users.length !== 0);
-  }
-});
+    }
+  });
 
   // UPDATE_USER
   it('updates a user', () => {
-
-
     // old_user2
     const old_user2: User = {
       user: '1',
@@ -161,7 +155,6 @@ describe('the database manages the clients, channels and messages', () => {
 
   // GET_USER
   it('returns user from the database', () => {
-
     const user3: User = {
       user: '3',
       username: 'jo',
