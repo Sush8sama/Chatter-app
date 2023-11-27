@@ -15,7 +15,7 @@ if (__filename.endsWith('.mjs')) {
 
 let db: Query;
 beforeEach(() => {
-  db = new Query(file_name, './database-files/database-test/database-messages-test-js');
+  db = new Query(file_name, './database-files/database-test/database-messages-test-js', '');
 });
 
 describe('the database manages the channels', () => {
@@ -24,7 +24,7 @@ describe('the database manages the channels', () => {
       name: 'channelTest',
       id: '123',
       users: [],
-      messages: ['message1', 'message2'],
+      messages: [],
       files: [],
     };
 
@@ -41,7 +41,7 @@ describe('the database manages the channels', () => {
       name: 'channelTestUpdatedName',
       id: '123',
       users: [],
-      messages: ['message1', 'message2'],
+      messages: [],
       files: [],
     };
     db.loadUsersAndChannels();
@@ -54,15 +54,8 @@ describe('the database manages the channels', () => {
   });
 
   it('can remove a channel from the database', () => {
-    const channelTest3: Channel = {
-      name: 'channelTest',
-      id: '123',
-      users: [],
-      messages: ['message1', 'message2'],
-      files: [],
-    };
     db.loadUsersAndChannels();
-    db.removeChannel(channelTest3.id);
+    db.removeChannel('123');
     db.saveUsersAndChannels();
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;

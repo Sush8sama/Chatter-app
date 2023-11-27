@@ -7,52 +7,49 @@ import * as fs from 'fs';
 import { Query } from './queries.mjs';
 
 let file_name: string;
-let file_name_message1: string;
-let file_name_message2: string;
+let file_name_message: string;
 if (__filename.endsWith('.mjs')) {
   file_name = './database-files/database-test/database-purging-test-js.json';
-  file_name_message1 = './database-files/database-test/database-purging-messages-test-js/06-11-5023.json';
-  file_name_message2 = './database-files/database-test/database-purging-messages-test-js/06-11-6023.json';
+  file_name_message = './database-files/database-test/database-purging-messages-test-js/inactiveChannel.json';
 } else {
   file_name = './database-files/database-test/database-purging-test-ts.json';
-  file_name_message1 = './database-files/database-test/database-purging-messages-test-ts/06-11-7023.json';
-  file_name_message2 = './database-files/database-test/database-purging-messages-test-ts/06-11-8023.json';
+  file_name_message = './database-files/database-test/database-purging-messages-test-ts/inactiveChannel.json';
 }
 
 describe('the database deletes inactive users and channels', () => {
   let db: Query;
   beforeEach(() => {
     const test_id: string = __filename.endsWith('js') ? 'js' : 'ts';
-    db = new Query(file_name, './database-files/database-test/database-purging-messages-test-' + test_id);
+    db = new Query(file_name, './database-files/database-test/database-purging-messages-test-' + test_id, '');
   });
 
   const purgingTestUser: User = {
     user: 'user-1@kuleuven.be',
     username: 'user1',
     hashed_pass: '1234',
-    channels: ['channel1', 'channel2'],
+    channels: [],
     last_seen: '2023-11-20',
     self_destruct: new Date('2023-11-20').toUTCString(),
   };
   const purgingTestChannel1: Channel = {
     name: 'channelTest',
     id: 'channel1',
-    users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
-    messages: ['message_1', 'message_2'],
+    users: ['user-1@kuleuven.be'],
+    messages: [],
     files: [],
   };
   const purgingTestChannel2: Channel = {
     name: 'channelTest',
     id: 'channel2',
-    users: ['user-1@kuleuven.be', 'user-2@kuleuven.be'],
-    messages: ['message-1', 'message-2'],
+    users: ['user-1@kuleuven.be'],
+    messages: [],
     files: [],
   };
   const inactiveChannel: Channel = {
     name: 'channelTest',
     id: 'inactiveChannel',
     users: [],
-    messages: ['message1', 'message2'],
+    messages: [],
     files: [],
   };
   const message1: Message = {
@@ -81,6 +78,7 @@ describe('the database deletes inactive users and channels', () => {
     db.addUser(purgingTestUser);
     db.addChannel(purgingTestChannel1);
     db.addChannel(purgingTestChannel2);
+    db.saveUsersAndChannels();
     db.databasePurge();
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
@@ -92,26 +90,24 @@ describe('the database deletes inactive users and channels', () => {
     }
     db.removeChannel(purgingTestChannel1.id);
     db.removeChannel(purgingTestChannel2.id);
+    db.saveUsersAndChannels();
   });
 
-  it('can delete inactive channels', () => {
+  it('can delete inactive channels and its messages', () => {
     // add inactive channel with 2 messages
-    db.addChannel(purgingTestChannel1);
     db.addChannel(inactiveChannel);
     db.addMessage(message1);
     db.addMessage(message2);
+    db.saveUsersAndChannels();
+    db.storeAllMessages();
     db.databasePurge();
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
-    const databaseMessage1 = fs.readFileSync(file_name_message1, 'utf-8');
-    const databaseMessageParsed1 = JSON.parse(databaseMessage1) as DatabaseMessages;
-    const databaseMessage2 = fs.readFileSync(file_name_message2, 'utf-8');
-    const databaseMessageParsed2 = JSON.parse(databaseMessage2) as DatabaseMessages;
+
     for (const channel of databaseParsed.channels) {
       expect(channel).not.toEqual(inactiveChannel);
     }
-    expect(databaseMessageParsed1.messages.length).toEqual(0);
-    expect(databaseMessageParsed2.messages.length).toEqual(0);
-    db.removeChannel(purgingTestChannel1.id);
+    expect(fs.existsSync(file_name_message)).toEqual(false);
+    db.saveUsersAndChannels();
   });
 });
