@@ -100,4 +100,17 @@ export class ChatServer {
       return false;
     }
   }
+
+  getUserById(email: string) {
+    return this.users.get(email);
+  }
+
+  getUserByWs(ws: IWebSocket) {
+    for (const [key, value] of this.users) {
+      if (value === ws) {
+        return key;
+      }
+    }
+    return undefined;
+  }
 }

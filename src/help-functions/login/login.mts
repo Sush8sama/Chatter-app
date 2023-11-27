@@ -7,7 +7,6 @@ import type { WebSocket } from 'ws';
 import { Login, LoginResponse, Register } from '../type-parsing/protocol-types.mjs';
 import type { User } from '../../database/interfaces.mjs';
 import { Query } from '../../database/queries.mjs';
-import path from 'path';
 import { passwordHash } from '../../Password-Hash/password-hash.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';

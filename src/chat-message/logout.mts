@@ -4,6 +4,10 @@
 import type { Query } from '../database/queries.mjs';
 import type { LogoutInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 
+/**
+ * Logs a user out.
+ * Takes LogoutInfo and the database as input.
+ */
 export function clientLogout(user: LogoutInfo, db: Query) {
   db.loadUsersAndChannels();
   const currUser = db.getUser(user);

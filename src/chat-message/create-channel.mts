@@ -1,3 +1,6 @@
+// @author Luna Mei Baeyens
+// @date 2023-11-21
+
 import type { ChannelInfo } from '../chat-channel/channels.mjs';
 import type { Channel } from '../database/interfaces.mjs';
 import type { Query } from '../database/queries.mjs';
@@ -5,6 +8,10 @@ import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import type { ChannelResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 
+/**
+ * Creates a new channel.
+ * Takes ChannelInfo, database and IWebSocket of user who creates channel as input.
+ */
 export function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
   db.loadUsersAndChannels();
   const oldChannel = db.getChannel(channel.channelID);
