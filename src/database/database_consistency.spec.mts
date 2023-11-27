@@ -37,7 +37,7 @@ describe('we can give requests to the database that do not break data consistenc
       name: 'channelTest',
       id: '123',
       users: ['4', '5'],
-      messages: ['message1', 'message2'],
+      messages: [],
       files: [],
     };
     db.addUser(user4);
@@ -48,7 +48,7 @@ describe('we can give requests to the database that do not break data consistenc
       name: 'channelTest',
       id: '123',
       users: ['4', '5'],
-      messages: ['message1', 'message2'],
+      messages: [],
       files: [],
     });
     //channel was added to user
@@ -59,7 +59,7 @@ describe('we can give requests to the database that do not break data consistenc
       name: 'channelTest',
       id: '123',
       users: ['5'],
-      messages: ['message1', 'message2'],
+      messages: [],
       files: [],
     });
     db.removeUser(user5.user);
@@ -80,7 +80,7 @@ describe('we can give requests to the database that do not break data consistenc
       name: 'channelTest',
       id: '123',
       users: [],
-      messages: ['message1', 'message2'],
+      messages: [],
       files: [],
     };
     db.addUser(user4);
@@ -90,7 +90,7 @@ describe('we can give requests to the database that do not break data consistenc
       name: 'channelTest',
       id: '123',
       users: ['4'],
-      messages: ['message1', 'message2'],
+      messages: [],
       files: [],
     });
     expect(db.getUser(user4.user)).toEqual({
@@ -126,7 +126,7 @@ describe('we can give requests to the database that do not break data consistenc
       name: 'channelTest',
       id: '123',
       users: ['4', '5'],
-      messages: ['message1', 'message2'],
+      messages: [],
       files: [],
     };
     db.addUser(user4);
@@ -137,7 +137,7 @@ describe('we can give requests to the database that do not break data consistenc
       name: 'channelTest',
       id: '123',
       users: ['5'],
-      messages: ['message1', 'message2'],
+      messages: [],
       files: [],
     });
     db.removeChannel(channelTest.id);

@@ -8,15 +8,26 @@ import type { IWebSocket, IWebSocketServer } from '../protocol/ws-interface.mjs'
 import { parseMessageFromClient } from '../help-functions/type-parsing/data-parser.mjs';
 
 import Debug from 'debug';
+import type { Query } from '../database/queries.mjs';
+import { getProductionDb } from '../database/db-helper.mjs';
 const debug = Debug('chatter:ChatServer');
 
 export class ChatServer {
   ended: Promise<void>;
   server: IWebSocketServer;
   channels = new Map<ChannelId, ChannelName>();
+  users = new Map<string, IWebSocket>(); // email -> ws
+  db: Query;
 
-  constructor(server: IWebSocketServer) {
+  /**
+   * Create a new chat server.
+   * Optionally provide a custom database. Defauft is the production database.
+   * @param server
+   * @param db
+   */
+  constructor(server: IWebSocketServer, db: Query = getProductionDb()) {
     this.server = server;
+    this.db = db;
     this.ended = new Promise<void>((resolve, _reject) => {
       this.server.on('close', () => resolve());
     });
@@ -31,8 +42,22 @@ export class ChatServer {
     debug('WebSocketServer error: %o', error);
   }
 
+  onServerStart() {
+    debug('WebSocketServer started');
+
+    // load the database
+    this.db.loadUsersAndChannels();
+
+    // purge the database every day
+    this.db.databasePurge();
+    const everyDay = 1000 * 60 * 60 * 24;
+    setInterval(() => this.db.databasePurge(), everyDay);
+  }
+
   onServerClose() {
     debug('WebSocketServer closed');
+
+    this.db.saveUsersAndChannels();
   }
 
   /**
@@ -56,5 +81,36 @@ export class ChatServer {
 
   onClientClose(code: number, reason: Buffer) {
     debug('Client closed connection: %d: %s', code, reason.toString());
+  }
+
+  userOnline(email: string, ws: IWebSocket) {
+    if (this.users.has(email)) {
+      return false;
+    } else {
+      this.users.set(email, ws);
+      return true;
+    }
+  }
+
+  userOffline(email: string) {
+    if (this.users.has(email)) {
+      this.users.delete(email);
+      return true;
+    } else {
+      return false;
+    }
+  }
+
+  getUserById(email: string) {
+    return this.users.get(email);
+  }
+
+  getUserByWs(ws: IWebSocket) {
+    for (const [key, value] of this.users) {
+      if (value === ws) {
+        return key;
+      }
+    }
+    return undefined;
   }
 }

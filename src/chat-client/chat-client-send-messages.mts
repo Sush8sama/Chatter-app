@@ -2,123 +2,86 @@
 // @date 2023-11-13
 
 import * as readline from 'readline';
-import ws from './chat-client.mjs';
 import { WebSocket } from 'ws';
-import { Query } from '../database/queries.mjs';
-import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import type { ChannelInfoSchema } from '../help-functions/type-parsing/protocol-types.mjs';
-import { ChannelInfoSchema as CIS } from '../help-functions/type-parsing/protocol-types.mjs';
-import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
-import { getTime } from '../help-functions/messages/help-functions-messages.mjs';
-import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
+import { commandRegistry } from './user-commands.mjs';
+import { getUserOpenChannel } from './chat-client.mjs';
 
-const db: Query = new Query(
-  './database-files/database-clients-channels.json',
-  './database-files/database-messages',
-  '../database-files/database-shared-files',
-);
-
-/*
-Reads the user input.
-*/
-function sendUserMessage(): Promise<void> {
+/**
+ * Reads the user input and sends it to handleUserMessage.
+ */
+async function sendUserMessage(ws: WebSocket): Promise<void> {
   return new Promise((resolve) => {
     const rl = readline.createInterface({
       input: process.stdin,
       output: process.stdout,
       terminal: false,
     });
-    rl.question('', (message) => {
-      handleUserMessage(message);
+    rl.question(getUserOpenChannel(), (message) => {
+      handleUserMessage(message, ws);
       resolve();
     });
   });
 }
 
-/*
-Takes message and acts according to the given instruction and sends it to the server.
-*/
-function handleUserMessage(message: string) {
+/**
+ * Takes message and executes the given instruction and sends it to the server.
+ * Takes message and client websocket as input.
+ */
+function handleUserMessage(message: string, ws: WebSocket) {
+  const validCommandsOpenChannel: string[] = ['help', 'close_channel', 'send_file', 'download_file', 'logout'];
+  const commandsThatRequireChannelId: string[] = ['send_file'];
+  const validCommandsMain: string[] = [
+    'create_channel',
+    'create_user',
+    'join',
+    'leave',
+    'send_private',
+    'open_channel',
+    'view_channels',
+    'help',
+    'login',
+    'logout',
+  ];
   const messageSplit: string[] = message.split(' ');
-  switch (messageSplit[0]) {
-    case 'join': {
-      const channel: ChannelInfoSchema = CIS.parse({
-        channelName: messageSplit[1],
-        channelID: messageSplit[1],
-        user: messageSplit[2],
-        action: 'join',
-      });
-      const channelString = JSON.stringify(channel, null);
-      sendData(channelString, 'ChannelInfoSchema', ws);
-      break;
-    }
-    case 'leave': {
-      const channel: ChannelInfoSchema = CIS.parse({
-        channelName: messageSplit[1],
-        channelID: messageSplit[1],
-        user: messageSplit[2],
-        action: 'leave',
-      });
-      const channelString = JSON.stringify(channel, null);
-      sendData(channelString, 'ChannelInfoSchema', ws);
-      break;
-    }
-    case 'send': {
-      const time = getTime();
-      const message: MessageInfo = MessageInfo.parse({
-        M_id: time,
-        time: time,
-        sender: messageSplit[1],
-        to: messageSplit[2],
-        msg: messageSplit.splice(3).join(' '),
-      });
-      const messageString = JSON.stringify(message, null);
-      sendData(messageString, 'MessageInfo', ws);
-      break;
-    }
-    case 'send_file': {
-      // TODO: get userId, current channelId (or target userId?) and ws as argument
-      const userId = messageSplit[1];
-      const channelId = messageSplit[2];
-      const fileName = messageSplit[3];
-      if (userId === undefined || channelId === undefined || fileName === undefined) {
-        console.log('Usage: send_file <userId> <channelId> <fileName>');
-        break;
+  if (messageSplit[0] !== undefined) {
+    let command: string = '\x1b[1m' + messageSplit[0] + '\x1b[0m';
+    let params: string[] = [];
+    if (getUserOpenChannel() !== '> ') {
+      if (validCommandsOpenChannel.indexOf(messageSplit[0]) === -1) {
+        const channel = getUserOpenChannel().split(' ')[0];
+        command = 'send';
+        if (channel !== undefined) {
+          params = [channel].concat(messageSplit);
+        } else {
+          params = messageSplit;
+        }
+      } else if (commandsThatRequireChannelId.indexOf(messageSplit[0]) !== -1) {
+        const channel = getUserOpenChannel().split(' ')[0];
+        command = messageSplit[0];
+        if (channel !== undefined) {
+          params = [channel].concat(messageSplit.slice(1));
+        } else {
+          params = messageSplit.slice(1);
+        }
+      } else {
+        command = messageSplit[0];
+        params = messageSplit.slice(1);
       }
-      sendFile(userId, channelId, fileName, ws);
-      break;
+    } else if (validCommandsMain.indexOf(messageSplit[0]) > -1) {
+      command = messageSplit[0];
+      params = messageSplit.slice(1);
     }
-    case 'request_file': {
-      const fileId = messageSplit[1];
-      if (fileId === undefined) {
-        console.log('Usage: request_file <fileId>');
-        break;
-      }
-      requestFile(fileId, ws);
-      break;
+    const commandHandler = commandRegistry[command];
+    if (commandHandler) {
+      commandHandler.execute(params, ws);
+    } else {
+      console.log(`\n'${command}' is not a valid command. Type 'help' to see valid commands.\n`);
     }
-    case 'logout': {
-      clientLogout(messageSplit[1]!); //TODO:  remove '!'
-      break;
-    }
-    default:
-      ws.send(message); //TODO zod parse
   }
 }
 
-function clientLogout(user: string) {
-  const currUser = db.getUser(user);
-  if (currUser !== undefined) {
-    currUser.last_seen = getTime();
-    db.updateUser(currUser);
-  }
-  ws.close();
-}
-
-async function sendUserMessages() {
+export async function sendUserMessages(ws: WebSocket) {
   while (!ws || ws.readyState === WebSocket.OPEN) {
-    await sendUserMessage();
+    await sendUserMessage(ws);
   }
 }
-
-export { sendUserMessages };

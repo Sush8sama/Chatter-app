@@ -63,7 +63,6 @@ function generateRandomFileId(userId: UserId): string {
  * @param ws
  */
 export async function sendFile(
-  userId: UserId,
   channelId: ChannelId,
   filePath: string,
   ws: WebSocket,
@@ -93,7 +92,7 @@ export async function sendFile(
   }
 
   const fileSharing: FileSharing = {
-    from: userId,
+    from: '',
     to: channelId,
     fileName,
     fileData: bytesToString(result.data),

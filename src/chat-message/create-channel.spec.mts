@@ -1,0 +1,52 @@
+// @author Luna Mei Baeyens
+// @date 2023-11-23
+
+import { it, describe, expect, afterEach } from 'vitest';
+import { Query } from '../database/queries.mjs';
+import { type ChannelInfo } from '../chat-channel/channels.mjs';
+import { createChannel } from './create-channel.mjs';
+import * as fs from 'fs';
+import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
+
+let file_name: string;
+if (__filename.endsWith('.mjs')) {
+  file_name =
+    './database-files/database-test/database-channels-test/database-clients-channels-createChannelTest-mjs.json';
+} else {
+  file_name =
+    './database-files/database-test/database-channels-test/database-clients-channels-createChannelTest-mts.json';
+}
+
+describe('CreateChannel test', () => {
+  const db: Query = new Query(
+    file_name,
+    './database-files/database-test/database-messages-test-js',
+    './database-files/database-test/database-files-shared-js',
+  );
+  db.loadUsersAndChannels();
+
+  it('adds a user and a channel to the database', () => {
+    const newChannel: ChannelInfo = {
+      channelName: 'channel',
+      channelID: 'channelID',
+      user: '',
+      action: '',
+    };
+    const ws: MockIWebSocket = new MockIWebSocket('https://test');
+    createChannel(newChannel, db, ws);
+    expect(db.getChannel(newChannel.channelID) !== undefined).toEqual(true);
+    if (db.getChannel(newChannel.channelID) !== undefined) {
+      const currChannelUsers = db.getChannel(newChannel.channelID)!.users;
+      expect([]).toEqual(currChannelUsers);
+    }
+  });
+});
+
+afterEach(() => {
+  const originalContent = {
+    clients: [],
+    channels: [],
+  };
+  const filePath = file_name;
+  fs.writeFileSync(filePath, JSON.stringify(originalContent, null, 2));
+});

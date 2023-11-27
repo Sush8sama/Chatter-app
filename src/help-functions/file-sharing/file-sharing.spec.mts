@@ -24,16 +24,16 @@ describe('File sharing', () => {
 
     it('Client sends a non existing file to the server', async () => {
         const spy = vi.spyOn(console, 'log');
-        await sendFile(userId, channelId, 'non-existing-file.txt', dws);
+        await sendFile(channelId, 'non-existing-file.txt', dws);
         expect(spy).toHaveBeenCalledWith('Could not open file');
     });
 
     it('Client sends an existing txt file', async () => {
         const spy = vi.spyOn(dws, 'send');
         try {
-            await sendFile(userId, channelId, testFile, dws)
+            await sendFile(channelId, testFile, dws)
         } catch (e) {}
-        expect(spy).toThrowError(new Error('Method not implemented.'));
+        expect(spy).toThrowError(new Error('Send method on mockws not implemented.'));
     })
 
     it('Server handles a file upload', async () => {

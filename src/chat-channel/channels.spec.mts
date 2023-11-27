@@ -1,0 +1,170 @@
+// @author Luna Mei Baeyens
+// @date 2023-11-20
+
+import { it, describe, expect, afterEach } from 'vitest';
+import { joinChannel, type ChannelInfo, leaveChannel } from './channels.mjs';
+import { Query } from '../database/queries.mjs';
+import type { Channel, User } from '../database/interfaces.mjs';
+import * as fs from 'fs';
+import { MockIWebSocket, MockWebSocketServer } from '../protocol/__mock__/ws-mock.mjs';
+import { ChatServer } from '../chat-server/chat-server.mjs';
+
+let file_name_join: string;
+if (__filename.endsWith('.mjs')) {
+  file_name_join = './database-files/database-test/database-channels-test/database-clients-channels-joinTest-mjs.json';
+} else {
+  file_name_join = './database-files/database-test/database-channels-test/database-clients-channels-joinTest-mts.json';
+}
+let file_name_leave: string;
+if (__filename.endsWith('.mjs')) {
+  file_name_leave =
+    './database-files/database-test/database-channels-test/database-clients-channels-leaveTest-mjs.json';
+} else {
+  file_name_leave =
+    './database-files/database-test/database-channels-test/database-clients-channels-leaveTest-mts.json';
+}
+
+describe('JoinChannel test', () => {
+  const db: Query = new Query(
+    file_name_join,
+    './database-files/database-test/database-messages-test-js',
+    './database-files/database-test/database-files-shared-js',
+  );
+  it('adds a user and a channel to the database', () => {
+    db.loadUsersAndChannels();
+    const newChannel: Channel = {
+      name: 'channel',
+      id: 'channelID',
+      users: [],
+      messages: [],
+      files: [],
+    };
+    const newUser: User = {
+      user: 'user1',
+      hashed_pass: 'paswoord',
+      channels: [],
+      last_seen: 'today',
+      self_destruct: 'never',
+    };
+    db.addUser(newUser);
+    db.addChannel(newChannel);
+    db.saveUsersAndChannels();
+    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
+    const ws: MockIWebSocket = new MockIWebSocket('https://test');
+    const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://qhdfgjhskdbv'));
+    joinChannel(channel, db, ws, cs);
+    expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
+    if (db.getChannel(channel.channelID) !== undefined) {
+      const currChannelUsers = db.getChannel(channel.channelID)!.users;
+      expect(['user1']).toEqual(currChannelUsers);
+    }
+    expect(db.getUser(newUser.user) !== undefined);
+    if (db.getUser(newUser.user) !== undefined) {
+      const currUserChannels = db.getUser(newUser.user)!.channels;
+      expect(['channelID']).toEqual(currUserChannels);
+    }
+    db.saveUsersAndChannels();
+  });
+  it('adds a second user to the same channel', () => {
+    db.loadUsersAndChannels();
+    const newChannel: Channel = {
+      name: 'channel',
+      id: 'channelID',
+      users: [],
+      messages: [],
+      files: [],
+    };
+    const newUser: User = {
+      user: 'user1',
+      hashed_pass: 'paswoord',
+      channels: [],
+      last_seen: 'today',
+      self_destruct: 'never',
+    };
+    const secondUser: User = {
+      user: 'user2',
+      hashed_pass: 'paswoord',
+      channels: [],
+      last_seen: 'today',
+      self_destruct: 'never',
+    };
+    db.addUser(newUser);
+    db.addUser(secondUser);
+    db.addChannel(newChannel);
+    db.saveUsersAndChannels();
+    const ws: MockIWebSocket = new MockIWebSocket('https://test');
+    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
+    const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user2', action: 'join' };
+    const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://shdgvc'));
+    joinChannel(channel, db, ws, cs);
+    joinChannel(channel2, db, ws, cs);
+    expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
+    if (db.getChannel(channel.channelID) !== undefined) {
+      const currChannelUsers = db.getChannel(channel.channelID)!.users;
+      expect(['user1', 'user2']).toEqual(currChannelUsers);
+    }
+    expect(db.getUser(secondUser.user) !== undefined).toEqual(true);
+    if (db.getUser(secondUser.user) !== undefined) {
+      const currUserChannels = db.getUser(secondUser.user)!.channels;
+      expect(['channelID']).toEqual(currUserChannels);
+    }
+  });
+  db.saveUsersAndChannels();
+});
+
+describe('LeaveChannel test', () => {
+  const db: Query = new Query(
+    file_name_leave,
+    './database-files/database-test/database-messages-test-js',
+    './database-files/database-test/database-files-shared-js',
+  );
+  it('removes user1 from the channel', () => {
+    db.loadUsersAndChannels();
+    const newChannel: Channel = {
+      name: 'channel',
+      id: 'channelID',
+      users: [],
+      messages: [],
+      files: [],
+    };
+    const newUser: User = {
+      user: 'user1',
+      hashed_pass: 'paswoord',
+      channels: [],
+      last_seen: 'today',
+      self_destruct: 'never',
+    };
+    db.addUser(newUser);
+    db.addChannel(newChannel);
+    db.saveUsersAndChannels();
+    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
+    const ws: MockIWebSocket = new MockIWebSocket('https://test');
+    const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://dsxfcgh'));
+    joinChannel(channel, db, ws, cs);
+    const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'leave' };
+    leaveChannel(channel2, db, ws, cs);
+    expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
+    if (db.getChannel(channel.channelID) !== undefined) {
+      const currChannelUsers = db.getChannel(channel.channelID)!.users;
+      expect([]).toEqual(currChannelUsers);
+    }
+    expect(db.getUser('user1') !== undefined).toEqual(true);
+    if (db.getUser('user1') !== undefined) {
+      const currUserChannels = db.getUser('user1')!.channels;
+      expect(currUserChannels).toEqual([]);
+    }
+  });
+  db.saveUsersAndChannels();
+});
+
+afterEach(() => {
+  const originalContent = {
+    clients: [],
+    channels: [],
+  };
+
+  const filePath_join = file_name_join;
+  const filePath_leave = file_name_leave;
+  fs.writeFileSync(filePath_join, JSON.stringify(originalContent, null, 2));
+  fs.writeFileSync(filePath_leave, JSON.stringify(originalContent, null, 2));
+});

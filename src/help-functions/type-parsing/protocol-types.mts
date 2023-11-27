@@ -41,13 +41,79 @@ export const ChannelInfoSchema = z.object({
 });
 export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
 
+export const ViewChannel = z.string();
+export type ViewChannel = z.infer<typeof ViewChannel>;
+
+export const ViewChannelResponse = z.array(z.string());
+export type ViewChannelResponse = z.infer<typeof ViewChannelResponse>;
+
 export const MessageInfo = z.object({
   M_id: z.string(),
   time: z.string(),
   sender: z.string(),
   to: z.string(),
   msg: z.string(),
+  channel: z.string(),
 });
 export type MessageInfo = z.infer<typeof MessageInfo>;
 
-export const typeList = ['Not_Implemented', 'Test', 'FileSharing', 'RequestFile', 'ChannelInfoSchema', 'MessageInfo'];
+export const Login = z.object({
+  username: z.string(),
+  password: z.number(),
+});
+export type Login = z.infer<typeof Login>;
+
+export const Register = z.object({
+  username: z.string(),
+  password: z.number(),
+  nickname: z.string().optional(),
+});
+export type Register = z.infer<typeof Register>;
+
+export const LoginResponse = z.object({
+  goal: z.string(),
+  success: z.string(),
+  message: z.string(),
+});
+export type LoginResponse = z.infer<typeof LoginResponse>;
+
+export const UserInfo = z.string();
+export type UserInfo = z.infer<typeof UserInfo>;
+
+export const LogoutInfo = z.string();
+export type LogoutInfo = z.infer<typeof LogoutInfo>;
+
+export const LoginInfo = z.string();
+export type LoginInfo = z.infer<typeof LogoutInfo>;
+
+export const MessageResponse = z.object({
+  action: z.string(),
+  sender: z.string(),
+  channel: z.string(),
+  message: z.string(),
+});
+export type MessageResponse = z.infer<typeof MessageResponse>;
+
+export const ChannelResponse = z.object({
+  goal: z.string(),
+  message: z.string(),
+});
+export type ChannelResponse = z.infer<typeof ChannelResponse>;
+
+export const typeList = [
+  'Not_Implemented',
+  'Test',
+  'FileSharing',
+  'ChannelInfoSchema',
+  'MessageInfo',
+  'Login',
+  'Register',
+  'LoginResponse',
+  'UserInfo',
+  'ViewChannel',
+  'ViewChannelResponse',
+  'LogoutInfo',
+  'ChannelResponse',
+  'MessageResponse',
+  'LoginInfo',
+];
