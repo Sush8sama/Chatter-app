@@ -1,11 +1,11 @@
 import WebSocket from 'ws';
 import { parseMessageFromServer } from '../help-functions/type-parsing/data-parser.mjs';
 import { sendUserMessages } from './chat-client-send-messages.mjs';
-import { readFileSync } from 'fs';
 import { connect } from '../help-functions/login/login.mjs';
 //const ws = new WebSocket('ws://127.0.0.1:8080/');
 
 const ws = new WebSocket('wss://127.0.0.1:8080/', { rejectUnauthorized: false });
+let userOpenChannel: string | undefined;
 
 ws.on('open', () => {
   loginScreen();
