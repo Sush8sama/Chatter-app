@@ -11,6 +11,7 @@ import {
   parseMessageFromServer,
   sendData,
 } from '../help-functions/type-parsing/data-parser.mjs';
+import { getProductionDb } from '../database/path-helper.mjs';
 
 async function flushPromises() {
   await new Promise<void>((resolve) => setTimeout(resolve));
@@ -18,7 +19,8 @@ async function flushPromises() {
 
 const fakeURL = 'ws://fake-url-1';
 const wss = new MockWebSocketServer(fakeURL);
-const chatServer = new ChatServer(wss);
+const db = getProductionDb();
+const chatServer = new ChatServer(wss, db);
 const serverSpy = vi.spyOn(chatServer, 'onClientRawMessage');
 const receivedData = new Array<string>();
 // const ws = new WebSocket(fakeURL);
@@ -60,6 +62,26 @@ describe('ChatServer', () => {
     const parsed = parseMessageFromClient(wss.data[0] as Buffer, chatServer, ws1);
     expect(parsed).toEqual(test);
     expect(receivedData).toEqual(['data', 'data']);
+  });
+  it('loads the database', () => {
+    const spy = vitest.spyOn(db, 'loadUsersAndChannels');
+    chatServer.onServerStart();
+    expect(spy).toHaveBeenCalled();
+  });
+  it('saves the database', () => {
+    const spy = vitest.spyOn(db, 'saveUsersAndChannels');
+    chatServer.onServerClose();
+    expect(spy).toHaveBeenCalled();
+  });
+  it('purges the database', () => {
+    const spy = vitest.spyOn(db, 'databasePurge');
+    chatServer.onServerStart();
+    expect(spy).toHaveBeenCalled();
+  });
+  it('purges the database every day', () => {
+    const spy = vitest.spyOn(global, 'setInterval');
+    chatServer.onServerStart();
+    expect(spy).toHaveBeenCalled();
   });
   //placeholder test
   it('debugs on client close', () => {
