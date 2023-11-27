@@ -43,7 +43,7 @@ describe('Db helper', () => {
     const uniqueIdentifier = createSeparateFiles(__filename);
     const fileExtension = __filename.split('.').pop();
     expect(uniqueIdentifier).toEqual('-' + fileExtension);
-    const testDbPath = 'chat-server-test' + uniqueIdentifier;
+    const testDbPath = 'dh-helper-test' + uniqueIdentifier;
     createTestDb(testDbPath);
     const dbPath = path.join(getProjectDirectory(), testDbPath);
     let dbExists = existsSync(dbPath);
