@@ -13,11 +13,14 @@ import type { WebSocket } from 'ws';
 import path from 'path';
 import type { ChannelId, UserId } from '../../protocol/proto.mjs';
 import { decode_huffman, encode_huffman } from '../huffman-coding/huffman-code.mjs';
-import type { FileSharing, RequestFile } from '../type-parsing/protocol-types.mjs';
+import { MessageInfo, type FileSharing, type RequestFile } from '../type-parsing/protocol-types.mjs';
 import { sendData } from '../type-parsing/data-parser.mjs';
 import { Query } from '../../database/queries.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
+import { getDatabaseDirectory, getProjectDirectory } from '../../database/db-helper.mjs';
+import { passwordHash } from '../../Password-Hash/password-hash.mjs';
+import { handleMessage } from '../../chat-message/messages.mjs';
 
 export function bytesToString(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString('utf8');
@@ -27,32 +30,16 @@ export function stringToBytes(str: string): Uint8Array {
   return Uint8Array.from(Buffer.from(str));
 }
 
-function getProjectDirectory(): string {
-  const projectName = 'team-07';
-  const projectLocation = path.resolve('.').split(projectName)[0];
-  if (projectLocation === undefined) throw new Error('Project location not found'); 
-  return path.join(projectLocation, projectName);
-}
-
-function getDatabaseDirectory(): string {
-  const projectLocation = getProjectDirectory();
-  return path.join(projectLocation, 'database-files');
-}
-
-function getDownloadsDirectory(): string {
-  const projectLocation = getProjectDirectory();
-  return path.join(projectLocation, 'dowloads');
-}
-
 /**
  * Generate a random file ID. 
  * Assumes userId is already unique. 
- * Adds a random string to the end of the userId to ensure uniqueness between files from the same user.
+ * Adds a random number to the end of the userId to ensure uniqueness between files from the same user.
  * @param userId
  * @returns a random file ID.
  */
 function generateRandomFileId(userId: UserId): string {
-  return userId + '-' + Math.random().toString(36).slice(2, 9);
+  const hashedUserId = passwordHash(userId).toString();
+  return hashedUserId + Math.random().toString().slice(2, 9);
 }
 
 /**
@@ -107,21 +94,34 @@ export async function sendFile(
  * @param chatServer
  * @returns Error if the file could not be saved, void otherwise.
  */
-export async function handleFileUpload(fileSharing: FileSharing, chatServer: ChatServer): Promise<Error | void> {
-  const userId = fileSharing.from;
+export async function handleFileUpload(fileSharing: FileSharing, chatServer: ChatServer, ws: IWebSocket) {
+  const userId = chatServer.getUserByWs(ws);
+  const db = chatServer.db;
+  if (userId === undefined) {
+    console.log('Could not find user');
+    return;
+  }
   // save JSON file to server
-  const dbPath = getDatabaseDirectory();
-  const query = new Query(
-    path.join(dbPath, 'database-clients-channels.json'),
-    path.join(dbPath, 'database-messages'),
-    path.join(dbPath, 'database-shared-files'),
-  );
   const fileId = generateRandomFileId(userId);
-  const res = query.addFile(userId, fileSharing);
-  if (!res) return Promise.reject(new Error('Could not save file'));
-  // TODO: send message to all clients in channel
+  fileSharing.from = userId;
+  const res = db.addFile(fileId, fileSharing);
+  if (!res) {
+    console.log('Could not save file');
+    return;
+  }
+  // send message to all clients in channel
+  const message: MessageInfo = MessageInfo.parse({
+    M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
+    time: new Date(Date.now()).toUTCString(),
+    sender: userId,
+    msg: `shared ${fileSharing.fileName}, type "download_file ${fileId}" to download the file`,
+    channel: fileSharing.to,
+    to: '',
+  });
+
+  handleMessage(message, db, chatServer);
+  db.saveUsersAndChannels();
   console.log('file saved with id: ' + fileId);
-  return Promise.resolve();
 }
 
 /**
@@ -147,22 +147,17 @@ export function requestFile(
  * @param requestFile
  * @param ws
  */
-export function handleFileRequest(requestFile: RequestFile, ws: IWebSocket) {
+export function handleFileRequest(requestFile: RequestFile, chatServer: ChatServer, ws: IWebSocket) {
   const fileId = requestFile.fileID;
-  const dbPath = getDatabaseDirectory();
-  const query = new Query(
-    path.join(dbPath, 'database-clients-channels.json'),
-    path.join(dbPath, 'database-messages'),
-    path.join(dbPath, 'database-shared-files'),
-  );
-  const fileSharing = query.getFile(fileId);
+  const db = chatServer.db;
+  const fileSharing = db.getFile(fileId);
   if (fileSharing === undefined) return;
   sendData(JSON.stringify(fileSharing), 'FileSharing', ws);
 }
 
 /**
  * Client side function. Decode a shared file using it's metadata and save decoded file to disk.
- * @param fileSharing 
+ * @param fileSharing
  */
 export function handleFileDownload(fileSharing: FileSharing) {
   const binaryFileData = fileSharing.fileData;
@@ -174,7 +169,10 @@ export function handleFileDownload(fileSharing: FileSharing) {
   const textFileStream = decode_huffman(encoded_huffman_type);
 
   // save file to client
-  const downloadDirectory = getDownloadsDirectory();
+  const projectLocation = getProjectDirectory();
+  const downloadDirectory = path.join(projectLocation, 'downloads');
+
   const filePath = path.join(downloadDirectory, fileSharing.fileName);
+
   writeFile(filePath, textFileStream, (err) => {console.log("File could not be downloaded: ", err);});
 }

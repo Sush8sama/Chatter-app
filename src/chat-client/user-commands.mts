@@ -412,6 +412,7 @@ export const commandRegistry: Record<string, Command> = {
   send: new SendCommand(),
   send_private: new SendPrivateCommand(),
   send_file: new SendFileCommand(),
+  download_file: new DownloadFileCommand(),
   logout: new LogoutCommand(),
   help: new HelpCommand(),
 };

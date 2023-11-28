@@ -104,6 +104,7 @@ export const typeList = [
   'Not_Implemented',
   'Test',
   'FileSharing',
+  'RequestFile',
   'ChannelInfoSchema',
   'MessageInfo',
   'Login',

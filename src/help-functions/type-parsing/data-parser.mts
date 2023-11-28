@@ -95,12 +95,12 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     case 'FileSharing': {
       const parsed = FileSharing.parse(JSON.parse(string));
-      void handleFileUpload(parsed, chatServer);
+      void handleFileUpload(parsed, chatServer, ws);
       return;
     }
     case 'RequestFile': {
       const parsed = RequestFile.parse(JSON.parse(string));
-      handleFileRequest(parsed, ws);
+      handleFileRequest(parsed, chatServer, ws);
       return;
     }
     case 'ChannelInfoSchema': {
@@ -198,6 +198,11 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       return parsed.data.toString();
     }
     case 'FileSharing': {
+      const parsed = FileSharing.parse(JSON.parse(string));
+      handleFileDownload(parsed);
+      return;
+    }
+    case 'RequestFile': {
       const parsed = FileSharing.parse(JSON.parse(string));
       handleFileDownload(parsed);
       return;
