@@ -15,7 +15,6 @@ import {
   ViewChannel,
   ViewChannelResponse,
   MessageResponse,
-  LogoutInfo,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -24,7 +23,6 @@ import { serverLogin, serverRegister } from '../login/login.mjs';
 import { handleMessage } from '../../chat-message/messages.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { viewChannels } from '../../chat-channel/view-channels.mjs';
-import { constants } from 'buffer';
 
 /**
  * Send data to the server or client.
@@ -114,7 +112,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
           createChannel(channel, db, ws);
           break;
         case 'open':
-          openChannel(channel, db, ws);
+          openChannel(channel, db, ws, chatServer);
           break;
         case 'close':
           closeChannel(channel, db, ws);

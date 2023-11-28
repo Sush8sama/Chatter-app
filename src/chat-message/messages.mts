@@ -16,6 +16,18 @@ export interface MessageInfo {
   msg: string;
 }
 
+export const availableColors: string[] = [
+  '\x1b[34m',
+  '\x1b[35m',
+  '\x1b[36m',
+  '\x1b[37m',
+  '\x1b[33m',
+  '\x1b[31m',
+  '\x1b[32m',
+  '\x1b[90m',
+];
+export const white: string = '\x1b[37m';
+
 //handles message of type Messageinfo
 export function handleMessage(message: MessageInfo, db: Query, chatServer: ChatServer) {
   let target_person = '';
@@ -87,9 +99,17 @@ function fixChannels(newMessage: Message, db: Query, channel_of_message: Channel
 
 function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
+  let color: string = white;
+  const currChannel = db.getChannel(message.channel);
+  if (currChannel !== undefined) {
+    const tmp = availableColors[currChannel.users.indexOf(message.sender) % availableColors.length];
+    if (tmp !== undefined) {
+      color = tmp;
+    }
+  }
   const response: MessageResponse = {
     action: 'all',
-    sender: message.sender,
+    sender: color + message.sender + ':' + white,
     channel: message.channel,
     message: message.msg,
   };
@@ -106,15 +126,22 @@ function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: Ch
   }
 }
 
-function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
+export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
+  let color: string = white;
+  const currChannel = db.getChannel(message.channel);
+  if (currChannel !== undefined) {
+    const tmp = availableColors[currChannel.users.indexOf(message.sender) % availableColors.length];
+    if (tmp !== undefined) {
+      color = tmp;
+    }
+  }
   const response: MessageResponse = {
     action: 'private',
-    sender: message.sender,
+    sender: color + message.sender + ' (private):' + white,
     channel: message.channel,
     message: message.msg,
   };
-
   const sendTo = [message.sender, message.to];
   for (const user of sendTo) {
     const client_ws = chatServer.getUserById(user);

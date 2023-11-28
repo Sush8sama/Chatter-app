@@ -9,6 +9,7 @@ import {
   LogoutInfo,
   ViewChannel,
 } from '../help-functions/type-parsing/protocol-types.mjs';
+import { getUserOpenChannel } from './chat-client.mjs';
 
 interface Command {
   description: string;
@@ -230,7 +231,7 @@ class SendCommand implements Command {
  */
 class SendPrivateCommand implements Command {
   description = 'Send a message in a channel to a specific person.';
-  expectedArgs = 3;
+  expectedArgs = 2;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
@@ -246,15 +247,15 @@ class SendPrivateCommand implements Command {
       M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
       time: new Date(Date.now()).toUTCString(),
       sender: '',
-      msg: params.splice(2).join(' '),
-      channel: params[1],
+      msg: params.splice(1).join(' '),
+      channel: getUserOpenChannel().split(' ')[0],
       to: params[0],
     });
     const messageString = JSON.stringify(message, null);
     sendData(messageString, 'MessageInfo', ws);
   }
   getHelpMessage() {
-    return 'Usage: send_private <usernamer of receiver> <channelname> <message>';
+    return 'Usage: send_private <usernamer of receiver> <message>';
   }
 }
 
@@ -355,7 +356,7 @@ class HelpCommand implements Command {
 }
 
 function checkValidity(command: string, expectedArgs: number, paramsLength: number): boolean {
-  if (command === 'send') {
+  if (command === 'send' || command === 'send_private') {
     if (paramsLength >= expectedArgs) {
       return true;
     }

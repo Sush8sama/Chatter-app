@@ -67,7 +67,7 @@ describe('Case tests', () => {
   });
   it('login request from client', () => {
     const login: Login = {
-      username: 'lol',
+      username: 'test1234567876543212345678',
       password: 123,
     };
     const loginCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Login')));
@@ -78,7 +78,7 @@ describe('Case tests', () => {
   });
   it('register request from client', () => {
     const register: Register = {
-      username: 'lol',
+      username: 'test1234567876543212345678',
       password: 123,
       nickname: 'haha',
     };

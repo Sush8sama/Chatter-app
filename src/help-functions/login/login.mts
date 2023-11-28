@@ -16,7 +16,7 @@ import { ChatServer } from '../../chat-server/chat-server.mjs';
 // update self destruct time?
 
 export async function connect(ws: WebSocket): Promise<Error | void> {
-  console.log('Welcome to the login/register page.');
+  console.log('\x1b[1m%s\x1b[0m', 'Welcome to the team 07 chatapp!');
   return await ask(ws);
 }
 
@@ -25,10 +25,10 @@ async function ask(ws: WebSocket): Promise<Error | void> {
     input: process.stdin,
     output: process.stdout,
   });
-  const input = await rl.question('Login or register (l/r/exit)');
-  if (input === 'l') {
-    const username = await rl.question('Username (email):');
-    const passwordString = await rl.question('Password:');
+  const input = await rl.question('Do you want to login, register or exit?: ');
+  if (input === 'login') {
+    const username = await rl.question('Username (email): ');
+    const passwordString = await rl.question('Password: ');
     const password = passwordHash(passwordString);
     const login: Login = {
       username: username,
@@ -36,9 +36,9 @@ async function ask(ws: WebSocket): Promise<Error | void> {
     };
     rl.close();
     sendData(JSON.stringify(login), 'Login', ws);
-  } else if (input === 'r') {
-    const username = await rl.question('Username (email):\n');
-    const nickname = await rl.question("Nickname, leave empty if you don't want a nickname:\n");
+  } else if (input === 'register') {
+    const username = await rl.question('Username (email): ');
+    const nickname = await rl.question("Nickname (press enter if you don't want a nickname): ");
     rl.close();
     const passwordString = await askPassword();
     if (passwordString === '') {
@@ -80,12 +80,12 @@ async function askPassword(): Promise<string> {
     input: process.stdin,
     output: process.stdout,
   });
-  const password = await rl.question('Please input your password, press enter without input to abort:\n');
+  const password = await rl.question('Please input your password, press enter to abort: ');
   if (password === '') {
     rl.close();
     return password;
   }
-  const repeat = await rl.question('Repeat password:\n');
+  const repeat = await rl.question('Repeat password: ');
   if (repeat !== '' && password !== repeat) {
     console.log('Passwords do not match!');
     rl.close();
@@ -155,7 +155,7 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
   db.saveUsersAndChannels();
   loginResponse.success = 'true';
   if (!chatServer.userOnline(register.username, ws)) {
-    loginResponse.message = 'Registration succesfull but login failed, returning to login page.'; // shoudl never happen
+    loginResponse.message = 'Registration succesfull but login failed, returning to login page.'; // should never happen
   } else {
     loginResponse.message = 'Registration successful, you are logged in.';
   }
