@@ -64,29 +64,31 @@ export function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
  */
 export function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket, chatServer: ChatServer) {
   db.loadUsersAndChannels();
-  let response: ChannelResponse;
   const oldChannel = db.getChannel(channelRequest.channelID);
   const oldUser = db.getUser(channelRequest.user);
+  const response = {
+    goal: 'channel',
+    message: ``,
+  };
   if (oldChannel !== undefined && oldUser !== undefined) {
-    for (const user of oldChannel.users) {
-      if (channelRequest.user === user) {
-        oldChannel.users.splice(oldChannel.users.indexOf(channelRequest.user, 0), 1);
-        oldUser.channels.splice(oldUser.channels.indexOf(channelRequest.channelID, 0), 1);
-        db.updateUser(oldUser);
-        db.updateChannel(oldChannel);
-        db.saveUsersAndChannels();
+    if (oldUser.channels.indexOf(oldChannel.name) === -1) {
+      response.message =
+        `Failed to leave channel '` + channelRequest.channelName + `'. Reason: you are not in this channel.`;
+    } else {
+      for (const user of oldChannel.users) {
+        if (channelRequest.user === user) {
+          oldChannel.users.splice(oldChannel.users.indexOf(channelRequest.user, 0), 1);
+          oldUser.channels.splice(oldUser.channels.indexOf(channelRequest.channelID, 0), 1);
+          db.updateUser(oldUser);
+          db.updateChannel(oldChannel);
+          db.saveUsersAndChannels();
+        }
       }
+      sendToAllJoinedUsers(channelRequest, db, chatServer);
+      response.message = `You left channel '` + channelRequest.channelName + `'.`;
     }
-    sendToAllJoinedUsers(channelRequest, db, chatServer);
-    response = {
-      goal: 'channel',
-      message: `You left channel '` + channelRequest.channelName + `'.`,
-    };
   } else {
-    response = {
-      goal: 'channel',
-      message: `Failed to leave channel '` + channelRequest.channelName + `'. Reason: channel does not exist.`,
-    };
+    response.message = `Failed to leave channel '` + channelRequest.channelName + `'. Reason: channel does not exist.`;
   }
   sendData(JSON.stringify(response), 'ChannelResponse', ws);
   db.saveUsersAndChannels();

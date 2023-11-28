@@ -88,7 +88,7 @@ ws.on('message', (data) => {
           if (parsedList[3] === getUserOpenChannel().split(' ')[0]) {
             console.log('\r\x1b[1m%s\x1b[0m', parsedList[2], parsedList[4]);
           } else {
-            console.log('\rYou have a new message in channel %s.', parsedList[3]);
+            console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m.', parsedList[3]);
           }
           console.log('');
           process.stdout.write(getUserOpenChannel());
@@ -96,7 +96,7 @@ ws.on('message', (data) => {
           if (parsedList[3] === getUserOpenChannel().split(' ')[0]) {
             console.log(`\r\x1b[1m%s\x1b[0m`, parsedList[2], parsedList[4]);
           } else {
-            console.log('\rYou have a new message in channel %s.', parsedList[3]);
+            console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m', parsedList[3]);
           }
           console.log('');
           process.stdout.write(getUserOpenChannel());
