@@ -22,7 +22,7 @@ interface Command {
  * Creates a new channel.
  */
 class CreateChannelCommand implements Command {
-  description = 'Create a new channel.';
+  description = 'Create a new channel. (Main)';
   expectedArgs = 1;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -53,7 +53,7 @@ class CreateChannelCommand implements Command {
  * View all joined channels.
  */
 class ViewJoinedChannelsCommand implements Command {
-  description = 'View all joined channels.';
+  description = 'View all joined channels. (Main)';
   expectedArgs = 0;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -79,7 +79,7 @@ class ViewJoinedChannelsCommand implements Command {
  * Join a channel.
  */
 class JoinChannelCommand implements Command {
-  description = 'Join a channel.';
+  description = 'Join a channel. (Main)';
   expectedArgs = 1;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -110,7 +110,7 @@ class JoinChannelCommand implements Command {
  * Leave a channel.
  */
 class LeaveChannelCommand implements Command {
-  description = 'Leave a channel.';
+  description = 'Leave a channel. (Main)';
   expectedArgs = 1;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -138,7 +138,7 @@ class LeaveChannelCommand implements Command {
 }
 
 class OpenChannelCommand implements Command {
-  description = 'Opens a channel and shows all messages in that channel.';
+  description = 'Opens a channel and shows all messages in that channel. (Main)';
   expectedArgs = 1;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -166,7 +166,7 @@ class OpenChannelCommand implements Command {
 }
 
 class CloseChannelCommand implements Command {
-  description = 'Closes a channel.';
+  description = 'Closes a channel. (Channel)';
   expectedArgs = 1;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -197,7 +197,7 @@ class CloseChannelCommand implements Command {
  * Send a message in a channel.
  */
 class SendCommand implements Command {
-  description = 'Send a message in a channel.';
+  description = 'Send a message in a channel. (Channel)';
   expectedArgs = 2;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -230,7 +230,7 @@ class SendCommand implements Command {
  * Send a private message in a channel.
  */
 class SendPrivateCommand implements Command {
-  description = 'Send a message in a channel to a specific person.';
+  description = 'Send a message in a channel to a specific person. (Channel)';
   expectedArgs = 2;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -263,7 +263,7 @@ class SendPrivateCommand implements Command {
  * Send a file in a channel.
  */
 class SendFileCommand implements Command {
-  description = 'Send a file in a channel.';
+  description = 'Send a file in a channel. (Channel)';
   expectedArgs = 1;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -287,7 +287,7 @@ class SendFileCommand implements Command {
  * Logs a user out.
  */
 class LogoutCommand implements Command {
-  description = 'Log a user out.';
+  description = 'Log a user out. (Main)';
   expectedArgs = 0;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -314,7 +314,13 @@ class LogoutCommand implements Command {
  * Shows all the available
  */
 class HelpCommand implements Command {
-  description = 'Display all available commands.';
+  description =
+    'Display all available commands.' +
+    '\n' +
+    '\n' +
+    '                      (Main) --> Useable outside channels' +
+    '\n' +
+    '                      (Channel) --> Useable inside channels';
   execute(params: string[]) {
     const [commandName] = params;
     if (commandName) {
@@ -377,11 +383,11 @@ export const commandRegistry: Record<string, Command> = {
   join: new JoinChannelCommand(),
   leave: new LeaveChannelCommand(),
   open_channel: new OpenChannelCommand(),
-  close_channel: new CloseChannelCommand(),
+  logout: new LogoutCommand(),
   view_channels: new ViewJoinedChannelsCommand(),
+  close_channel: new CloseChannelCommand(),
   send: new SendCommand(),
   send_private: new SendPrivateCommand(),
   send_file: new SendFileCommand(),
-  logout: new LogoutCommand(),
   help: new HelpCommand(),
 };

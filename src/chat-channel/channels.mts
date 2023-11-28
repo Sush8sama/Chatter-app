@@ -181,15 +181,27 @@ function showAllChannelMessages(user: string, channel: Channel, db: Query, chatS
   const messages = db.loadMessagesFrom(channel.id, 100);
   if (messages !== undefined && messages.length > 0) {
     for (const message of messages) {
-      const currMessage: MessageInfo = MessageInfo.parse({
-        M_id: message.M_id,
-        time: message.time,
-        sender: message.sender,
-        to: user,
-        msg: message.msg,
-        channel: message.channel,
-      });
-      sendOpenChannelMessages(currMessage, db, chatServer);
+      if (message.to === undefined) {
+        const currMessage: MessageInfo = MessageInfo.parse({
+          M_id: message.M_id,
+          time: message.time,
+          sender: message.sender,
+          to: user,
+          msg: message.msg,
+          channel: message.channel,
+        });
+        sendOpenChannelMessages(currMessage, db, chatServer);
+      } else if (message.to === user || message.sender === user) {
+        const currMessage: MessageInfo = MessageInfo.parse({
+          M_id: message.M_id,
+          time: message.time,
+          sender: message.sender + ' (private)',
+          to: message.to,
+          msg: message.msg,
+          channel: message.channel,
+        });
+        sendOpenChannelMessages(currMessage, db, chatServer);
+      }
     }
   }
 }
