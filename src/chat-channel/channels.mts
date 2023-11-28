@@ -71,7 +71,8 @@ export function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
     message: ``,
   };
   if (oldChannel !== undefined && oldUser !== undefined) {
-    if (oldUser.channels.indexOf(oldChannel.name) === -1) {
+    if (oldUser.channels.indexOf(oldChannel.id) === -1) {
+      console.log('test');
       response.message =
         `Failed to leave channel '` + channelRequest.channelName + `'. Reason: you are not in this channel.`;
     } else {
