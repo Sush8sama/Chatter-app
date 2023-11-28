@@ -23,7 +23,6 @@ import { serverLogin, serverRegister } from '../login/login.mjs';
 import { handleMessage } from '../../chat-message/messages.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { viewChannels } from '../../chat-channel/view-channels.mjs';
-import path from 'path';
 
 /**
  * Send data to the server or client.
