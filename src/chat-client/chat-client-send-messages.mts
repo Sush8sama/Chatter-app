@@ -19,6 +19,7 @@ async function sendUserMessage(ws: WebSocket): Promise<void> {
     rl.question(getUserOpenChannel(), (message) => {
       handleUserMessage(message, ws);
       resolve();
+      rl.close();
     });
   });
 }
