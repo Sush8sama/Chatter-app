@@ -324,8 +324,8 @@ class SendFileCommand implements Command {
     if (!checkValidity('send_file', this.expectedArgs, params.length)) {
       return;
     }
-    const channelId = params[0];
-    const filePath = params[1];
+    const channelId = getUserOpenChannel();
+    const filePath = params[0];
     if (channelId === undefined || filePath === undefined) return;
     void sendFile(channelId, filePath, ws);
   }

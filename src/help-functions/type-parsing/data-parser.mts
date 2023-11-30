@@ -206,7 +206,6 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       return parsed.data.toString();
     }
     case 'FileSharing': {
-      console.log('FileSharing download');
       handleFileDownload(bytes);
       return;
     }
