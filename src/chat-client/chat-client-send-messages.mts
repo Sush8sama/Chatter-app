@@ -49,12 +49,16 @@ function handleUserMessage(message: string, ws: WebSocket) {
       if (validCommandsOpenChannel.indexOf(messageSplit[0]) === -1) {
         const channel = getUserOpenChannel().split(' ')[0];
         command = 'send';
+        process.stdout.write('\x1b[1A\x1b[2K');
         if (channel !== undefined) {
           params = [channel].concat(messageSplit);
         } else {
           params = messageSplit;
         }
       } else {
+        if (messageSplit[0] === 'send_private') {
+          process.stdout.write('\x1b[1A\x1b[2K');
+        }
         command = messageSplit[0];
         params = messageSplit.slice(1);
       }
