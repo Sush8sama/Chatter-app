@@ -19,7 +19,7 @@ import {
   stringToBytes,
 } from './file-sharing.mjs';
 import { encode_huffman } from '../huffman-coding/huffman-code.mjs';
-import { createReadStream, mkdirSync, readFileSync, rmSync } from 'fs';
+import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync } from 'fs';
 import { createSeparateFiles, createTestDb, deleteTestDb, getProjectDirectory } from '../../database/db-helper.mjs';
 import type { User, Channel } from '../../database/interfaces.mjs';
 import { typeList, type RequestFile } from '../type-parsing/protocol-types.mjs';
@@ -56,6 +56,7 @@ const channel: Channel = {
 
 // file
 const fileName = 'huffman-test.txt';
+const fileName2 = 'huffman-test (1).txt';
 const testFile = './src/help-functions/huffman-coding/huffman-test.txt';
 const huffman = await encode_huffman(createReadStream(testFile));
 const decodeBitLength = huffman.decode_information.length;
@@ -213,6 +214,10 @@ describe('File sharing', () => {
       return;
     }
     expect(downloadedFile).toEqual(ogFile);
+
+    handleFileDownload(data, testDir);
+    const filePath2 = path.join(absTestDir, fileName2);
+    expect(existsSync(filePath2)).toEqual(true);
   });
 });
 

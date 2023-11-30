@@ -207,6 +207,13 @@ export function handleFileRequest(requestFile: RequestFile, chatServer: ChatServ
   sendData(data, 'FileSharing', ws);
 }
 
+function addVersionNumber(filePath: string, version: number): string {
+  const extensionIndex = filePath.lastIndexOf('.');
+  const filePathWithoutExtension = filePath.slice(0, extensionIndex);
+  const fileExtension = filePath.slice(extensionIndex);
+  return filePathWithoutExtension + ` (${version})` + fileExtension;
+}
+
 /**
  * Client side function. Decode a shared file using it's metadata and save decoded file to disk.
  * @param fileSharing
@@ -219,7 +226,16 @@ export function handleFileDownload(bytes: Uint8Array, relPath: string = 'downloa
   const projectLocation = getProjectDirectory();
   const downloadDirectory = path.join(projectLocation, relPath);
 
-  const filePath = path.join(downloadDirectory, fileSharing.fileName);
+  let filePath = path.join(downloadDirectory, fileSharing.fileName);
+
+  // add version number if file already exists
+  if (existsSync(filePath)) {
+    let version = 1;
+    while (existsSync(addVersionNumber(filePath, version))) {
+      version++;
+    }
+    filePath = addVersionNumber(filePath, version);
+  }
 
   writeFileSync(filePath, textFileStream);
 }
