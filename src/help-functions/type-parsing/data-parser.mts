@@ -4,7 +4,6 @@
 import { WebSocket, type RawData } from 'ws';
 import {
   ChannelInfoSchema,
-  FileSharing,
   Test,
   Login,
   Register,
@@ -30,12 +29,12 @@ import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file
 
 /**
  * Send data to the server or client.
- * Takes string from zodobject as input (JSON.stringify(zodobject)), string (name of zod object/type) and WebSocket as input.
+ * Takes a buffer with custom data or a string from zodobject as input (JSON.stringify(zodobject)), string (name of zod object/type) and WebSocket as input.
  */
-export function sendData(objectString: string, command: string, ws: WebSocket | IWebSocket): void {
+export function sendData(data: string | Buffer, command: string, ws: WebSocket | IWebSocket): void {
   const typeNumber = typeList.indexOf(command);
   if (typeNumber === -1) throw new Error('type not found for command: ' + command + '');
-  const bytes = Buffer.from(objectString);
+  const bytes = Buffer.from(data);
   const commandbyte = Buffer.from(String.fromCharCode(typeNumber));
   const dataToSend = Buffer.concat([commandbyte, bytes]);
   ws.send(dataToSend);
@@ -45,7 +44,7 @@ export function sendData(objectString: string, command: string, ws: WebSocket | 
  * Extract the type and message from the received data.
  * Takes RawData as input.
  */
-export function preParseMessage(data: RawData): [string, string] {
+export function preParseMessage(data: RawData): [string, Uint8Array] {
   const dataBuffer = Array.isArray(data) ? Buffer.concat(data) : Buffer.from(data);
   const bytes = dataBuffer as Uint8Array;
   const firstByte = bytes[0];
@@ -57,8 +56,7 @@ export function preParseMessage(data: RawData): [string, string] {
     throw new Error('undefined type');
   }
   const endbytes = bytes.slice(1);
-  const string = endbytes.toString();
-  return [typeString, string];
+  return [typeString, endbytes];
 }
 
 /**
@@ -70,7 +68,8 @@ export function preParseMessage(data: RawData): [string, string] {
 export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
   const db = chatServer.db;
   const preParsed = preParseMessage(data);
-  const [type, string] = preParsed;
+  const [type, bytes] = preParsed;
+  const string = bytes.toString();
   switch (type) {
     /**
      * Add a case for each zodobject.
@@ -94,8 +93,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       return parsed;
     }
     case 'FileSharing': {
-      const parsed = FileSharing.parse(JSON.parse(string));
-      void handleFileUpload(parsed, chatServer, ws);
+      void handleFileUpload(bytes, chatServer, ws);
       return;
     }
     case 'RequestFile': {
@@ -180,7 +178,8 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
  */
 export function parseMessageFromServer(data: RawData, ws: WebSocket): string | void {
   const preParsed = preParseMessage(data);
-  const [type, string] = preParsed;
+  const [type, bytes] = preParsed;
+  const string = bytes.toString();
   switch (type) {
     /**
      * Add a case for each zodobject.
@@ -198,13 +197,8 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       return parsed.data.toString();
     }
     case 'FileSharing': {
-      const parsed = FileSharing.parse(JSON.parse(string));
-      handleFileDownload(parsed);
-      return;
-    }
-    case 'RequestFile': {
-      const parsed = FileSharing.parse(JSON.parse(string));
-      handleFileDownload(parsed);
+      console.log('FileSharing download');
+      handleFileDownload(bytes);
       return;
     }
     case 'LoginResponse': {

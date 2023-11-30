@@ -3,7 +3,6 @@
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
 import type { ChannelId, UserId, MessageId, UserNick, ChannelName, FileId } from '../protocol/proto.mjs';
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'fs';
-import type { FileSharing } from '../help-functions/type-parsing/protocol-types.mjs';
 
 /**
  * a class with built-in functions to modify or request data from the database
@@ -196,16 +195,17 @@ export class Query {
   /**
    * adds file to database
    * @param id: id of File, has to be unique!
-   * @param file: FileSharing object
+   * @param file: file data
    * @returns boolean indicating succes
    */
-  addFile(id: FileId, file: FileSharing) {
-    if (existsSync(this.database_files + '/' + id + '.json')) return false;
-    if (!this.channels.some((c) => c.id === file.to)) return false;
-    writeFileSync(this.database_files + '/' + id + '.json', JSON.stringify(file, undefined, 2), 'utf-8');
+  addFile(id: FileId, channelId: string,  file: Uint8Array) {
+    if (existsSync(this.database_files + '/' + id + '.bin')) return false;
+    if (!this.channels.some((c) => c.id === channelId)) return false;
+    writeFileSync(this.database_files + '/' + id + '.bin', file);
     //add id to channel
     for (const channel of this.channels) {
-      if (channel.id === file.to) {
+      if (channel.id === channelId) {
+        console.log('added file to channel ' + channelId);
         channel.files.push(id);
         return true;
       }
@@ -324,13 +324,13 @@ export class Query {
    * @returns boolean indicating succes
    */
   removeFile(id: FileId) {
-    if (!existsSync(this.database_files + '/' + id + '.json')) return false;
+    if (!existsSync(this.database_files + '/' + id + '.bin')) return false;
     //remove file from channels
     for (const channel of this.channels) {
       channel.files = channel.files.filter((f) => f !== id);
     }
     //remove file itself
-    unlinkSync(this.database_files + '/' + id + '.json');
+    unlinkSync(this.database_files + '/' + id + '.bin');
     return true;
   }
 
@@ -425,10 +425,9 @@ export class Query {
    * @returns file if it exists, undefined otherwise
    */
   getFile(id: FileId) {
-    if (existsSync(this.database_files + '/' + id + '.json')) {
-      const data = readFileSync(this.database_files + '/' + id + '.json', 'utf-8');
-      const file = JSON.parse(data) as FileSharing;
-      return file;
+    if (existsSync(this.database_files + '/' + id + '.bin')) {
+      const data = readFileSync(this.database_files + '/' + id + '.bin');
+      return data;
     }
     return undefined;
   }

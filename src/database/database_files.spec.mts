@@ -4,7 +4,6 @@
 import { expect, describe, it, beforeEach } from 'vitest';
 import type { User, Channel } from './interfaces.mjs';
 import { Query } from './queries.mjs';
-import type { FileSharing } from '../help-functions/type-parsing/protocol-types.mjs';
 import { readFileSync, existsSync } from 'fs';
 
 let db: Query;
@@ -29,25 +28,18 @@ describe('we can give, get and remove files from the database', () => {
       self_destruct: '',
     };
     const channelTest: Channel = { name: 'testChannel', id: 'channel1', users: ['user1'], messages: [], files: [] };
-    const shared_file: FileSharing = {
-      from: 'user1',
-      to: 'channel1',
-      fileName: 'testFile',
-      fileData: 'blabla',
-      decodeData: 'blabla',
-    };
+    const shared_file = Buffer.from([1, 2, 3, 4, 5]);
     db.addUser(user1);
     db.addChannel(channelTest);
-    db.addFile('testFile', shared_file);
+    db.addFile('testFile', 'channel1', shared_file);
     expect(existsSync(file_name)).toEqual(true);
-    const data = readFileSync(file_name + '/testFile.json', 'utf-8');
-    const file = JSON.parse(data) as FileSharing;
+    const file = readFileSync(file_name + '/testFile.bin');
     expect(file).toEqual(shared_file);
     expect(db.getFile('random')).toEqual(undefined);
     expect(db.getFile('testFile')).toEqual(shared_file);
     expect(db.removeFile('random')).toEqual(false);
-    expect(existsSync(file_name + '/testFile.json')).toEqual(true);
+    expect(existsSync(file_name + '/testFile.bin')).toEqual(true);
     db.removeFile('testFile');
-    expect(existsSync(file_name + '/testFile.json')).toEqual(false);
+    expect(existsSync(file_name + '/testFile.bin')).toEqual(false);
   });
 });

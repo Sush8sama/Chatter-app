@@ -1,5 +1,5 @@
 // @author Wouter Lambrecht
-// @date 2023-11-20
+// @date 2023-11-28
 
 // File sharing flow:
 // 1. Client sends a file to the server
@@ -8,52 +8,94 @@
 // 4. Server sends the file to the client
 // 5. Client decodes the file and saves it to disk
 
-import { ReadStream, createReadStream, writeFile } from 'node:fs';
+import { ReadStream, createReadStream, writeFileSync } from 'node:fs';
 import type { WebSocket } from 'ws';
 import path from 'path';
-import type { ChannelId, UserId } from '../../protocol/proto.mjs';
-import { decode_huffman, encode_huffman } from '../huffman-coding/huffman-code.mjs';
-import { MessageInfo, type FileSharing, type RequestFile } from '../type-parsing/protocol-types.mjs';
+import type { ChannelId } from '../../protocol/proto.mjs';
+import { decode_huffman, encode_huffman, type encoded_huffman_type } from '../huffman-coding/huffman-code.mjs';
+import { MessageInfo, FileSharing, type RequestFile } from '../type-parsing/protocol-types.mjs';
 import { sendData } from '../type-parsing/data-parser.mjs';
-import { Query } from '../../database/queries.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
-import { getDatabaseDirectory, getProjectDirectory } from '../../database/db-helper.mjs';
-import { passwordHash } from '../../Password-Hash/password-hash.mjs';
+import { generateRandomFileId, getProjectDirectory } from '../../database/db-helper.mjs';
 import { handleMessage } from '../../chat-message/messages.mjs';
 
+/**
+ * Convert a byte list to a string.
+ */
 export function bytesToString(bytes: Uint8Array): string {
   return Buffer.from(bytes).toString('utf8');
 }
 
+/**
+ * Convert a string to a byte list.
+ */
 export function stringToBytes(str: string): Uint8Array {
   return Uint8Array.from(Buffer.from(str));
 }
 
 /**
- * Generate a random file ID. 
- * Assumes userId is already unique. 
- * Adds a random number to the end of the userId to ensure uniqueness between files from the same user.
- * @param userId
- * @returns a random file ID.
+ * Generate a byte list containing the file metadata, the file decode information and the file encoded data.
+ * Byte format:
+ * 0: json string length
+ * 1-x: json string
+ * x-y: decode info
+ * y-end: file data
  */
-function generateRandomFileId(userId: UserId): string {
-  const hashedUserId = passwordHash(userId).toString();
-  return hashedUserId + Math.random().toString().slice(2, 9);
+export function createByteFormat(
+  channelId: string,
+  fileName: string,
+  encoded_huffman_type: encoded_huffman_type,
+): Buffer {
+  const decodeInfoLength = encoded_huffman_type.decode_information.length;
+  const fileSharing: FileSharing = {
+    from: '',
+    to: channelId,
+    fileName: fileName,
+    decodeBitLength: decodeInfoLength,
+  };
+  const jsonString = JSON.stringify(fileSharing);
+  const jsonStringBytes = stringToBytes(jsonString);
+  const jsonStringLength = jsonStringBytes.length;
+  const result = Buffer.concat([
+    new Uint8Array([jsonStringLength]),
+    jsonStringBytes,
+    encoded_huffman_type.decode_information,
+    encoded_huffman_type.data,
+  ]);
+  return result;
+}
+
+/**
+ * Extract the file metadata, the file decode information and the file encoded data from a byte list.
+ */
+export function parseByteFormat(byteFormat: Uint8Array): [FileSharing, encoded_huffman_type] {
+  const jsonStringLength = byteFormat[0];
+  if (jsonStringLength === undefined) {
+    throw new Error('undefined jsonStringLength');
+  }
+  const jsonStringBytes = byteFormat.slice(1, jsonStringLength + 1);
+  const jsonString = bytesToString(jsonStringBytes);
+  const parsed = FileSharing.safeParse(JSON.parse(jsonString));
+  if (!parsed.success) {
+    throw new Error('parsing json failed');
+  }
+  const fileSharing = parsed.data;
+  const decodeInfoStart = jsonStringLength + 1;
+  const decodeInfoEnd = jsonStringLength + 1 + fileSharing.decodeBitLength;
+  const decodeInfo = byteFormat.slice(decodeInfoStart, decodeInfoEnd);
+  const fileData = byteFormat.slice(decodeInfoEnd);
+  const encoded_huffman_type: encoded_huffman_type = {
+    data: fileData,
+    decode_information: decodeInfo,
+  };
+  return [fileSharing, encoded_huffman_type];
 }
 
 /**
  * Client side function. Send a file compressed with Huffman coding to the server.
- * @param userId
- * @param channelId
- * @param filePath
- * @param ws
  */
-export async function sendFile(
-  channelId: ChannelId,
-  filePath: string,
-  ws: WebSocket,
-) {
+export async function sendFile(channelId: ChannelId, filePath: string, ws: WebSocket) {
   // check if file exists
   const textFileStream: ReadStream | undefined = await new Promise((resolve) => {
     const stream = createReadStream(filePath);
@@ -68,47 +110,40 @@ export async function sendFile(
     console.log('Could not open file');
     return;
   }
-  
+
   const fileName = path.basename(filePath);
 
-  let result; 
+  let result;
   try {
     result = await encode_huffman(textFileStream);
   } catch (error) {
     return;
   }
-
-  const fileSharing: FileSharing = {
-    from: '',
-    to: channelId,
-    fileName,
-    fileData: bytesToString(result.data),
-    decodeData: bytesToString(result.decode_information),
-  };
-  sendData(JSON.stringify(fileSharing), 'FileSharing', ws);
+  const byteFormat = createByteFormat(channelId, fileName, result);
+  sendData(byteFormat, 'FileSharing', ws);
 }
 
 /**
  * Server side function. Save a shared file and it's metadata to disk.
- * @param fileSharing
- * @param chatServer
- * @returns Error if the file could not be saved, void otherwise.
  */
-export async function handleFileUpload(fileSharing: FileSharing, chatServer: ChatServer, ws: IWebSocket) {
+export function handleFileUpload(bytes: Uint8Array, chatServer: ChatServer, ws: IWebSocket, sendMessage: boolean = true) {
   const userId = chatServer.getUserByWs(ws);
   const db = chatServer.db;
   if (userId === undefined) {
     console.log('Could not find user');
     return;
   }
-  // save JSON file to server
+
+  // save binary file to server
   const fileId = generateRandomFileId(userId);
+  const [fileSharing, _] = parseByteFormat(bytes);
   fileSharing.from = userId;
-  const res = db.addFile(fileId, fileSharing);
+  const res = db.addFile(fileId, fileSharing.to, bytes);
   if (!res) {
     console.log('Could not save file');
     return;
   }
+
   // send message to all clients in channel
   const message: MessageInfo = MessageInfo.parse({
     M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
@@ -118,23 +153,15 @@ export async function handleFileUpload(fileSharing: FileSharing, chatServer: Cha
     channel: fileSharing.to,
     to: '',
   });
-
-  handleMessage(message, db, chatServer);
   db.saveUsersAndChannels();
   console.log('file saved with id: ' + fileId);
+  if (sendMessage) handleMessage(message, db, chatServer);
 }
 
 /**
  * Client side function. Request a file from the server.
- * @param userId
- * @param channelId
- * @param fileID
- * @param ws
  */
-export function requestFile(
-  fileID: string,
-  ws: WebSocket,
-) {
+export function requestFile(fileID: string, ws: WebSocket) {
   const requestFile: RequestFile = {
     fileID,
   };
@@ -143,36 +170,28 @@ export function requestFile(
 
 /**
  * Server side function. Send a shared file to a client.
- * TODO: check user permissions
- * @param requestFile
- * @param ws
  */
 export function handleFileRequest(requestFile: RequestFile, chatServer: ChatServer, ws: IWebSocket) {
   const fileId = requestFile.fileID;
   const db = chatServer.db;
-  const fileSharing = db.getFile(fileId);
-  if (fileSharing === undefined) return;
-  sendData(JSON.stringify(fileSharing), 'FileSharing', ws);
+  const data = db.getFile(fileId);
+  if (data === undefined) return;
+  sendData(data, 'FileSharing', ws);
 }
 
 /**
  * Client side function. Decode a shared file using it's metadata and save decoded file to disk.
  * @param fileSharing
  */
-export function handleFileDownload(fileSharing: FileSharing) {
-  const binaryFileData = fileSharing.fileData;
-  const binaryTree = fileSharing.decodeData;
-  const encoded_huffman_type = {
-    data: stringToBytes(binaryFileData),
-    decode_information: stringToBytes(binaryTree),
-  };
+export function handleFileDownload(bytes: Uint8Array, relPath: string = 'downloads') {
+  const [fileSharing, encoded_huffman_type] = parseByteFormat(bytes);
   const textFileStream = decode_huffman(encoded_huffman_type);
 
   // save file to client
   const projectLocation = getProjectDirectory();
-  const downloadDirectory = path.join(projectLocation, 'downloads');
+  const downloadDirectory = path.join(projectLocation, relPath);
 
   const filePath = path.join(downloadDirectory, fileSharing.fileName);
 
-  writeFile(filePath, textFileStream, (err) => {console.log("File could not be downloaded: ", err);});
+  writeFileSync(filePath, textFileStream);
 }

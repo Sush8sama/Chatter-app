@@ -4,6 +4,8 @@
 import path from 'path';
 import { Query } from './queries.mjs';
 import fs, { mkdirSync, writeFileSync } from 'fs';
+import type { UserId } from '../protocol/proto.mjs';
+import { passwordHash } from '../Password-Hash/password-hash.mjs';
 
 /**
  * Returns the path to the project root directory.
@@ -71,4 +73,13 @@ export function createSeparateFiles(fileName: string): string {
   } else {
     return '-mts';
   }
+}
+
+/**
+ * Generate a random file ID. 
+ * Adds a random number to the end of the userId to ensure uniqueness between files from the same user.
+ */
+export function generateRandomFileId(userId: UserId, extraNumbers: number = 7): string {
+  const hashedUserId = passwordHash(userId).toString();
+  return hashedUserId + Math.random().toString().slice(2, 2 + extraNumbers);
 }

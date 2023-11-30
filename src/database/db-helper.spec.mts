@@ -6,6 +6,7 @@ import {
   createSeparateFiles,
   createTestDb,
   deleteTestDb,
+  generateRandomFileId,
   getDatabaseDirectory,
   getProductionDb,
   getProjectDirectory,
@@ -58,5 +59,11 @@ describe('Db helper', () => {
     const tsFile = 'test.mts';
     expect(createSeparateFiles(jsFile)).toEqual('-mjs');
     expect(createSeparateFiles(tsFile)).toEqual('-mts');
+  });
+
+  it("should generate a random file id", () => {
+    const userId = 'abc';
+    const res = generateRandomFileId(userId);
+    expect(res.length).toBeGreaterThan(7);
   });
 });
