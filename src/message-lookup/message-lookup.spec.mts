@@ -126,11 +126,11 @@ describe('message lookup', () => {
     const array4 = messageLookupWithDB('08-15-2024 00:00', 'testMessageLookup', db);
     const array5 = messageLookupWithDB('08-14-2024 05:46', 'testMessageLookup', db);
 
-    db.removeChannel('testMessageLookup'); // so that subsequent tests can be excecuted with the same json files!
     expect(array1).toEqual([msg8, msg6, msg7, msg9]);
     expect(array2).toEqual([msg7, msg5, msg6, msg8, msg9]);
     expect(array3).toEqual([msg1, msg2, msg3]);
     expect(array4).toEqual([msg9, msg7, msg8]);
     expect(array5).toEqual([msg5, msg3, msg4, msg6, msg7]);
+    db.removeChannel('testMessageLookup'); // so that subsequent tests can be excecuted with the same json files!
   });
 });
