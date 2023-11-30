@@ -130,6 +130,7 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
   let user: User;
   db.loadUsersAndChannels();
   if (db.getUser(register.username) !== undefined) {
+    console.log('test');
     loginResponse.message = 'User already exists.';
     sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
     return;

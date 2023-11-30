@@ -157,7 +157,12 @@ export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chat
     channel: message.channel,
     message: message.msg,
   };
-  const sendTo = [message.sender, message.to];
+  let sendTo: string[];
+  if (message.sender === message.to) {
+    sendTo = [message.sender];
+  } else {
+    sendTo = [message.sender, message.to];
+  }
   for (const user of sendTo) {
     const client_ws = chatServer.getUserById(user);
     if (client_ws !== undefined) {

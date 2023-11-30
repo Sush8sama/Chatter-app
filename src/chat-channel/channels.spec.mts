@@ -2,7 +2,7 @@
 // @date 2023-11-20
 
 import { it, describe, expect, afterEach } from 'vitest';
-import { joinChannel, type ChannelInfo, leaveChannel } from './channels.mjs';
+import { joinChannel, type ChannelInfo, leaveChannel, openChannel, closeChannel } from './channels.mjs';
 import { Query } from '../database/queries.mjs';
 import type { Channel, User } from '../database/interfaces.mjs';
 import * as fs from 'fs';
@@ -27,7 +27,7 @@ if (__filename.endsWith('.mjs')) {
 describe('JoinChannel test', () => {
   const db: Query = new Query(
     file_name_join,
-    './database-files/database-test/database-messages-test-js',
+    './database-files/database-test/database-clients-channels',
     './database-files/database-test/database-files-shared-js',
   );
   it('adds a user and a channel to the database', () => {
@@ -64,6 +64,13 @@ describe('JoinChannel test', () => {
       expect(['channelID']).toEqual(currUserChannels);
     }
     db.saveUsersAndChannels();
+  });
+  it(`doesn't add a user twice`, () => {
+    db.loadUsersAndChannels();
+    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
+    const ws: MockIWebSocket = new MockIWebSocket('https://tesdft');
+    const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://qhddffgjhskdbv'));
+    joinChannel(channel, db, ws, cs);
   });
   it('adds a second user to the same channel', () => {
     db.loadUsersAndChannels();
@@ -115,7 +122,7 @@ describe('JoinChannel test', () => {
 describe('LeaveChannel test', () => {
   const db: Query = new Query(
     file_name_leave,
-    './database-files/database-test/database-messages-test-js',
+    './database-files/database-test/database-clients-channels',
     './database-files/database-test/database-files-shared-js',
   );
   it('removes user1 from the channel', () => {
@@ -153,18 +160,133 @@ describe('LeaveChannel test', () => {
       const currUserChannels = db.getUser('user1')!.channels;
       expect(currUserChannels).toEqual([]);
     }
+    leaveChannel(channel2, db, ws, cs);
+    const channel3: ChannelInfo = { channelName: 'channel2', channelID: 'channel2ID', user: 'user1', action: 'leave' };
+    leaveChannel(channel3, db, ws, cs);
   });
   db.saveUsersAndChannels();
 });
 
+describe('OpenChannel Test', () => {
+  const db: Query = new Query(
+    file_name_leave,
+    './database-files/database-test/database-clients-channels',
+    './database-files/database-test/database-files-shared-js',
+  );
+  db.loadUsersAndChannels();
+  const newChannel: Channel = {
+    name: 'channel',
+    id: 'channelID',
+    users: [],
+    messages: [],
+    files: [],
+  };
+  const newUser: User = {
+    user: 'user1',
+    hashed_pass: 'paswoord',
+    channels: [],
+    last_seen: 'today',
+    self_destruct: 'never',
+  };
+  const newUser2: User = {
+    user: 'user2',
+    hashed_pass: 'paswoord',
+    channels: [],
+    last_seen: 'today',
+    self_destruct: 'never',
+  };
+  db.addUser(newUser);
+  db.addChannel(newChannel);
+  db.saveUsersAndChannels();
+  const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
+  const ws: MockIWebSocket = new MockIWebSocket('https://gfchvjbjn');
+  const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://ddxtcfvghjbkn'));
+  joinChannel(channel, db, ws, cs);
+  it(`doesn't throw an error when user opens channel is used`, () => {
+    db.saveUsersAndChannels();
+    const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'open' };
+    const channel3: ChannelInfo = {
+      channelName: 'channel',
+      channelID: 'channelID',
+      user: newUser2.user,
+      action: 'open',
+    };
+    const channel4: ChannelInfo = {
+      channelName: 'channel2',
+      channelID: 'channel2ID',
+      user: 'user1',
+      action: 'open',
+    };
+    db.saveUsersAndChannels();
+    openChannel(channel2, db, ws, cs);
+    openChannel(channel3, db, ws, cs);
+    openChannel(channel4, db, ws, cs);
+  });
+});
+
+describe('CloseChannel Test', () => {
+  const db: Query = new Query(
+    file_name_leave,
+    './database-files/database-test/database-clients-channels',
+    './database-files/database-test/database-files-shared-js',
+  );
+  db.loadUsersAndChannels();
+  const newChannel: Channel = {
+    name: 'channel',
+    id: 'channelID',
+    users: [],
+    messages: [],
+    files: [],
+  };
+  const newUser: User = {
+    user: 'user1',
+    hashed_pass: 'paswoord',
+    channels: [],
+    last_seen: 'today',
+    self_destruct: 'never',
+  };
+  const newUser2: User = {
+    user: 'user2',
+    hashed_pass: 'paswoord',
+    channels: [],
+    last_seen: 'today',
+    self_destruct: 'never',
+  };
+  db.addUser(newUser);
+  db.addChannel(newChannel);
+  db.saveUsersAndChannels();
+  const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
+  const ws: MockIWebSocket = new MockIWebSocket('https://gfchvbjn');
+  const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://ddxtcfghjbkn'));
+  joinChannel(channel, db, ws, cs);
+  it(`doesn't throw an error when user opens channel is used`, () => {
+    db.saveUsersAndChannels();
+    const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'open' };
+    const channel3: ChannelInfo = {
+      channelName: 'channel',
+      channelID: 'channelID',
+      user: newUser2.user,
+      action: 'open',
+    };
+    const channel4: ChannelInfo = {
+      channelName: 'channel2',
+      channelID: 'channel2ID',
+      user: 'user1',
+      action: 'open',
+    };
+    closeChannel(channel2, db, ws);
+    closeChannel(channel3, db, ws);
+    closeChannel(channel4, db, ws);
+  });
+});
+
 afterEach(() => {
-  const originalContent = {
+  const originalContentChannels = {
     clients: [],
     channels: [],
   };
-
   const filePath_join = file_name_join;
   const filePath_leave = file_name_leave;
-  fs.writeFileSync(filePath_join, JSON.stringify(originalContent, null, 2));
-  fs.writeFileSync(filePath_leave, JSON.stringify(originalContent, null, 2));
+  fs.writeFileSync(filePath_join, JSON.stringify(originalContentChannels, null, 2));
+  fs.writeFileSync(filePath_leave, JSON.stringify(originalContentChannels, null, 2));
 });

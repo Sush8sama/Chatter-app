@@ -196,11 +196,11 @@ function showAllChannelMessages(user: string, channel: Channel, db: Query, chatS
         const currMessage: MessageInfo = MessageInfo.parse({
           M_id: message.M_id,
           time: message.time,
-          sender: message.sender + ' (private)',
+          sender: message.sender,
           to: message.to,
           msg: message.msg,
           channel: message.channel,
-          action: 'show',
+          action: 'show_private',
         });
         sendOpenChannelMessages(currMessage, db, chatServer);
       }
@@ -218,9 +218,15 @@ function sendOpenChannelMessages(message: MessageInfo, db: Query, chatServer: Ch
       color = tmp;
     }
   }
+  let currSender: string;
+  if (message.action === 'show_private') {
+    currSender = color + message.sender + ' (private):' + white;
+  } else {
+    currSender = color + message.sender + ':' + white;
+  }
   const response: MessageResponse = {
     action: 'open',
-    sender: color + message.sender + ':' + white,
+    sender: currSender,
     channel: message.channel,
     message: message.msg,
   };
