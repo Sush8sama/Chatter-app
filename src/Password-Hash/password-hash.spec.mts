@@ -11,7 +11,7 @@ describe('Passwordhash', () => {
     const hashedpassword1 = 1711874;
     const hashedpassword2 = 59724094;
 
-    console.log(passwordHash(password2));
+    // console.log(passwordHash(password2));
     expect(passwordHash(password1)).equal(hashedpassword1);
     expect(passwordHash(password2)).equal(hashedpassword2);
   });
