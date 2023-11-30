@@ -300,7 +300,7 @@ class DownloadFileCommand implements Command {
       }
       return;
     }
-    if (!checkValidity('send_file', this.expectedArgs, params.length)) {
+    if (!checkValidity('download_file', this.expectedArgs, params.length)) {
       return;
     }
     const fileId = params[0];

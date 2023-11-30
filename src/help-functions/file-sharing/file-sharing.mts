@@ -8,7 +8,7 @@
 // 4. Server sends the file to the client
 // 5. Client decodes the file and saves it to disk
 
-import { ReadStream, createReadStream, writeFileSync } from 'node:fs';
+import { ReadStream, createReadStream, existsSync, writeFileSync } from 'node:fs';
 import type { WebSocket } from 'ws';
 import path from 'path';
 import type { ChannelId } from '../../protocol/proto.mjs';
@@ -97,6 +97,11 @@ export function parseByteFormat(byteFormat: Uint8Array): [FileSharing, encoded_h
  */
 export async function sendFile(channelId: ChannelId, filePath: string, ws: WebSocket) {
   // check if file exists
+  const exists = existsSync(filePath);
+  if (!exists) {
+    console.log('Could not open file');
+    return;
+  }
   const textFileStream: ReadStream | undefined = await new Promise((resolve) => {
     const stream = createReadStream(filePath);
     stream.on('error', () => {
@@ -107,7 +112,6 @@ export async function sendFile(channelId: ChannelId, filePath: string, ws: WebSo
     });
   });
   if (textFileStream === undefined) {
-    console.log('Could not open file');
     return;
   }
 
