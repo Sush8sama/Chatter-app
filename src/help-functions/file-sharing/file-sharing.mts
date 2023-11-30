@@ -35,10 +35,27 @@ export function stringToBytes(str: string): Uint8Array {
 }
 
 /**
+ * Convert a 16 bit number to a 8 bit byte list.
+ */
+export function encodeAs2Bytes(n: number): Uint8Array {
+  const buffer = Buffer.alloc(2);
+  buffer.writeUInt16BE(n);
+  return buffer;
+}
+
+/**
+ * Convert a 8 bit byte list to a 16 bit number.
+ */
+export function decodeAs2Bytes(bytes: Uint8Array) {
+  const buffer = Buffer.from(bytes);
+  return buffer.readUInt16BE();
+}
+
+/**
  * Generate a byte list containing the file metadata, the file decode information and the file encoded data.
  * Byte format:
- * 0: json string length
- * 1-x: json string
+ * 0-1: json string length
+ * 2-x: json string
  * x-y: decode info
  * y-end: file data
  */
@@ -58,7 +75,8 @@ export function createByteFormat(
   const jsonStringBytes = stringToBytes(jsonString);
   const jsonStringLength = jsonStringBytes.length;
   const result = Buffer.concat([
-    new Uint8Array([jsonStringLength]),
+    // new Uint8Array([jsonStringLength]),
+    encodeAs2Bytes(jsonStringLength),
     jsonStringBytes,
     encoded_huffman_type.decode_information,
     encoded_huffman_type.data,
@@ -70,19 +88,19 @@ export function createByteFormat(
  * Extract the file metadata, the file decode information and the file encoded data from a byte list.
  */
 export function parseByteFormat(byteFormat: Uint8Array): [FileSharing, encoded_huffman_type] {
-  const jsonStringLength = byteFormat[0];
-  if (jsonStringLength === undefined) {
-    throw new Error('undefined jsonStringLength');
+  if (byteFormat.length < 2) {
+    throw new Error('wrong format');
   }
-  const jsonStringBytes = byteFormat.slice(1, jsonStringLength + 1);
+  const jsonStringLength = decodeAs2Bytes(byteFormat.slice(0, 2));
+  const jsonStringBytes = byteFormat.slice(2, jsonStringLength + 2);
   const jsonString = bytesToString(jsonStringBytes);
   const parsed = FileSharing.safeParse(JSON.parse(jsonString));
   if (!parsed.success) {
     throw new Error('parsing json failed');
   }
   const fileSharing = parsed.data;
-  const decodeInfoStart = jsonStringLength + 1;
-  const decodeInfoEnd = jsonStringLength + 1 + fileSharing.decodeBitLength;
+  const decodeInfoStart = jsonStringLength + 2;
+  const decodeInfoEnd = jsonStringLength + 2 + fileSharing.decodeBitLength;
   const decodeInfo = byteFormat.slice(decodeInfoStart, decodeInfoEnd);
   const fileData = byteFormat.slice(decodeInfoEnd);
   const encoded_huffman_type: encoded_huffman_type = {

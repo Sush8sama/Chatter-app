@@ -205,7 +205,6 @@ export class Query {
     //add id to channel
     for (const channel of this.channels) {
       if (channel.id === channelId) {
-        console.log('added file to channel ' + channelId);
         channel.files.push(id);
         return true;
       }

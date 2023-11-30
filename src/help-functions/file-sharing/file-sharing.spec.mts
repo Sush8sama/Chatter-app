@@ -8,6 +8,8 @@ import { ChatServer } from '../../chat-server/chat-server.mjs';
 import {
   bytesToString,
   createByteFormat,
+  decodeAs2Bytes,
+  encodeAs2Bytes,
   handleFileDownload,
   handleFileRequest,
   handleFileUpload,
@@ -73,11 +75,18 @@ beforeAll(() => {
 });
 
 describe('File sharing', () => {
-  it('Succesfully convert a byte list to a string and back', () => {
+  it('Converts a byte list to a string and back', () => {
     const testString = 'test';
     const testBytes = stringToBytes(testString);
     const result = bytesToString(testBytes);
     expect(result).toEqual(testString);
+  });
+
+  it('Converts a number to a byte list and back', () => {
+    const largeNumber = 12345;
+    const testBytes = encodeAs2Bytes(largeNumber);
+    const result = decodeAs2Bytes(testBytes);
+    expect(result).toEqual(largeNumber);
   });
 
   it('Creates a byte list containing the file metadata, the file decode information and the file encoded data and parses it back', () => {
@@ -93,9 +102,9 @@ describe('File sharing', () => {
     let bytes = Buffer.from([]);
     expect(() => {
       parseByteFormat(bytes);
-    }).toThrowError(new Error('undefined jsonStringLength'));
+    }).toThrowError(new Error('wrong format'));
 
-    bytes = Buffer.concat([Buffer.from([16]), Buffer.from('{"test": "test"}')]);
+    bytes = Buffer.concat([encodeAs2Bytes(16), Buffer.from('{"test": "test"}')]);
     expect(() => {
       parseByteFormat(bytes);
     }).toThrowError(new Error('parsing json failed'));
