@@ -189,6 +189,7 @@ function showAllChannelMessages(user: string, channel: Channel, db: Query, chatS
           to: user,
           msg: message.msg,
           channel: message.channel,
+          action: 'show',
         });
         sendOpenChannelMessages(currMessage, db, chatServer);
       } else if (message.to === user || message.sender === user) {
@@ -199,6 +200,7 @@ function showAllChannelMessages(user: string, channel: Channel, db: Query, chatS
           to: message.to,
           msg: message.msg,
           channel: message.channel,
+          action: 'show',
         });
         sendOpenChannelMessages(currMessage, db, chatServer);
       }

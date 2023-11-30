@@ -16,7 +16,7 @@ async function sendUserMessage(ws: WebSocket): Promise<void> {
       output: process.stdout,
       terminal: false,
     });
-    rl.question(getUserOpenChannel(), (message) => {
+    rl.question(printUserOpenChannel(), (message) => {
       handleUserMessage(message, ws);
       resolve();
       rl.close();
@@ -29,7 +29,14 @@ async function sendUserMessage(ws: WebSocket): Promise<void> {
  * Takes message and client websocket as input.
  */
 function handleUserMessage(message: string, ws: WebSocket) {
-  const validCommandsOpenChannel: string[] = ['help', 'close_channel', 'send_file', 'logout', 'send_private'];
+  const validCommandsOpenChannel: string[] = [
+    'help',
+    'close_channel',
+    'send_file',
+    'logout',
+    'send_private',
+    'view_users',
+  ];
   const validCommandsMain: string[] = [
     'create_channel',
     'create_user',
@@ -45,16 +52,12 @@ function handleUserMessage(message: string, ws: WebSocket) {
   if (messageSplit[0] !== undefined) {
     let command: string = '\x1b[1m' + messageSplit[0] + '\x1b[0m';
     let params: string[] = [];
-    if (getUserOpenChannel() !== '> ') {
+    if (getUserOpenChannel() !== undefined) {
       if (validCommandsOpenChannel.indexOf(messageSplit[0]) === -1) {
-        const channel = getUserOpenChannel().split(' ')[0];
+        const channel = getUserOpenChannel();
         command = 'send';
         process.stdout.write('\x1b[1A\x1b[2K');
-        if (channel !== undefined) {
-          params = [channel].concat(messageSplit);
-        } else {
-          params = messageSplit;
-        }
+        params = channel !== undefined ? [channel, ...messageSplit] : messageSplit;
       } else {
         if (messageSplit[0] === 'send_private') {
           process.stdout.write('\x1b[1A\x1b[2K');
@@ -73,6 +76,11 @@ function handleUserMessage(message: string, ws: WebSocket) {
       console.log(`\n'${command}' is not a valid command. Type 'help' to see valid commands.\n`);
     }
   }
+}
+
+export function printUserOpenChannel(): string {
+  if (getUserOpenChannel() === undefined) return '> ';
+  return getUserOpenChannel() + ' > ';
 }
 
 export async function sendUserMessages(ws: WebSocket) {

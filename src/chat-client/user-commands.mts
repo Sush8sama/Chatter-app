@@ -8,21 +8,31 @@ import {
   MessageInfo,
   LogoutInfo,
   ViewChannel,
+  ViewUsers,
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import { getUserOpenChannel } from './chat-client.mjs';
 
 interface Command {
   description: string;
+  useIn: UseIn;
   execute: (params: string[], ws: WebSocket) => void;
   expectedArgs?: number;
   getHelpMessage?: () => string;
+}
+
+enum UseIn {
+  main = 'main',
+  channel = 'channel',
+  both = 'both',
+  none = 'none',
 }
 
 /**
  * Creates a new channel.
  */
 class CreateChannelCommand implements Command {
-  description = 'Create a new channel. (Main)';
+  description = 'Create a new channel.';
+  useIn = UseIn.main;
   expectedArgs = 1;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -52,8 +62,36 @@ class CreateChannelCommand implements Command {
 /**
  * View all joined channels.
  */
+class ViewUsersCommand implements Command {
+  description = 'View all users in this channel.';
+  useIn = UseIn.channel;
+  expectedArgs = 0;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['view_users'], ws);
+      }
+      return;
+    }
+    if (!checkValidity('view_users', this.expectedArgs, params.length)) {
+      return;
+    }
+    const viewUsers: ViewUsers = ViewUsers.parse(getUserOpenChannel());
+    const viewUsersString = JSON.stringify(viewUsers, null);
+    sendData(viewUsersString, 'ViewUsers', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: view_users';
+  }
+}
+
+/**
+ * View all joined channels.
+ */
 class ViewJoinedChannelsCommand implements Command {
-  description = 'View all joined channels. (Main)';
+  description = 'View all joined channels.';
+  useIn = UseIn.main;
   expectedArgs = 0;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -79,7 +117,8 @@ class ViewJoinedChannelsCommand implements Command {
  * Join a channel.
  */
 class JoinChannelCommand implements Command {
-  description = 'Join a channel. (Main)';
+  description = 'Join a channel.';
+  useIn = UseIn.main;
   expectedArgs = 1;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -110,7 +149,8 @@ class JoinChannelCommand implements Command {
  * Leave a channel.
  */
 class LeaveChannelCommand implements Command {
-  description = 'Leave a channel. (Main)';
+  description = 'Leave a channel.';
+  useIn = UseIn.main;
   expectedArgs = 1;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -138,7 +178,8 @@ class LeaveChannelCommand implements Command {
 }
 
 class OpenChannelCommand implements Command {
-  description = 'Opens a channel and shows all messages in that channel. (Main)';
+  description = 'Opens a channel and shows all messages in that channel.';
+  useIn = UseIn.main;
   expectedArgs = 1;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -166,7 +207,8 @@ class OpenChannelCommand implements Command {
 }
 
 class CloseChannelCommand implements Command {
-  description = 'Closes a channel. (Channel)';
+  description = 'Close a channel.';
+  useIn = UseIn.channel;
   expectedArgs = 1;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -197,7 +239,8 @@ class CloseChannelCommand implements Command {
  * Send a message in a channel.
  */
 class SendCommand implements Command {
-  description = 'Send a message in a channel. (Channel)';
+  description = 'Send a message in a channel.';
+  useIn = UseIn.none;
   expectedArgs = 2;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -217,6 +260,7 @@ class SendCommand implements Command {
       msg: params.splice(1).join(' '),
       channel: params[0],
       to: '',
+      action: 'send',
     });
     const messageString = JSON.stringify(message, null);
     sendData(messageString, 'MessageInfo', ws);
@@ -230,7 +274,8 @@ class SendCommand implements Command {
  * Send a private message in a channel.
  */
 class SendPrivateCommand implements Command {
-  description = 'Send a message in a channel to a specific person. (Channel)';
+  description = 'Send a message in a channel to a specific person.';
+  useIn = UseIn.channel;
   expectedArgs = 2;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -248,8 +293,9 @@ class SendPrivateCommand implements Command {
       time: new Date(Date.now()).toUTCString(),
       sender: '',
       msg: params.splice(1).join(' '),
-      channel: getUserOpenChannel().split(' ')[0],
+      channel: getUserOpenChannel(),
       to: params[0],
+      action: 'send_private',
     });
     const messageString = JSON.stringify(message, null);
     sendData(messageString, 'MessageInfo', ws);
@@ -263,7 +309,8 @@ class SendPrivateCommand implements Command {
  * Send a file in a channel.
  */
 class SendFileCommand implements Command {
-  description = 'Send a file in a channel. (Channel)';
+  description = 'Send a file in a channel.';
+  useIn = UseIn.channel;
   expectedArgs = 1;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -287,7 +334,8 @@ class SendFileCommand implements Command {
  * Logs a user out.
  */
 class LogoutCommand implements Command {
-  description = 'Log a user out. (Main)';
+  description = 'Log a user out.';
+  useIn = UseIn.both;
   expectedArgs = 0;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
@@ -314,13 +362,8 @@ class LogoutCommand implements Command {
  * Shows all the available
  */
 class HelpCommand implements Command {
-  description =
-    'Display all available commands.' +
-    '\n' +
-    '\n' +
-    '                      (Main) --> Useable outside channels' +
-    '\n' +
-    '                      (Channel) --> Useable inside channels';
+  description = 'Display all available commands.';
+  useIn = UseIn.both;
   execute(params: string[]) {
     const [commandName] = params;
     if (commandName) {
@@ -335,16 +378,25 @@ class HelpCommand implements Command {
 
   private displayAllCommands() {
     console.log('\n\x1b[1m%s\x1b[0m', 'Available commands:');
+
     const maxCommandLength = Math.max(...Object.keys(commandRegistry).map((cmd) => cmd.length));
-    for (const commandName in commandRegistry) {
-      if (commandName !== undefined) {
-        const command = commandRegistry[commandName];
-        if (command !== undefined) {
+    const userOpenChannel = getUserOpenChannel();
+    const filterCommands = (useInCondition: UseIn) =>
+      Object.entries(commandRegistry)
+        .filter(
+          ([_, command]) => command !== undefined && (command.useIn === useInCondition || command.useIn === UseIn.both),
+        )
+        .forEach(([commandName, command]) => {
           const padding = ' '.repeat(maxCommandLength - commandName.length + 4);
           console.log(' - ', `${commandName}${padding}${command.description}`);
-        }
-      }
+        });
+
+    if (userOpenChannel === '> ') {
+      filterCommands(UseIn.main);
+    } else {
+      filterCommands(UseIn.channel);
     }
+
     console.log('');
     console.log(`To get more information for a specific command, type '<command name> help'.`);
     console.log('');
@@ -385,6 +437,7 @@ export const commandRegistry: Record<string, Command> = {
   open_channel: new OpenChannelCommand(),
   logout: new LogoutCommand(),
   view_channels: new ViewJoinedChannelsCommand(),
+  view_users: new ViewUsersCommand(),
   close_channel: new CloseChannelCommand(),
   send: new SendCommand(),
   send_private: new SendPrivateCommand(),

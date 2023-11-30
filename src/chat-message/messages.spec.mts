@@ -3,12 +3,12 @@
 
 import { describe, it, expect, afterAll } from 'vitest';
 import { Query } from '../database/queries.mjs';
-import { handleMessage } from './messages.mjs';
+import { handleSendPrivateMessage } from './messages.mjs';
 import type { Channel, Message, User } from '../database/interfaces.mjs';
 import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 import * as fs from 'fs';
 import { ChatServer } from '../chat-server/chat-server.mjs';
-import { MockWebSocketServer } from '../protocol/__mock__/ws-mock.mjs';
+import { MockIWebSocket, MockWebSocketServer } from '../protocol/__mock__/ws-mock.mjs';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
@@ -25,7 +25,7 @@ describe('handleMessage tests', () => {
   );
   const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://dfxghj'));
   db.loadUsersAndChannels();
-
+  const ws = new MockIWebSocket('https://skdjbsd');
   const newChannel: Channel = {
     name: 'channel',
     id: 'channelID',
@@ -48,7 +48,7 @@ describe('handleMessage tests', () => {
     self_destruct: 'never',
   };
 
-  it('works if sender and channel are in database and reciever is not', () => {
+  it('works if sender and channel are in database and receiver is not', () => {
     const testMessage1: MessageInfo = {
       M_id: 'TestId1',
       sender: 'user1',
@@ -56,24 +56,27 @@ describe('handleMessage tests', () => {
       time: new Date(Date.now()).toUTCString(),
       channel: 'channelID',
       to: 'Nobody',
-    };
-    const corMessage1: Message = {
-      M_id: 'TestId1',
-      sender: 'user1',
-      msg: 'Testmsg1',
-      time: new Date(Date.now()).toUTCString(),
-      channel: 'channelID',
+      action: 'send_private',
     };
     db.addUser(newUser1);
     db.addChannel(newChannel);
     db.joinChannel('user1', 'channelID');
     db.saveUsersAndChannels();
 
-    handleMessage(testMessage1, db, cs);
-    expect(db.getMessage('TestId1', 'channelID')).toEqual(corMessage1);
+    handleSendPrivateMessage(testMessage1, db, cs, ws);
+    expect(db.getMessage('TestId1', 'channelID')).toEqual(undefined);
   });
-  it('works if sender and channel are in database and reciever is as well', () => {
+  it('works if sender and channel are in database and receiver is as well', () => {
     const testMessage2: MessageInfo = {
+      M_id: 'TestId2',
+      sender: 'user1',
+      msg: 'Testmsg2',
+      time: new Date(Date.now()).toUTCString(),
+      channel: 'channelID',
+      to: 'user2',
+      action: 'send_private',
+    };
+    const expected: Message = {
       M_id: 'TestId2',
       sender: 'user1',
       msg: 'Testmsg2',
@@ -85,10 +88,10 @@ describe('handleMessage tests', () => {
     db.joinChannel('user2', 'channelID');
     db.saveUsersAndChannels();
 
-    handleMessage(testMessage2, db, cs);
-    expect(db.getMessage('TestId2', 'channelID')).toEqual(testMessage2);
+    handleSendPrivateMessage(testMessage2, db, cs, ws);
+    expect(db.getMessage('TestId2', 'channelID')).toEqual(expected);
   });
-  it("doesn't work if reciever exist but not in channel", () => {
+  it("doesn't work if receiver exist but not in channel", () => {
     const testMessage3: MessageInfo = {
       M_id: 'TestId3',
       sender: 'user1',
@@ -96,12 +99,13 @@ describe('handleMessage tests', () => {
       time: new Date(Date.now()).toUTCString(),
       channel: 'channelID',
       to: 'user2',
+      action: 'send_private',
     };
 
     db.leaveChannel('user2', 'channelID');
     db.saveUsersAndChannels();
 
-    handleMessage(testMessage3, db, cs);
+    handleSendPrivateMessage(testMessage3, db, cs, ws);
     expect(db.getMessage('TestId3', 'channelID')).toEqual(undefined);
   });
   it("doesn't work if channel doesn't exist", () => {
@@ -112,12 +116,13 @@ describe('handleMessage tests', () => {
       time: new Date(Date.now()).toUTCString(),
       channel: 'channelID2',
       to: 'user2',
+      action: 'send_private',
     };
 
     db.joinChannel('user2', 'channelID');
     db.saveUsersAndChannels();
 
-    handleMessage(testMessage4, db, cs);
+    handleSendPrivateMessage(testMessage4, db, cs, ws);
     expect(db.getMessage('TestId4', 'channelID2')).toEqual(undefined);
   });
   it("doesn't work if sender doesn't exist", () => {
@@ -128,9 +133,10 @@ describe('handleMessage tests', () => {
       time: new Date(Date.now()).toUTCString(),
       channel: 'channelID',
       to: 'user2',
+      action: 'send_private',
     };
 
-    handleMessage(testMessage5, db, cs);
+    handleSendPrivateMessage(testMessage5, db, cs, ws);
     expect(db.getMessage('TestId5', 'channelID')).toEqual(undefined);
   });
 
@@ -142,10 +148,11 @@ describe('handleMessage tests', () => {
       time: new Date(Date.now()).toUTCString(),
       channel: 'channelID',
       to: 'user2',
+      action: 'send_private',
     };
     db.leaveChannel('user1', 'channelID');
     db.saveUsersAndChannels();
-    handleMessage(testMessage6, db, cs);
+    handleSendPrivateMessage(testMessage6, db, cs, ws);
     expect(db.getMessage('TestId6', 'channelID')).toEqual(undefined);
   });
 });

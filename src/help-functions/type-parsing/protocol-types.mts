@@ -36,6 +36,12 @@ export const ChannelInfoSchema = z.object({
 });
 export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
 
+export const ViewUsers = z.string();
+export type ViewUsers = z.infer<typeof ViewUsers>;
+
+export const ViewUsersResponse = z.array(z.string());
+export type ViewUsersResponse = z.infer<typeof ViewUsersResponse>;
+
 export const ViewChannel = z.string();
 export type ViewChannel = z.infer<typeof ViewChannel>;
 
@@ -49,6 +55,7 @@ export const MessageInfo = z.object({
   to: z.string(),
   msg: z.string(),
   channel: z.string(),
+  action: z.string(),
 });
 export type MessageInfo = z.infer<typeof MessageInfo>;
 
@@ -102,6 +109,8 @@ export const typeList = [
   'Register',
   'LoginResponse',
   'UserInfo',
+  'ViewUsers',
+  'ViewUsersResponse',
   'ViewChannel',
   'ViewChannelResponse',
   'LogoutInfo',
