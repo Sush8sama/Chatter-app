@@ -18,7 +18,7 @@ import { sendData } from '../type-parsing/data-parser.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { generateRandomFileId, getProjectDirectory } from '../../database/db-helper.mjs';
-import { handleMessage } from '../../chat-message/messages.mjs';
+import { handleSendMessage } from '../../chat-message/messages.mjs';
 
 /**
  * Convert a byte list to a string.
@@ -161,10 +161,11 @@ export function handleFileUpload(
     msg: `shared ${fileSharing.fileName}, type "download_file ${fileId}" to download the file`,
     channel: fileSharing.to,
     to: '',
+    action: 'send',
   });
   db.saveUsersAndChannels();
   console.log('file saved with id: ' + fileId);
-  if (sendMessage) handleMessage(message, db, chatServer);
+  if (sendMessage) handleSendMessage(message, db, chatServer);
 }
 
 /**

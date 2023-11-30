@@ -56,8 +56,8 @@ export class ChatServer {
 
   onServerClose() {
     debug('WebSocketServer closed');
-
     this.db.saveUsersAndChannels();
+    this.db.storeAllMessages();
   }
 
   /**

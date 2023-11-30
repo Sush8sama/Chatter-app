@@ -68,7 +68,7 @@ describe('Case tests', () => {
   });
   it('login request from client', () => {
     const login: Login = {
-      username: 'lol',
+      username: 'test1234567876543212345678',
       password: 123,
     };
     const loginCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Login')));
@@ -79,7 +79,7 @@ describe('Case tests', () => {
   });
   it('register request from client', () => {
     const register: Register = {
-      username: 'lol',
+      username: 'test1234567876543212345678',
       password: 123,
       nickname: 'haha',
     };
@@ -189,6 +189,7 @@ describe('Data parser test for MessageInfo', () => {
     time: 'Fri, 24 Nov 2023 09:21:06 GMT',
     sender: 'sender',
     msg: 'test',
+    action: 'send',
   };
   const objectString = JSON.stringify(messageInfo);
   const typeNumber = typeList.indexOf('MessageInfo');
@@ -204,7 +205,7 @@ describe('Data parser test for MessageInfo', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual([
       'MessageInfo',
-      '{"to":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test"}',
+      '{"to":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test","action":"send"}',
     ]);
   });
   it('Server receives MessageInfo data from client', () => {

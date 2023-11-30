@@ -14,18 +14,18 @@ import {
   ViewChannel,
   ViewChannelResponse,
   MessageResponse,
-  LogoutInfo,
   RequestFile,
+  ViewUsers,
+  ViewUsersResponse,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { closeChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
 import { serverLogin, serverRegister } from '../login/login.mjs';
-import { handleMessage } from '../../chat-message/messages.mjs';
+import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
-import { viewChannels } from '../../chat-channel/view-channels.mjs';
-import { constants } from 'buffer';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
+import { viewChannels, viewUsers } from '../../chat-channel/view-channels-users.mjs';
 
 /**
  * Send data to the server or client.
@@ -118,7 +118,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
           createChannel(channel, db, ws);
           break;
         case 'open':
-          openChannel(channel, db, ws);
+          openChannel(channel, db, ws, chatServer);
           break;
         case 'close':
           closeChannel(channel, db, ws);
@@ -127,6 +127,11 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
           channel;
           break;
       }
+      return;
+    }
+    case 'ViewUsers': {
+      const viewUser: ViewUsers = ViewUsers.parse(JSON.parse(string));
+      viewUsers(viewUser, db, ws);
       return;
     }
     case 'ViewChannel': {
@@ -144,7 +149,11 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       if (currUser !== undefined) {
         message.sender = currUser;
       }
-      handleMessage(message, db, chatServer);
+      if (message.action === 'send') {
+        handleSendMessage(message, db, chatServer);
+      } else if (message.action === 'send_private') {
+        handleSendPrivateMessage(message, db, chatServer, ws);
+      }
       return;
     }
     case 'Login': {
@@ -216,6 +225,14 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       let tmp: string = 'ViewChannelResponse$$';
       for (const channel of parsed) {
         tmp += channel + '$$';
+      }
+      return tmp;
+    }
+    case 'ViewUsersResponse': {
+      const parsed: ViewUsersResponse = ViewUsersResponse.parse(JSON.parse(string));
+      let tmp: string = 'ViewUsersResponse$$';
+      for (const user of parsed) {
+        tmp += user + '$$';
       }
       return tmp;
     }

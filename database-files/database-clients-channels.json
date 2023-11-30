@@ -1,45 +1,4 @@
 {
-  "clients": [
-    {
-      "user": "luna",
-      "hashed_pass": "262765418",
-      "channels": [
-        "hanzhe"
-      ],
-      "last_seen": "Mon, 27 Nov 2023 16:34:10 GMT",
-      "self_destruct": "Tue, 26 Nov 2024 23:00:00 GMT"
-    },
-    {
-      "user": "joran",
-      "hashed_pass": "262765418",
-      "channels": [
-        "hanzhe"
-      ],
-      "last_seen": "Mon, 27 Nov 2023 16:34:18 GMT",
-      "self_destruct": "Tue, 26 Nov 2024 23:00:00 GMT"
-    },
-    {
-      "user": "lol",
-      "username": "haha",
-      "hashed_pass": "123",
-      "channels": [],
-      "last_seen": "Mon, 27 Nov 2023 16:54:00 GMT",
-      "self_destruct": "Tue, 26 Nov 2024 23:00:00 GMT"
-    }
-  ],
-  "channels": [
-    {
-      "name": "hanzhe",
-      "id": "hanzhe",
-      "users": [
-        "luna",
-        "joran"
-      ],
-      "messages": [
-        "message - Mon, 27 Nov 2023 16:47:58 GMT291",
-        "message - Mon, 27 Nov 2023 16:48:57 GMT652"
-      ],
-      "files": []
-    }
-  ]
+  "clients": [],
+  "channels": []
 }

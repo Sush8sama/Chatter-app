@@ -4,34 +4,62 @@
 import { Query } from '../database/queries.mjs';
 import type { Channel, Message } from '../database/interfaces.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import type { MessageResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import { ChannelResponse, MessageInfo, type MessageResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import type { ChatServer } from '../chat-server/chat-server.mjs';
+import type { IWebSocket } from '../protocol/ws-interface.mjs';
 
-export interface MessageInfo {
-  M_id: string;
-  time: string;
-  sender: string;
-  to: string;
-  channel: string;
-  msg: string;
-}
+export const availableColors: string[] = [
+  '\x1b[34m',
+  '\x1b[35m',
+  '\x1b[36m',
+  '\x1b[37m',
+  '\x1b[33m',
+  '\x1b[31m',
+  '\x1b[32m',
+  '\x1b[90m',
+];
+export const white: string = '\x1b[37m';
 
 //handles message of type Messageinfo
-export function handleMessage(message: MessageInfo, db: Query, chatServer: ChatServer) {
-  let target_person = '';
+export function handleSendMessage(message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
   const channel_of_message = db.getChannel(message.channel);
-
   //if the person who it's send to doesn't exist, to-field is empty
-  if (db.getUser(message.to) !== undefined) {
-    target_person = message.to;
+  const getSender = db.getUser(message.sender);
+  db.saveUsersAndChannels();
+  if (channel_of_message === undefined) {
+    //if channel doesn't exist, message doesn't get added to database
+    console.log('Channel === undefined');
+  } else if (getSender === undefined) {
+    //if sender doesn't exist, message doesn't get added to database
+    console.log('Sender === undefined');
+  } else if (getSender.channels.indexOf(channel_of_message.id) === -1) {
+    //if sender not in channel, message doesn't get added to database
+    console.log('Sender not in channel');
+  } else if (channel_of_message !== undefined) {
+    const newMessage: Message = {
+      //to-field undefined
+      M_id: message.M_id,
+      sender: message.sender,
+      msg: message.msg,
+      time: message.time,
+      channel: channel_of_message.id,
+    };
+    fixChannels(newMessage, db, channel_of_message);
+    sendToAllUsersInChannel(message, db, chatServer);
   }
-  const getReceiver = db.getUser(message.to);
+}
 
+export function handleSendPrivateMessage(message: MessageInfo, db: Query, chatServer: ChatServer, ws: IWebSocket) {
+  db.loadUsersAndChannels();
+  const channel_of_message = db.getChannel(message.channel);
+  //if the person who it's send to doesn't exist, to-field is empty
+  const target_person = message.to;
+
+  const getReceiver = db.getUser(message.to);
   const getSender = db.getUser(message.sender);
 
   db.saveUsersAndChannels();
-
   if (channel_of_message === undefined) {
     //if channel doesn't exist, message doesn't get added to database
     console.log('Channel === undefined');
@@ -43,9 +71,19 @@ export function handleMessage(message: MessageInfo, db: Query, chatServer: ChatS
     console.log('Sender not in channel');
   } else {
     //if to-field is defined
-    if (getReceiver !== undefined && channel_of_message !== undefined) {
+    if (getReceiver === undefined) {
+      const messageRespone: ChannelResponse = {
+        goal: 'send_private',
+        message: `Failed to send private message to '${message.to}'. Reason: user does not exist.`,
+      };
+      sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
+    } else if (getReceiver !== undefined && channel_of_message !== undefined) {
       if (getReceiver.channels.indexOf(channel_of_message.id) === -1) {
-        console.log('Receiver not in channel');
+        const messageRespone: ChannelResponse = {
+          goal: 'send_private',
+          message: `Failed to send private message to '${message.to}'. Reason: user not in channel.`,
+        };
+        sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
       } else {
         const newMessage: Message = {
           //to-field defined
@@ -59,17 +97,6 @@ export function handleMessage(message: MessageInfo, db: Query, chatServer: ChatS
         fixChannels(newMessage, db, channel_of_message);
         sendToPrivateUserInChannel(message, db, chatServer);
       }
-    } else if (channel_of_message !== undefined) {
-      const newMessage: Message = {
-        //to-field undefined
-        M_id: message.M_id,
-        sender: message.sender,
-        msg: message.msg,
-        time: message.time,
-        channel: channel_of_message.id,
-      };
-      fixChannels(newMessage, db, channel_of_message);
-      sendToAllUsersInChannel(message, db, chatServer);
     }
   }
 }
@@ -87,9 +114,17 @@ function fixChannels(newMessage: Message, db: Query, channel_of_message: Channel
 
 function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
+  let color: string = white;
+  const currChannel = db.getChannel(message.channel);
+  if (currChannel !== undefined) {
+    const tmp = availableColors[currChannel.users.indexOf(message.sender) % availableColors.length];
+    if (tmp !== undefined) {
+      color = tmp;
+    }
+  }
   const response: MessageResponse = {
     action: 'all',
-    sender: message.sender,
+    sender: color + message.sender + ':' + white,
     channel: message.channel,
     message: message.msg,
   };
@@ -106,15 +141,22 @@ function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: Ch
   }
 }
 
-function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
+export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
+  let color: string = white;
+  const currChannel = db.getChannel(message.channel);
+  if (currChannel !== undefined) {
+    const tmp = availableColors[currChannel.users.indexOf(message.sender) % availableColors.length];
+    if (tmp !== undefined) {
+      color = tmp;
+    }
+  }
   const response: MessageResponse = {
     action: 'private',
-    sender: message.sender,
+    sender: color + message.sender + ' (private):' + white,
     channel: message.channel,
     message: message.msg,
   };
-
   const sendTo = [message.sender, message.to];
   for (const user of sendTo) {
     const client_ws = chatServer.getUserById(user);
