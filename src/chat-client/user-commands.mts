@@ -377,10 +377,7 @@ class HelpCommand implements Command {
   }
 
   private displayAllCommands() {
-    console.log('\n\x1b[1m%s\x1b[0m', 'Available commands:');
-
     const maxCommandLength = Math.max(...Object.keys(commandRegistry).map((cmd) => cmd.length));
-    const userOpenChannel = getUserOpenChannel();
     const filterCommands = (useInCondition: UseIn) =>
       Object.entries(commandRegistry)
         .filter(
@@ -391,9 +388,13 @@ class HelpCommand implements Command {
           console.log(' - ', `${commandName}${padding}${command.description}`);
         });
 
-    if (userOpenChannel === '> ') {
+    if (getUserOpenChannel() === undefined) {
+      console.log('\n\x1b[1m%s\x1b[0m', 'Available commands in main:');
       filterCommands(UseIn.main);
+      console.log('\n\x1b[1m%s\x1b[0m', 'Available commands in channels:');
+      filterCommands(UseIn.channel);
     } else {
+      console.log('\n\x1b[1m%s\x1b[0m', 'Available commands in channels:');
       filterCommands(UseIn.channel);
     }
 

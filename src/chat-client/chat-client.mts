@@ -35,6 +35,7 @@ ws.on('message', (data) => {
     switch (parsedList[0]) {
       case 'login': {
         if (parsedList[1] === 'true') {
+          console.log(`Login succeeded. You are now in main. Type 'help' to see all available commands.\n`);
           enableMessaging();
         } else {
           loginScreen();
