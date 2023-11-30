@@ -198,7 +198,7 @@ export class Query {
    * @param file: file data
    * @returns boolean indicating succes
    */
-  addFile(id: FileId, channelId: string,  file: Uint8Array) {
+  addFile(id: FileId, channelId: string, file: Uint8Array) {
     if (existsSync(this.database_files + '/' + id + '.bin')) return false;
     if (!this.channels.some((c) => c.id === channelId)) return false;
     writeFileSync(this.database_files + '/' + id + '.bin', file);

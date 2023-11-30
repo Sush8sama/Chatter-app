@@ -61,7 +61,7 @@ describe('Db helper', () => {
     expect(createSeparateFiles(tsFile)).toEqual('-mts');
   });
 
-  it("should generate a random file id", () => {
+  it('should generate a random file id', () => {
     const userId = 'abc';
     const res = generateRandomFileId(userId);
     expect(res.length).toBeGreaterThan(7);

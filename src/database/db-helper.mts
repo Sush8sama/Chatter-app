@@ -76,10 +76,15 @@ export function createSeparateFiles(fileName: string): string {
 }
 
 /**
- * Generate a random file ID. 
+ * Generate a random file ID.
  * Adds a random number to the end of the userId to ensure uniqueness between files from the same user.
  */
 export function generateRandomFileId(userId: UserId, extraNumbers: number = 7): string {
   const hashedUserId = passwordHash(userId).toString();
-  return hashedUserId + Math.random().toString().slice(2, 2 + extraNumbers);
+  return (
+    hashedUserId +
+    Math.random()
+      .toString()
+      .slice(2, 2 + extraNumbers)
+  );
 }

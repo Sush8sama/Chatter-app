@@ -126,7 +126,12 @@ export async function sendFile(channelId: ChannelId, filePath: string, ws: WebSo
 /**
  * Server side function. Save a shared file and it's metadata to disk.
  */
-export function handleFileUpload(bytes: Uint8Array, chatServer: ChatServer, ws: IWebSocket, sendMessage: boolean = true) {
+export function handleFileUpload(
+  bytes: Uint8Array,
+  chatServer: ChatServer,
+  ws: IWebSocket,
+  sendMessage: boolean = true,
+) {
   const userId = chatServer.getUserByWs(ws);
   const db = chatServer.db;
   if (userId === undefined) {

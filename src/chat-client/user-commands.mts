@@ -312,7 +312,6 @@ class DownloadFileCommand implements Command {
   }
 }
 
-
 /**
  * Logs a user out.
  */
