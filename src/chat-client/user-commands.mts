@@ -10,6 +10,7 @@ import {
   ViewChannel,
   ViewUsers,
 } from '../help-functions/type-parsing/protocol-types.mjs';
+import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
 import { getUserOpenChannel } from './chat-client.mjs';
 
 interface Command {
@@ -323,10 +324,40 @@ class SendFileCommand implements Command {
     if (!checkValidity('send_file', this.expectedArgs, params.length)) {
       return;
     }
-    console.log('not yet implemented'); //TODO: implementation
+    const channelId = getUserOpenChannel();
+    const filePath = params[0];
+    if (channelId === undefined || filePath === undefined) return;
+    void sendFile(channelId, filePath, ws);
   }
   getHelpMessage() {
     return 'Usage: send_file <filepath>';
+  }
+}
+
+/**
+ * Download a file from a channel.
+ */
+class DownloadFileCommand implements Command {
+  description = 'Download a file from a channel.';
+  useIn = UseIn.both;
+  expectedArgs = 1;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['download_file'], ws);
+      }
+      return;
+    }
+    if (!checkValidity('download_file', this.expectedArgs, params.length)) {
+      return;
+    }
+    const fileId = params[0];
+    if (fileId === undefined) return;
+    requestFile(fileId, ws);
+  }
+  getHelpMessage() {
+    return 'Usage: download_file <fileid>';
   }
 }
 
@@ -443,5 +474,6 @@ export const commandRegistry: Record<string, Command> = {
   send: new SendCommand(),
   send_private: new SendPrivateCommand(),
   send_file: new SendFileCommand(),
+  download_file: new DownloadFileCommand(),
   help: new HelpCommand(),
 };
