@@ -14,6 +14,10 @@ import type { IWebSocket } from '../protocol/ws-interface.mjs';
  */
 export function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
   db.loadUsersAndChannels();
+  const response: ChannelResponse = {
+    goal: 'channel',
+    message: '',
+  };
   const oldChannel = db.getChannel(channel.channelID);
   if (oldChannel === undefined) {
     const newChannel: Channel = {
@@ -24,11 +28,10 @@ export function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
       files: [],
     };
     db.addChannel(newChannel);
-    const response: ChannelResponse = {
-      goal: 'channel',
-      message: `Succesfully created channel '` + channel.channelName + `'.`,
-    };
-    sendData(JSON.stringify(response), 'ChannelResponse', ws);
+    response.message = `Succesfully created channel '` + channel.channelName + `'.`;
+  } else {
+    response.message = `Failed to create channel '` + channel.channelName + `'. Reason: channel already exists.`;
   }
+  sendData(JSON.stringify(response), 'ChannelResponse', ws);
   db.saveUsersAndChannels();
 }

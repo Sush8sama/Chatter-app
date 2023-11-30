@@ -188,6 +188,7 @@ describe('Data parser test for MessageInfo', () => {
     time: 'Fri, 24 Nov 2023 09:21:06 GMT',
     sender: 'sender',
     msg: 'test',
+    action: 'send',
   };
   const objectString = JSON.stringify(messageInfo);
   const typeNumber = typeList.indexOf('MessageInfo');
@@ -203,7 +204,7 @@ describe('Data parser test for MessageInfo', () => {
     const result = preParseMessage(testBytes);
     expect(result).toEqual([
       'MessageInfo',
-      '{"to":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test"}',
+      '{"to":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test","action":"send"}',
     ]);
   });
   it('Server receives MessageInfo data from client', () => {
