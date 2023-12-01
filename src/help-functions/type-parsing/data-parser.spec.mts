@@ -23,6 +23,7 @@ import {
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { Query } from '../../database/queries.mjs';
+import { bytesToString } from '../file-sharing/file-sharing.mjs';
 
 const test: Test = {
   data: 'data',
@@ -46,7 +47,7 @@ describe('Data parser', () => {
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
-    expect(result).toEqual(['Test', '{"data":"data"}']);
+    expect([result[0], bytesToString(result[1])]).toEqual(['Test', '{"data":"data"}']);
   });
   it('Preparse throws error when type is not found', () => {
     const wrongBytes = Buffer.concat([Buffer.from(String.fromCharCode(255)), Buffer.from(objectString)]);
@@ -215,7 +216,7 @@ describe('Data parser', () => {
 
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
-    expect(result).toEqual(['Test', '{"data":"data"}']);
+    expect([result[0], bytesToString(result[1])]).toEqual(['Test', '{"data":"data"}']);
   });
 
   it('Preparse throws error when type is not found', () => {
@@ -334,7 +335,7 @@ describe('Data parser test for MessageInfo', () => {
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
-    expect(result).toEqual([
+    expect([result[0], bytesToString(result[1])]).toEqual([
       'MessageInfo',
       '{"to":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test","action":"send"}',
     ]);

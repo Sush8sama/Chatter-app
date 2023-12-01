@@ -33,6 +33,7 @@ function handleUserMessage(message: string, ws: WebSocket) {
     'help',
     'close_channel',
     'send_file',
+    'download_file',
     'logout',
     'send_private',
     'view_users',
