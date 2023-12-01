@@ -123,15 +123,8 @@ function binarySearch(
  * @param db : database query
  * @returns : returns an array of messages with the requested messages
  */
-export function messageLookup(
-  time: string,
-  channelId: ChannelId,
-  db_channels: string,
-  db_messages: string,
-  db_files: string,
-): Array<Message | undefined> {
+export function messageLookupWithDB(time: string, channelId: ChannelId, db: Query): Array<Message | undefined> {
   // const channel = db.getChannel(channelId) as Channel;
-  const db = new Query(db_channels, db_messages, db_files);
   const messages = db.loadMessagesFrom(channelId, -1);
 
   if (messages === undefined) return []; // means that there are no messages in this channel!
