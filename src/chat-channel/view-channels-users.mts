@@ -12,25 +12,33 @@ import {
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 
 /**
- * Sends all the channels back a user joined
- * TODO?: all channelNames + (all channelIDs) + users in channel
+ * Sends all the channels back a user joined.
+ * Takes ViewChannel, db & ws as input.
  */
-export function viewChannels(viewChannel: ViewChannel, db: Query, ws: IWebSocket) {
+export function viewChannels(viewChannel: ViewChannel, db: Query, ws: IWebSocket): string[] {
   db.loadUsersAndChannels();
   const user: User | undefined = db.getUser(viewChannel);
   if (user !== undefined) {
     const response: ViewChannelResponse = ViewChannelResponse.parse(user.channels);
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewChannelResponse', ws);
+    return user.channels;
   }
+  return [];
 }
 
-export function viewUsers(viewChannel: ViewChannel, db: Query, ws: IWebSocket) {
+/**
+ * Sends all the users back who join the channel given in input.
+ * Takes ViewChannel, db & ws as input.
+ */
+export function viewUsers(viewChannel: ViewChannel, db: Query, ws: IWebSocket): string[] {
   db.loadUsersAndChannels();
   const channel = db.getChannel(viewChannel);
   if (channel !== undefined) {
     const response: ViewUsersResponse = ViewUsersResponse.parse(channel.users);
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewUsersResponse', ws);
+    return channel.users;
   }
+  return [];
 }

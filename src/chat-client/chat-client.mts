@@ -83,10 +83,14 @@ ws.on('message', (data) => {
         return;
       }
       case 'ViewChannelResponse': {
-        console.log('\rYou have joined the following channels:');
-        parsedList.pop();
-        for (const channel of parsedList.splice(1)) {
-          console.log(' - ' + channel);
+        if (parsedList[1] === '') {
+          console.log('\rYou have not joined any channels.');
+        } else {
+          console.log('\rYou have joined the following channels:');
+          parsedList.pop();
+          for (const channel of parsedList.splice(1)) {
+            console.log(' - ' + channel);
+          }
         }
         console.log('');
         process.stdout.write(printUserOpenChannel());

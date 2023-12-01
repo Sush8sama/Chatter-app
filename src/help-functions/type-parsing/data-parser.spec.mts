@@ -254,7 +254,7 @@ describe('Data parser test for ChannelInfoSchema', () => {
     });
     it('Processes raw data and separates the type and message', () => {
       const result = preParseMessage(testBytes);
-      expect(result).toEqual([
+      expect([result[0], bytesToString(result[1])]).toEqual([
         'ChannelInfoSchema',
         '{"channelName":"channel","channelID":"channelID","user":"","action":"' + action + '"}',
       ]);
@@ -281,7 +281,7 @@ describe('Data parser test for ViewUsers', () => {
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
-    expect(result).toEqual(['ViewUsers', '"channel"']);
+    expect([result[0], bytesToString(result[1])]).toEqual(['ViewUsers', '"channel"']);
   });
   it('Server receives MessageInfo data from client', () => {
     expect(() => {
@@ -304,7 +304,7 @@ describe('Data parser test for ViewChannel', () => {
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
-    expect(result).toEqual(['ViewChannel', '"user"']);
+    expect([result[0], bytesToString(result[1])]).toEqual(['ViewChannel', '"user"']);
   });
   it('Server receives ViewChannel data from client', () => {
     expect(() => {
@@ -369,7 +369,7 @@ describe('Data parser test for MessageInfo send_private', () => {
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
-    expect(result).toEqual([
+    expect([result[0], bytesToString(result[1])]).toEqual([
       'MessageInfo',
       '{"to":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test","action":"send_private"}',
     ]);
@@ -395,7 +395,7 @@ describe('Data parser test for LogoutInfo', () => {
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
-    expect(result).toEqual(['LogoutInfo', '""']);
+    expect([result[0], bytesToString(result[1])]).toEqual(['LogoutInfo', '""']);
   });
   it('Server receives LogoutInfo data from client', () => {
     expect(() => {

@@ -1,10 +1,10 @@
 // @author Luna Mei Baeyens
 // @date 2023-11-20
 
-import { it, describe, expect, afterEach } from 'vitest';
+import { it, describe, expect, afterEach, afterAll } from 'vitest';
 import { joinChannel, type ChannelInfo, leaveChannel, openChannel, closeChannel } from './channels.mjs';
 import { Query } from '../database/queries.mjs';
-import type { Channel, User } from '../database/interfaces.mjs';
+import type { Channel, Message, User } from '../database/interfaces.mjs';
 import * as fs from 'fs';
 import { MockIWebSocket, MockWebSocketServer } from '../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from '../chat-server/chat-server.mjs';
@@ -15,13 +15,11 @@ if (__filename.endsWith('.mjs')) {
 } else {
   file_name_join = './database-files/database-test/database-channels-test/database-clients-channels-joinTest-mts.json';
 }
-let file_name_leave: string;
+let file_name_open: string;
 if (__filename.endsWith('.mjs')) {
-  file_name_leave =
-    './database-files/database-test/database-channels-test/database-clients-channels-leaveTest-mjs.json';
+  file_name_open = './database-files/database-test/database-channels-test/database-clients-channels-leaveTest-mjs.json';
 } else {
-  file_name_leave =
-    './database-files/database-test/database-channels-test/database-clients-channels-leaveTest-mts.json';
+  file_name_open = './database-files/database-test/database-channels-test/database-clients-channels-leaveTest-mts.json';
 }
 
 describe('JoinChannel test', () => {
@@ -121,7 +119,7 @@ describe('JoinChannel test', () => {
 
 describe('LeaveChannel test', () => {
   const db: Query = new Query(
-    file_name_leave,
+    file_name_join,
     './database-files/database-test/database-clients-channels',
     './database-files/database-test/database-files-shared-js',
   );
@@ -169,8 +167,8 @@ describe('LeaveChannel test', () => {
 
 describe('OpenChannel Test', () => {
   const db: Query = new Query(
-    file_name_leave,
-    './database-files/database-test/database-clients-channels',
+    file_name_open,
+    './database-files/database-test/database-channels-test/messages',
     './database-files/database-test/database-files-shared-js',
   );
   db.loadUsersAndChannels();
@@ -195,14 +193,31 @@ describe('OpenChannel Test', () => {
     last_seen: 'today',
     self_destruct: 'never',
   };
+  const newMessge: Message = {
+    M_id: 'message1',
+    time: 'now',
+    sender: newUser.user,
+    msg: 'msg',
+    channel: newChannel.id,
+  };
+  const newPMessage: Message = {
+    M_id: 'message1',
+    time: 'now',
+    sender: newUser.user,
+    msg: 'msg',
+    to: newUser.user,
+    channel: newChannel.id,
+  };
   db.addUser(newUser);
   db.addChannel(newChannel);
   db.saveUsersAndChannels();
-  const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
   const ws: MockIWebSocket = new MockIWebSocket('https://gfchvjbjn');
   const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://ddxtcfvghjbkn'));
-  joinChannel(channel, db, ws, cs);
-  it(`doesn't throw an error when user opens channel is used`, () => {
+  db.joinChannel(newUser.user, newChannel.id);
+  db.addMessage(newMessge);
+  db.addMessage(newPMessage);
+  db.storeAllMessages();
+  it(`doesn't throw an error when open channel is used`, () => {
     db.saveUsersAndChannels();
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'open' };
     const channel3: ChannelInfo = {
@@ -218,15 +233,18 @@ describe('OpenChannel Test', () => {
       action: 'open',
     };
     db.saveUsersAndChannels();
-    openChannel(channel2, db, ws, cs);
-    openChannel(channel3, db, ws, cs);
-    openChannel(channel4, db, ws, cs);
+    console.log(db.channels);
+    expect(openChannel(channel2, db, ws, cs)).toEqual(true);
+    expect(openChannel(channel3, db, ws, cs)).toEqual(false);
+    expect(openChannel(channel4, db, ws, cs)).toEqual(false);
+    db.removeMessage(newPMessage.M_id, newChannel.id);
+    db.removeMessage(newMessge.M_id, newChannel.id);
   });
 });
 
 describe('CloseChannel Test', () => {
   const db: Query = new Query(
-    file_name_leave,
+    file_name_open,
     './database-files/database-test/database-clients-channels',
     './database-files/database-test/database-files-shared-js',
   );
@@ -274,9 +292,9 @@ describe('CloseChannel Test', () => {
       user: 'user1',
       action: 'open',
     };
-    closeChannel(channel2, db, ws);
-    closeChannel(channel3, db, ws);
-    closeChannel(channel4, db, ws);
+    expect(closeChannel(channel2, db, ws)).toEqual(true);
+    expect(closeChannel(channel3, db, ws)).toEqual(false);
+    expect(closeChannel(channel4, db, ws)).toEqual(false);
   });
 });
 
@@ -286,7 +304,13 @@ afterEach(() => {
     channels: [],
   };
   const filePath_join = file_name_join;
-  const filePath_leave = file_name_leave;
+  const filePath_open = file_name_open;
   fs.writeFileSync(filePath_join, JSON.stringify(originalContentChannels, null, 2));
-  fs.writeFileSync(filePath_leave, JSON.stringify(originalContentChannels, null, 2));
+  fs.writeFileSync(filePath_open, JSON.stringify(originalContentChannels, null, 2));
+});
+
+afterAll(() => {
+  if (fs.existsSync('./database-files/database-test/database-channels-test/messages/channelID.json')) {
+    fs.unlinkSync('./database-files/database-test/database-channels-test/messages/channelID.json');
+  }
 });
