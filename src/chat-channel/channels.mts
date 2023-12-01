@@ -95,7 +95,8 @@ export function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
   db.saveUsersAndChannels();
 }
 
-export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket, chatServer: ChatServer) {
+export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket, chatServer: ChatServer): boolean {
+  let state: boolean = false;
   db.loadUsersAndChannels();
   let response: ChannelResponse;
   const channel = db.getChannel(channelRequest.channelID);
@@ -105,6 +106,7 @@ export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
         goal: 'open',
         message: `You openened channel '` + channelRequest.channelName + `'.`,
       };
+      state = true;
       showAllChannelMessages(channelRequest.user, channel, db, chatServer);
     } else {
       response = {
@@ -119,10 +121,12 @@ export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
     };
   }
   sendData(JSON.stringify(response), 'ChannelResponse', ws);
+  return state;
 }
 
-export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket) {
+export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket): boolean {
   db.loadUsersAndChannels();
+  let state: boolean = false;
   let response: ChannelResponse;
   const channel = db.getChannel(channelRequest.channelID);
   if (channel !== undefined) {
@@ -132,6 +136,7 @@ export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
         goal: 'close',
         message: `You closed channel '` + channelRequest.channelName + `'.`,
       };
+      state = true;
     } else {
       response = {
         goal: 'close',
@@ -145,6 +150,7 @@ export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
     };
   }
   sendData(JSON.stringify(response), 'ChannelResponse', ws);
+  return state;
 }
 
 /**
@@ -196,11 +202,11 @@ function showAllChannelMessages(user: string, channel: Channel, db: Query, chatS
         const currMessage: MessageInfo = MessageInfo.parse({
           M_id: message.M_id,
           time: message.time,
-          sender: message.sender + ' (private)',
+          sender: message.sender,
           to: message.to,
           msg: message.msg,
           channel: message.channel,
-          action: 'show',
+          action: 'show_private',
         });
         sendOpenChannelMessages(currMessage, db, chatServer);
       }
@@ -218,9 +224,15 @@ function sendOpenChannelMessages(message: MessageInfo, db: Query, chatServer: Ch
       color = tmp;
     }
   }
+  let currSender: string;
+  if (message.action === 'show_private') {
+    currSender = color + message.sender + ' (private):' + white;
+  } else {
+    currSender = color + message.sender + ':' + white;
+  }
   const response: MessageResponse = {
     action: 'open',
-    sender: color + message.sender + ':' + white,
+    sender: currSender,
     channel: message.channel,
     message: message.msg,
   };

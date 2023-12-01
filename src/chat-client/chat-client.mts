@@ -24,7 +24,7 @@ function enableMessaging() {
 function loginScreen() {
   const p = connect(ws);
   void p.then(() => {
-    console.log('Connecting...\n');
+    console.log('');
   });
 }
 
@@ -34,18 +34,23 @@ ws.on('message', (data) => {
     const parsedList: string[] = parsed.split('$$');
     switch (parsedList[0]) {
       case 'login': {
+        console.log('Connecting...');
         if (parsedList[1] === 'true') {
           console.log(`Login succeeded. You are now in main. Type 'help' to see all available commands.\n`);
           enableMessaging();
         } else {
+          console.log('Failed to log in. Reason: ' + parsedList[2] + '\n');
           loginScreen();
         }
         return;
       }
       case 'register': {
+        console.log('Connecting...');
         if (parsedList[1] === 'true') {
+          console.log(`Registration succeeded. You are now in main. Type 'help' to see all available commands.\n`);
           enableMessaging();
         } else {
+          console.log('Failed to register. Reason: ' + parsedList[2] + '\n');
           loginScreen();
         }
         return;
@@ -78,10 +83,14 @@ ws.on('message', (data) => {
         return;
       }
       case 'ViewChannelResponse': {
-        console.log('\rYou have joined the following channels:');
-        parsedList.pop();
-        for (const channel of parsedList.splice(1)) {
-          console.log(' - ' + channel);
+        if (parsedList[1] === '') {
+          console.log('\rYou have not joined any channels.');
+        } else {
+          console.log('\rYou have joined the following channels:');
+          parsedList.pop();
+          for (const channel of parsedList.splice(1)) {
+            console.log(' - ' + channel);
+          }
         }
         console.log('');
         process.stdout.write(printUserOpenChannel());

@@ -13,6 +13,12 @@ import {
   Login,
   Register,
   LoginResponse,
+  ViewChannel,
+  ViewUsers,
+  LogoutInfo,
+  ViewChannelResponse,
+  ViewUsersResponse,
+  MessageResponse,
 } from './protocol-types.mjs';
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -104,6 +110,84 @@ describe('Case tests', () => {
     const expected = loginResponse.goal + '$$' + loginResponse.success + '$$' + loginResponse.message;
     expect(result).toEqual(expected);
   });
+  it('channel response from server', () => {
+    const channelResponse: ChannelResponse = {
+      message: 'test',
+      goal: 'test',
+    };
+    const channelResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ChannelResponse')));
+    const channelResponseBytes = Buffer.concat([
+      channelResponseCommandByte,
+      Buffer.from(JSON.stringify(channelResponse)),
+    ]);
+    expect(() => {
+      parseMessageFromServer(channelResponseBytes, ws);
+    }).not.toThrow();
+    const result = parseMessageFromServer(channelResponseBytes, ws);
+    const expected = channelResponse.goal + '$$' + channelResponse.message;
+    expect(result).toEqual(expected);
+  });
+  it('viewchannel response from server', () => {
+    const viewchannelResponse: ViewChannelResponse = ['test'];
+    const viewchannelResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewChannelResponse')));
+    const viewchannelResponseBytes = Buffer.concat([
+      viewchannelResponseCommandByte,
+      Buffer.from(JSON.stringify(viewchannelResponse)),
+    ]);
+    expect(() => {
+      parseMessageFromServer(viewchannelResponseBytes, ws);
+    }).not.toThrow();
+    const result = parseMessageFromServer(viewchannelResponseBytes, ws);
+    const expected = 'ViewChannelResponse$$test$$';
+    expect(result).toEqual(expected);
+  });
+  it('viewchannel response from server', () => {
+    const viewchannelResponse: ViewChannelResponse = ['test'];
+    const viewchannelResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewChannelResponse')));
+    const viewchannelResponseBytes = Buffer.concat([
+      viewchannelResponseCommandByte,
+      Buffer.from(JSON.stringify(viewchannelResponse)),
+    ]);
+    expect(() => {
+      parseMessageFromServer(viewchannelResponseBytes, ws);
+    }).not.toThrow();
+    const result = parseMessageFromServer(viewchannelResponseBytes, ws);
+    const expected = 'ViewChannelResponse$$test$$';
+    expect(result).toEqual(expected);
+  });
+  it('viewuser response from server', () => {
+    const viewuserResponse: ViewUsersResponse = ['test'];
+    const viewuserResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewUsersResponse')));
+    const viewuserResponseBytes = Buffer.concat([
+      viewuserResponseCommandByte,
+      Buffer.from(JSON.stringify(viewuserResponse)),
+    ]);
+    expect(() => {
+      parseMessageFromServer(viewuserResponseBytes, ws);
+    }).not.toThrow();
+    const result = parseMessageFromServer(viewuserResponseBytes, ws);
+    const expected = 'ViewUsersResponse$$test$$';
+    expect(result).toEqual(expected);
+  });
+  it('messageResponse response from server', () => {
+    const messageResponse: MessageResponse = {
+      message: 'test',
+      action: 'test',
+      sender: 'test',
+      channel: 'test',
+    };
+    const messageResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('MessageResponse')));
+    const messageResponseBytes = Buffer.concat([
+      messageResponseCommandByte,
+      Buffer.from(JSON.stringify(messageResponse)),
+    ]);
+    expect(() => {
+      parseMessageFromServer(messageResponseBytes, ws);
+    }).not.toThrow();
+    const result = parseMessageFromServer(messageResponseBytes, ws);
+    const expected = 'MessageResponse$$test$$test$$test$$test';
+    expect(result).toEqual(expected);
+  });
   it('throws error when no case is found', () => {
     expect(() => {
       const wrongBytes = Buffer.concat([
@@ -151,33 +235,81 @@ describe('Data parser', () => {
 });
 
 describe('Data parser test for ChannelInfoSchema', () => {
-  const channelInfoSchema: ChannelInfoSchema = {
-    channelName: 'channel',
-    channelID: 'channelID',
-    user: '',
-    action: 'test',
-  };
-  const objectString = JSON.stringify(channelInfoSchema);
-  const typeNumber = typeList.indexOf('ChannelInfoSchema');
+  for (const action of ['join', 'leave', 'create', 'open', 'close']) {
+    const channelInfoSchema: ChannelInfoSchema = {
+      channelName: 'channel',
+      channelID: 'channelID',
+      user: '',
+      action: action,
+    };
+    const objectString = JSON.stringify(channelInfoSchema);
+    const typeNumber = typeList.indexOf('ChannelInfoSchema');
+    const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
+    const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
+    it('Send ChannelInfoSchema data to the server in the correct format', () => {
+      const ws = new MockIWebSocket(fakeURL, 'client-2');
+      sendData(objectString, 'ChannelInfoSchema', ws);
+      const expected = testBytes;
+      expect(wss.data[wss.data.length - 1]).toEqual(expected);
+    });
+    it('Processes raw data and separates the type and message', () => {
+      const result = preParseMessage(testBytes);
+      expect([result[0], bytesToString(result[1])]).toEqual([
+        'ChannelInfoSchema',
+        '{"channelName":"channel","channelID":"channelID","user":"","action":"' + action + '"}',
+      ]);
+    });
+    it('Server receives ChannelInfoSchema data from client', () => {
+      expect(() => {
+        parseMessageFromClient(testBytes, chatServer, ws);
+      }).toThrow('Send method on mockws not implemented.');
+    });
+  }
+});
+
+describe('Data parser test for ViewUsers', () => {
+  const viewUser: ViewUsers = 'channel';
+  const objectString = JSON.stringify(viewUser);
+  const typeNumber = typeList.indexOf('ViewUsers');
   const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
   const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
-  it('Send ChannelInfoSchema data to the server in the correct format', () => {
+  it('Send ViewUsers data to the server in the correct format', () => {
     const ws = new MockIWebSocket(fakeURL, 'client-2');
-    sendData(objectString, 'ChannelInfoSchema', ws);
+    sendData(objectString, 'ViewUsers', ws);
     const expected = testBytes;
     expect(wss.data[wss.data.length - 1]).toEqual(expected);
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
-    expect([result[0], bytesToString(result[1])]).toEqual([
-      'ChannelInfoSchema',
-      '{"channelName":"channel","channelID":"channelID","user":"","action":"test"}',
-    ]);
+    expect([result[0], bytesToString(result[1])]).toEqual(['ViewUsers', '"channel"']);
   });
-  it('Server receives ChannelInfoSchema data from client', () => {
+  it('Server receives MessageInfo data from client', () => {
     expect(() => {
       parseMessageFromClient(testBytes, chatServer, ws);
     }).not.toThrow();
+  });
+});
+
+describe('Data parser test for ViewChannel', () => {
+  const viewChannel: ViewChannel = 'user';
+  const objectString = JSON.stringify(viewChannel);
+  const typeNumber = typeList.indexOf('ViewChannel');
+  const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
+  const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
+  it('Send ViewChannel data to the server in the correct format', () => {
+    const ws = new MockIWebSocket(fakeURL, 'client-2');
+    sendData(objectString, 'ViewChannel', ws);
+    const expected = testBytes;
+    expect(wss.data[wss.data.length - 1]).toEqual(expected);
+  });
+  it('Processes raw data and separates the type and message', () => {
+    const result = preParseMessage(testBytes);
+    expect([result[0], bytesToString(result[1])]).toEqual(['ViewChannel', '"user"']);
+  });
+  it('Server receives ViewChannel data from client', () => {
+    expect(() => {
+      parseMessageFromClient(testBytes, chatServer, ws);
+    }).toThrow('Send method on mockws not implemented.');
   });
 });
 
@@ -209,6 +341,63 @@ describe('Data parser test for MessageInfo', () => {
     ]);
   });
   it('Server receives MessageInfo data from client', () => {
+    expect(() => {
+      parseMessageFromClient(testBytes, chatServer, ws);
+    }).not.toThrow();
+  });
+});
+
+describe('Data parser test for MessageInfo send_private', () => {
+  const messageInfo: MessageInfo = {
+    to: 'receiver',
+    channel: 'channel',
+    M_id: 'messageID',
+    time: 'Fri, 24 Nov 2023 09:21:06 GMT',
+    sender: 'sender',
+    msg: 'test',
+    action: 'send_private',
+  };
+  const objectString = JSON.stringify(messageInfo);
+  const typeNumber = typeList.indexOf('MessageInfo');
+  const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
+  const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
+  it('Send MessageInfo data to the server in the correct format', () => {
+    const ws = new MockIWebSocket(fakeURL, 'client-2');
+    sendData(objectString, 'MessageInfo', ws);
+    const expected = testBytes;
+    expect(wss.data[wss.data.length - 1]).toEqual(expected);
+  });
+  it('Processes raw data and separates the type and message', () => {
+    const result = preParseMessage(testBytes);
+    expect([result[0], bytesToString(result[1])]).toEqual([
+      'MessageInfo',
+      '{"to":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test","action":"send_private"}',
+    ]);
+  });
+  it('Server receives MessageInfo data from client', () => {
+    expect(() => {
+      parseMessageFromClient(testBytes, chatServer, ws);
+    }).not.toThrow();
+  });
+});
+
+describe('Data parser test for LogoutInfo', () => {
+  const logoutInfo: LogoutInfo = '';
+  const objectString = JSON.stringify(logoutInfo);
+  const typeNumber = typeList.indexOf('LogoutInfo');
+  const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
+  const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
+  it('Send LogoutInfo data to the server in the correct format', () => {
+    const ws = new MockIWebSocket(fakeURL, 'client-2');
+    sendData(objectString, 'LogoutInfo', ws);
+    const expected = testBytes;
+    expect(wss.data[wss.data.length - 1]).toEqual(expected);
+  });
+  it('Processes raw data and separates the type and message', () => {
+    const result = preParseMessage(testBytes);
+    expect([result[0], bytesToString(result[1])]).toEqual(['LogoutInfo', '""']);
+  });
+  it('Server receives LogoutInfo data from client', () => {
     expect(() => {
       parseMessageFromClient(testBytes, chatServer, ws);
     }).not.toThrow();

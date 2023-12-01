@@ -123,9 +123,6 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
         case 'close':
           closeChannel(channel, db, ws);
           break;
-        case 'test':
-          channel;
-          break;
       }
       return;
     }

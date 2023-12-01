@@ -3,7 +3,7 @@
 
 import { describe, it, expect, afterAll } from 'vitest';
 import { Query } from '../database/queries.mjs';
-import { handleSendPrivateMessage } from './messages.mjs';
+import { handleSendMessage, handleSendPrivateMessage } from './messages.mjs';
 import type { Channel, Message, User } from '../database/interfaces.mjs';
 import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 import * as fs from 'fs';
@@ -48,7 +48,7 @@ describe('handleMessage tests', () => {
     self_destruct: 'never',
   };
 
-  it('works if sender and channel are in database and receiver is not', () => {
+  it(`doesn't works if sender and channel are in database and receiver is not`, () => {
     const testMessage1: MessageInfo = {
       M_id: 'TestId1',
       sender: 'user1',
@@ -90,6 +90,63 @@ describe('handleMessage tests', () => {
 
     handleSendPrivateMessage(testMessage2, db, cs, ws);
     expect(db.getMessage('TestId2', 'channelID')).toEqual(expected);
+  });
+  it('works if sender and channel are in database', () => {
+    const testMessage3: MessageInfo = {
+      M_id: 'TestId100',
+      sender: 'user1',
+      msg: 'Testmsg3',
+      time: 'now',
+      channel: 'channelID',
+      action: 'send',
+      to: '',
+    };
+    const expected: Message = {
+      M_id: 'TestId100',
+      sender: 'user1',
+      msg: 'Testmsg3',
+      time: 'now',
+      channel: 'channelID',
+    };
+    db.saveUsersAndChannels();
+    handleSendMessage(testMessage3, db, cs);
+    expect(db.getMessage('TestId100', 'channelID')).toEqual(expected);
+  });
+  it('doens`t work if sender is not in database', () => {
+    const testMessage3: MessageInfo = {
+      M_id: 'TestId101',
+      sender: '',
+      msg: 'Testmsg3',
+      time: 'now',
+      channel: 'channelID',
+      action: 'send',
+      to: '',
+    };
+    db.saveUsersAndChannels();
+    handleSendMessage(testMessage3, db, cs);
+    expect(db.getMessage('TestId101', 'channelID')).toEqual(undefined);
+  });
+  it('doens`t work if sender is not in database', () => {
+    const newUser5: User = {
+      user: 'user5',
+      hashed_pass: 'paswoord',
+      channels: [],
+      last_seen: 'today',
+      self_destruct: 'never',
+    };
+    db.addUser(newUser5);
+    const testMessage3: MessageInfo = {
+      M_id: 'TestId102',
+      sender: newUser5.user,
+      msg: 'Testmsg3',
+      time: 'now',
+      channel: 'channelID',
+      action: 'send',
+      to: '',
+    };
+    db.saveUsersAndChannels();
+    handleSendMessage(testMessage3, db, cs);
+    expect(db.getMessage('TestId102', 'channelID')).toEqual(undefined);
   });
   it("doesn't work if receiver exist but not in channel", () => {
     const testMessage3: MessageInfo = {
