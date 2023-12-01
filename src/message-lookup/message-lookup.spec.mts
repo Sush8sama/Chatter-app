@@ -130,6 +130,6 @@ describe('message lookup', () => {
     expect(array3).toEqual([msg1, msg2, msg3]);
     expect(array4).toEqual([msg9, msg7, msg8]);
     expect(array5).toEqual([msg5, msg3, msg4, msg6, msg7]);
-    // db.removeChannel('testMessageLookup'); // so that subsequent tests can be excecuted with the same json files!
+    db.removeChannel('testMessageLookup'); // so that subsequent tests can be excecuted with the same json files!
   });
 });
