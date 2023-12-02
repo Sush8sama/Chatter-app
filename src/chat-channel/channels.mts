@@ -197,7 +197,7 @@ function showAllChannelMessages(user: string, channel: Channel, db: Query, chatS
           channel: message.channel,
           action: 'show',
         });
-        sendOpenChannelMessages(currMessage, db, chatServer);
+        sendOpenChannelMessages(user, currMessage, db, chatServer);
       } else if (message.to === user || message.sender === user) {
         const currMessage: MessageInfo = MessageInfo.parse({
           M_id: message.M_id,
@@ -208,13 +208,13 @@ function showAllChannelMessages(user: string, channel: Channel, db: Query, chatS
           channel: message.channel,
           action: 'show_private',
         });
-        sendOpenChannelMessages(currMessage, db, chatServer);
+        sendOpenChannelMessages(user, currMessage, db, chatServer);
       }
     }
   }
 }
 
-function sendOpenChannelMessages(message: MessageInfo, db: Query, chatServer: ChatServer) {
+function sendOpenChannelMessages(user: string, message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
   let color: string = white;
   const currChannel = db.getChannel(message.channel);
@@ -236,7 +236,7 @@ function sendOpenChannelMessages(message: MessageInfo, db: Query, chatServer: Ch
     channel: message.channel,
     message: message.msg,
   };
-  const client_ws = chatServer.getUserById(message.to);
+  const client_ws = chatServer.getUserById(user);
   if (client_ws !== undefined) {
     sendData(JSON.stringify(response), 'MessageResponse', client_ws);
   }

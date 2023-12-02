@@ -84,6 +84,12 @@ export function handleSendPrivateMessage(message: MessageInfo, db: Query, chatSe
           message: `Failed to send private message to '${message.to}'. Reason: user not in channel.`,
         };
         sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
+      } else if (getSender.friends.indexOf(getReceiver.user) === -1) {
+        const messageRespone: ChannelResponse = {
+          goal: 'send_private',
+          message: `Failed to send private message to '${message.to}'. Reason: you are not friends.`,
+        };
+        sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
       } else {
         const newMessage: Message = {
           //to-field defined

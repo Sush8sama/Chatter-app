@@ -49,6 +49,8 @@ const user1: User = {
   user: '$test1$',
   hashed_pass: '123',
   channels: [],
+  friends: [],
+  friend_requests: [],
   last_seen: new Date().toUTCString(),
   self_destruct: '',
 };
@@ -58,6 +60,8 @@ const user2: User = {
   username: '$test2$',
   hashed_pass: '123',
   channels: [],
+  friends: [],
+  friend_requests: [],
   last_seen: new Date().toUTCString(),
   self_destruct: '',
 };

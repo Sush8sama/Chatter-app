@@ -22,6 +22,8 @@ describe('we can give requests to the database', () => {
       username: 'Bert',
       hashed_pass: 'pass',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: 'yesterday',
       self_destruct: '',
     };
@@ -56,6 +58,8 @@ describe('we can give requests to the database', () => {
       username: 'Bert',
       hashed_pass: 'pass',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: 'yesterday',
       self_destruct: '',
     };
@@ -64,6 +68,8 @@ describe('we can give requests to the database', () => {
       username: 'Frank',
       hashed_pass: 'pass',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: 'yesterday',
       self_destruct: '',
     };

@@ -107,32 +107,77 @@ ws.on('message', (data) => {
         return;
       }
       case 'MessageResponse': {
+        let padding: string = '';
+        if (
+          parsedList[2] !== undefined &&
+          parsedList[4] !== undefined &&
+          parsedList[2].length + parsedList[4].length + 2 < 22
+        ) {
+          padding = ' '.repeat(22 - parsedList[2].length - parsedList[4].length - 2);
+        }
         if (parsedList[1] === 'all') {
-          if (parsedList[3] === printUserOpenChannel().split(' ')[0]) {
-            console.log('\r\x1b[1m%s\x1b[0m', parsedList[2], parsedList[4]);
+          if (parsedList[3] === getUserOpenChannel()) {
+            console.log('\r\x1b[1m%s\x1b[0m', parsedList[2], parsedList[4], padding);
           } else {
             console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m.', parsedList[3]);
           }
           console.log('');
           process.stdout.write(printUserOpenChannel());
         } else if (parsedList[1] === 'private') {
-          if (parsedList[3] === printUserOpenChannel().split(' ')[0]) {
-            console.log(`\r\x1b[1m%s\x1b[0m`, parsedList[2], parsedList[4]);
+          if (parsedList[3] === getUserOpenChannel()) {
+            console.log(`\r\x1b[1m%s\x1b[0m`, parsedList[2], parsedList[4], padding);
           } else {
-            console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m', parsedList[3]);
+            console.log('\rYou have a new private message in channel \x1b[1m%s\x1b[0m', parsedList[3]);
           }
           console.log('');
           process.stdout.write(printUserOpenChannel());
         } else if (parsedList[1] === 'open') {
-          console.log('\r\x1b[1m%s\x1b[0m', parsedList[2], parsedList[4]);
+          console.log('\r\x1b[1m%s\x1b[0m', parsedList[2], parsedList[4], padding);
           console.log('');
           process.stdout.write(printUserOpenChannel());
         }
         return;
       }
+      case 'FriendResponse': {
+        console.log('\r' + parsedList[1] + '\n');
+        process.stdout.write(printUserOpenChannel());
+        return;
+      }
+      case 'ViewFriendsResponse': {
+        if (parsedList[1] === '') {
+          console.log('\rYou have no friends.');
+        } else {
+          console.log('\rYou are friends with the following users:');
+          parsedList.pop();
+          for (const channel of parsedList.splice(1)) {
+            console.log(' - ' + channel);
+          }
+        }
+        console.log('');
+        process.stdout.write(printUserOpenChannel());
+        return;
+      }
+      case 'ViewFriendRequestResponse': {
+        if (parsedList[1] === '') {
+          console.log('\rYou have no friend requests.');
+        } else {
+          console.log('\rYou have friend requests from the following users:');
+          parsedList.pop();
+          for (const channel of parsedList.splice(1)) {
+            console.log(' - ' + channel);
+          }
+        }
+        console.log('');
+        process.stdout.write(printUserOpenChannel());
+        return;
+      }
     }
   }
 });
+
+export function setUserOpenChannel(channel: string | undefined) {
+  userOpenChannel = channel;
+}
 
 export function getUserOpenChannel(): string | undefined {
   return userOpenChannel;

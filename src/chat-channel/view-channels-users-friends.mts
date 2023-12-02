@@ -8,6 +8,8 @@ import {
   ViewChannelResponse,
   type ViewChannel,
   ViewUsersResponse,
+  ViewFriendsResponse,
+  ViewFriendRequestResponse,
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 
@@ -39,6 +41,38 @@ export function viewUsers(viewChannel: ViewChannel, db: Query, ws: IWebSocket): 
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewUsersResponse', ws);
     return channel.users;
+  }
+  return [];
+}
+
+/**
+ * Sends all the friends back a user has.
+ * Takes username, db & ws as input.
+ */
+export function viewFriends(request: string, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
+  const user = db.getUser(request);
+  if (user !== undefined) {
+    const response: ViewFriendsResponse = ViewFriendsResponse.parse(user.friends);
+    const responseString = JSON.stringify(response);
+    sendData(responseString, 'ViewFriendsResponse', ws);
+    return user.friends;
+  }
+  return [];
+}
+
+/**
+ * Sends all the friend requests back a user has.
+ * Takes username, db & ws as input.
+ */
+export function viewFriendRequests(request: string, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
+  const user = db.getUser(request);
+  if (user !== undefined) {
+    const response: ViewFriendRequestResponse = ViewFriendRequestResponse.parse(user.friend_requests);
+    const responseString = JSON.stringify(response);
+    sendData(responseString, 'ViewFriendRequestResponse', ws);
+    return user.friend_requests;
   }
   return [];
 }

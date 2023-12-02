@@ -20,15 +20,22 @@ export function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
   };
   const oldChannel = db.getChannel(channel.channelID);
   if (oldChannel === undefined) {
-    const newChannel: Channel = {
-      name: channel.channelName,
-      id: channel.channelID,
-      users: [],
-      messages: [],
-      files: [],
-    };
-    db.addChannel(newChannel);
-    response.message = `Succesfully created channel '` + channel.channelName + `'.`;
+    if (channel.channelName.length <= 20) {
+      const newChannel: Channel = {
+        name: channel.channelName,
+        id: channel.channelID,
+        users: [],
+        messages: [],
+        files: [],
+      };
+      db.addChannel(newChannel);
+      response.message = `Succesfully created channel '` + channel.channelName + `'.`;
+    } else {
+      response.message =
+        `Failed to create channel '` +
+        channel.channelName +
+        `'. Reason: channel name is too long (max. 20 characters).`;
+    }
   } else {
     response.message = `Failed to create channel '` + channel.channelName + `'. Reason: channel already exists.`;
   }

@@ -9,6 +9,9 @@ import {
   LogoutInfo,
   ViewChannel,
   ViewUsers,
+  FriendInfo,
+  ViewFriends,
+  ViewFriendRequests,
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
 import { getUserOpenChannel } from './chat-client.mjs';
@@ -275,7 +278,7 @@ class SendCommand implements Command {
  * Send a private message in a channel.
  */
 class SendPrivateCommand implements Command {
-  description = 'Send a message in a channel to a specific person.';
+  description = 'Send a message in a channel to a specific person if you are friends.';
   useIn = UseIn.channel;
   expectedArgs = 2;
   execute(params: string[], ws: WebSocket) {
@@ -302,7 +305,7 @@ class SendPrivateCommand implements Command {
     sendData(messageString, 'MessageInfo', ws);
   }
   getHelpMessage() {
-    return 'Usage: send_private <usernamer of receiver> <message>';
+    return 'Usage: send_private <usernamer of friend> <message>';
   }
 }
 
@@ -386,6 +389,138 @@ class LogoutCommand implements Command {
   }
   getHelpMessage() {
     return 'Usage: logout';
+  }
+}
+
+class AddFriendCommand implements Command {
+  description = 'Send a friend request to another user.';
+  useIn = UseIn.both;
+  expectedArgs = 1;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['send_friendrequest'], ws);
+      }
+      return;
+    }
+    if (!checkValidity('send_friendrequest', this.expectedArgs, params.length)) {
+      return;
+    }
+    const addFriend: FriendInfo = FriendInfo.parse({
+      sender: '',
+      receiver: params[0],
+      action: 'add',
+    });
+    const addFriendString = JSON.stringify(addFriend, null);
+    sendData(addFriendString, 'FriendInfo', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: add_friend <username of friend>';
+  }
+}
+
+class AcceptFriendRequestCommand implements Command {
+  description = 'Accept a friend request from another user.';
+  useIn = UseIn.both;
+  expectedArgs = 1;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['accept_friend'], ws);
+      }
+      return;
+    }
+    if (!checkValidity('accept_friend', this.expectedArgs, params.length)) {
+      return;
+    }
+    const addFriend: FriendInfo = FriendInfo.parse({
+      sender: '',
+      receiver: params[0],
+      action: 'accept',
+    });
+    const addFriendString = JSON.stringify(addFriend, null);
+    sendData(addFriendString, 'FriendInfo', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: accept_friend <username of friend>';
+  }
+}
+
+class RemoveFriendCommand implements Command {
+  description = 'Remove a friend.';
+  useIn = UseIn.both;
+  expectedArgs = 1;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['remove_friend'], ws);
+      }
+      return;
+    }
+    if (!checkValidity('remove_friend', this.expectedArgs, params.length)) {
+      return;
+    }
+    const addFriend: FriendInfo = FriendInfo.parse({
+      sender: '',
+      receiver: params[0],
+      action: 'remove',
+    });
+    const addFriendString = JSON.stringify(addFriend, null);
+    sendData(addFriendString, 'FriendInfo', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: remove_friend <username of friend>';
+  }
+}
+
+class ViewFriendRequestsCommand implements Command {
+  description = 'View all friend requests.';
+  useIn = UseIn.both;
+  expectedArgs = 0;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['view_requests'], ws);
+      }
+      return;
+    }
+    if (!checkValidity('view_requests', this.expectedArgs, params.length)) {
+      return;
+    }
+    const viewFriendRequests: ViewFriendRequests = ViewFriendRequests.parse('');
+    const viewFriendRequestString = JSON.stringify(viewFriendRequests, null);
+    sendData(viewFriendRequestString, 'ViewFriendRequests', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: view_requests';
+  }
+}
+
+class ViewFriendsCommand implements Command {
+  description = 'View all friends.';
+  useIn = UseIn.both;
+  expectedArgs = 0;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['view_friends'], ws);
+      }
+      return;
+    }
+    if (!checkValidity('view_friends', this.expectedArgs, params.length)) {
+      return;
+    }
+    const viewFriends: ViewFriends = ViewFriends.parse('');
+    const viewFriendsString = JSON.stringify(viewFriends, null);
+    sendData(viewFriendsString, 'ViewFriends', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: view_friends';
   }
 }
 
@@ -476,4 +611,9 @@ export const commandRegistry: Record<string, Command> = {
   send_file: new SendFileCommand(),
   download_file: new DownloadFileCommand(),
   help: new HelpCommand(),
+  add_friend: new AddFriendCommand(),
+  accept_friend: new AcceptFriendRequestCommand(),
+  remove_friend: new RemoveFriendCommand(),
+  view_friends: new ViewFriendsCommand(),
+  view_requests: new ViewFriendRequestsCommand(),
 };

@@ -29,6 +29,8 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'jo',
       hashed_pass: 'wja',
       channels: ['123'],
+      friends: [],
+      friend_requests: [],
       last_seen: '0828',
       self_destruct: '15-02-2023',
     };
@@ -38,6 +40,8 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'jo',
       hashed_pass: 'wja',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0828',
       self_destruct: '15-02-2023',
     };
@@ -47,6 +51,8 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'jo',
       hashed_pass: 'wja',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0828',
       self_destruct: '15-02-2023',
     };
@@ -106,6 +112,8 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
       self_destruct: '15-02-2023',
     };
@@ -118,6 +126,8 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
       self_destruct: '15-02-2023',
     };
@@ -131,6 +141,8 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'lo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
       self_destruct: '15-02-2023',
     };
@@ -160,6 +172,8 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
       self_destruct: '15-02-2023',
     };

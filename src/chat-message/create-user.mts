@@ -14,6 +14,8 @@ export function createUser(newUser: string, db: Query) {
     user: newUser,
     hashed_pass: 'passwoord',
     channels: [],
+    friends: [],
+    friend_requests: [],
     last_seen: new Date(Date.now()).toUTCString(),
     self_destruct: new Date(Date.now()).toUTCString(),
   };
