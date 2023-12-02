@@ -39,6 +39,8 @@ describe('JoinChannel test', () => {
     user: 'user1',
     hashed_pass: 'paswoord',
     channels: [],
+    friends: [],
+    friend_requests: [],
     last_seen: 'today',
     self_destruct: 'never',
   };
@@ -97,6 +99,8 @@ describe('JoinChannel test', () => {
       user: 'user1',
       hashed_pass: 'paswoord',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: 'today',
       self_destruct: 'never',
     };
@@ -104,6 +108,8 @@ describe('JoinChannel test', () => {
       user: 'user2',
       hashed_pass: 'paswoord',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: 'today',
       self_destruct: 'never',
     };
@@ -187,6 +193,8 @@ describe('OpenChannel Test', () => {
     user: 'user1',
     hashed_pass: 'paswoord',
     channels: [],
+    friends: [],
+    friend_requests: [],
     last_seen: 'today',
     self_destruct: 'never',
   };
@@ -194,6 +202,8 @@ describe('OpenChannel Test', () => {
     user: 'user2',
     hashed_pass: 'paswoord',
     channels: [],
+    friends: [],
+    friend_requests: [],
     last_seen: 'today',
     self_destruct: 'never',
   };
@@ -263,6 +273,8 @@ describe('CloseChannel Test', () => {
     user: 'user1',
     hashed_pass: 'paswoord',
     channels: [],
+    friends: [],
+    friend_requests: [],
     last_seen: 'today',
     self_destruct: 'never',
   };
@@ -270,6 +282,8 @@ describe('CloseChannel Test', () => {
     user: 'user2',
     hashed_pass: 'paswoord',
     channels: [],
+    friends: [],
+    friend_requests: [],
     last_seen: 'today',
     self_destruct: 'never',
   };

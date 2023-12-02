@@ -28,6 +28,8 @@ describe('the database deletes inactive users and channels', () => {
     username: 'user1',
     hashed_pass: '1234',
     channels: [],
+    friends: [],
+    friend_requests: [],
     last_seen: '2023-11-20',
     self_destruct: new Date('2023-11-20').toUTCString(),
   };

@@ -22,6 +22,8 @@ describe('we can give requests to the database that do not break data consistenc
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
       self_destruct: '',
     };
@@ -30,6 +32,8 @@ describe('we can give requests to the database that do not break data consistenc
       username: 'bert',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
       self_destruct: '',
     };
@@ -73,6 +77,8 @@ describe('we can give requests to the database that do not break data consistenc
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
       self_destruct: '',
     };
@@ -98,6 +104,8 @@ describe('we can give requests to the database that do not break data consistenc
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: ['123'],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
       self_destruct: '',
     });
@@ -111,6 +119,8 @@ describe('we can give requests to the database that do not break data consistenc
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
       self_destruct: '',
     };
@@ -119,6 +129,8 @@ describe('we can give requests to the database that do not break data consistenc
       username: 'bert',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
       self_destruct: '',
     };
