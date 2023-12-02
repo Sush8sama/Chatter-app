@@ -191,7 +191,9 @@ describe('serverLogin', () => {
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
     expect(db.getUser(user1.user)?.last_seen).not.toEqual(user1.last_seen);
-    expect(Math.abs(new Date(db.getUser(user1.user)?.last_seen ?? '').getTime() - new Date().getTime())).toBeLessThan(1000);
+    expect(Math.abs(new Date(db.getUser(user1.user)?.last_seen ?? '').getTime() - new Date().getTime())).toBeLessThan(
+      1000,
+    );
   });
   it('User already logged in', () => {
     const loginResponse: LoginResponse = {
