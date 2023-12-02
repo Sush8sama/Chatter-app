@@ -141,9 +141,6 @@ export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket
 export function serverRegister(register: Register, chatServer: ChatServer, ws: IWebSocket, db: Query) {
   const date = new Date();
   const time = date.toUTCString();
-  // self destroy in 1 year
-  const selfDestructDate = new Date(date.getFullYear() + 1, date.getMonth(), date.getDate());
-  const selfDestructTime = selfDestructDate.toUTCString();
   const loginResponse: LoginResponse = { goal: 'register', success: 'false', message: '' };
   let user: User;
   db.loadUsersAndChannels();
@@ -160,7 +157,6 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
       friends: [],
       friend_requests: [],
       last_seen: time,
-      self_destruct: selfDestructTime,
     };
   } else {
     user = {
@@ -171,7 +167,6 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
       friends: [],
       friend_requests: [],
       last_seen: time,
-      self_destruct: selfDestructTime,
     };
   }
   db.addUser(user);

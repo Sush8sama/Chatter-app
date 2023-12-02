@@ -40,7 +40,6 @@ describe('handleMessage tests', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   const newUser2: User = {
     user: 'user2',
@@ -49,7 +48,6 @@ describe('handleMessage tests', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
 
   it(`doesn't works if sender and channel are in database and receiver is not`, () => {
@@ -157,7 +155,6 @@ describe('handleMessage tests', () => {
       friends: [],
       friend_requests: [],
       last_seen: 'today',
-      self_destruct: 'never',
     };
     db.addUser(newUser5);
     const testMessage3: MessageInfo = {

@@ -52,7 +52,6 @@ const user1: User = {
   friends: [],
   friend_requests: [],
   last_seen: new Date().toUTCString(),
-  self_destruct: '',
 };
 
 const user2: User = {
@@ -63,7 +62,6 @@ const user2: User = {
   friends: [],
   friend_requests: [],
   last_seen: new Date().toUTCString(),
-  self_destruct: '',
 };
 
 //connect, ask and askpassword are not tested due to the difficulty of simulating user input

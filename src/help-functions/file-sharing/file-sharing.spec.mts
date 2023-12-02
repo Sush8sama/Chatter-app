@@ -43,7 +43,6 @@ const user: User = {
   friends: [],
   friend_requests: [],
   last_seen: 'test',
-  self_destruct: 'test',
 };
 
 // channel
