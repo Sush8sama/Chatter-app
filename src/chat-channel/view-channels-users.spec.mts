@@ -43,7 +43,6 @@ describe('ViewChannel test', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   const newUser2: User = {
     user: 'user2',
@@ -52,7 +51,6 @@ describe('ViewChannel test', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   const newUser3: User = {
     user: 'user3',
@@ -61,7 +59,6 @@ describe('ViewChannel test', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   newUser.friends.push(newUser2.user);
   newUser3.friend_requests.push(newUser.user);

@@ -32,7 +32,6 @@ describe('Friends test', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   const user2: User = {
     user: 'user2',
@@ -41,7 +40,6 @@ describe('Friends test', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   const user3: User = {
     user: 'user3',
@@ -50,7 +48,6 @@ describe('Friends test', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   db.addUser(user1);
   db.addUser(user2);

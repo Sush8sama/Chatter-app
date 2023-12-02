@@ -25,7 +25,6 @@ describe('we can give requests to the database', () => {
       friends: [],
       friend_requests: [],
       last_seen: 'yesterday',
-      self_destruct: '',
     };
     db.addUser(new_user);
     expect(db.getUsersWithUsername('bert')).toEqual(new Array(new_user));
@@ -61,7 +60,6 @@ describe('we can give requests to the database', () => {
       friends: [],
       friend_requests: [],
       last_seen: 'yesterday',
-      self_destruct: '',
     };
     const user2: User = {
       user: 'frank',
@@ -71,7 +69,6 @@ describe('we can give requests to the database', () => {
       friends: [],
       friend_requests: [],
       last_seen: 'yesterday',
-      self_destruct: '',
     };
     db.addUser(user1);
     db.addUser(user2);

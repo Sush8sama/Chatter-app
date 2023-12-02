@@ -42,7 +42,6 @@ describe('JoinChannel test', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   it('adds a user and a channel to the database', () => {
     db.loadUsersAndChannels();
@@ -102,7 +101,6 @@ describe('JoinChannel test', () => {
       friends: [],
       friend_requests: [],
       last_seen: 'today',
-      self_destruct: 'never',
     };
     const secondUser: User = {
       user: 'user2',
@@ -111,7 +109,6 @@ describe('JoinChannel test', () => {
       friends: [],
       friend_requests: [],
       last_seen: 'today',
-      self_destruct: 'never',
     };
     db.addUser(newUser);
     db.addUser(secondUser);
@@ -196,7 +193,6 @@ describe('OpenChannel Test', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   const newUser2: User = {
     user: 'user2',
@@ -205,7 +201,6 @@ describe('OpenChannel Test', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   const newMessge: Message = {
     M_id: 'message1',
@@ -276,7 +271,6 @@ describe('CloseChannel Test', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   const newUser2: User = {
     user: 'user2',
@@ -285,7 +279,6 @@ describe('CloseChannel Test', () => {
     friends: [],
     friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   db.addUser(newUser);
   db.addChannel(newChannel);

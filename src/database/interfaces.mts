@@ -20,7 +20,6 @@ export interface User {
   friends: UserId[];
   friend_requests: UserId[];
   last_seen: string;
-  self_destruct: string;
 }
 
 export interface Message {

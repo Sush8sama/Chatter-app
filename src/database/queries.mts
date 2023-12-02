@@ -3,6 +3,10 @@
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
 import type { ChannelId, UserId, MessageId, UserNick, ChannelName, FileId } from '../protocol/proto.mjs';
 import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'fs';
+import { debug } from 'console';
+
+//1 year in ms
+const PURGE_TIME = 365 * 24 * 60 * 60 * 1000;
 
 /**
  * a class with built-in functions to modify or request data from the database
@@ -51,7 +55,7 @@ export class Query {
   /**
    * loads (maximum) count most recent messages from a channel out of the database file and returns them, does NOT include messages in buffer
    * @param channel
-   * @param count
+   * @param count: number of messages, count = -1 returns ALL messages
    * @returns Message[] or undefined if not valid
    */
   loadMessagesFrom(channel: ChannelId, count: number): Message[] | undefined {
@@ -59,7 +63,7 @@ export class Query {
       return undefined;
     }
     if (!this.channels.some((c) => c.id === channel)) {
-      console.log('channel does not exits');
+      debug('channel does not exits');
       return undefined;
     }
     const data = readFileSync(this.database_messages + '/' + channel + '.json', 'utf-8');
@@ -87,7 +91,7 @@ export class Query {
    */
   storeMessages(channel: ChannelId, count: number) {
     if (!this.channels.some((c) => c.id === channel)) {
-      console.log('channel does not exits');
+      debug('channel does not exits');
       return false;
     }
     if (this.messsages.has(channel)) {
@@ -130,11 +134,11 @@ export class Query {
   addUser(client: User) {
     //user can't be in a channel already (user is new)
     if (client.channels.length !== 0) {
-      console.log('invalid user addition, already has channels');
+      debug('invalid user addition, already has channels');
       return false;
     }
     if (this.users.some((u) => u.user === client.user)) {
-      console.log('user already present');
+      debug('user already present');
       return false;
     }
     // Add to list
@@ -149,11 +153,11 @@ export class Query {
    */
   addChannel(channel: Channel): boolean {
     if (this.channels.some((c) => c.id === channel.id)) {
-      console.log('channel already exists');
+      debug('channel already exists');
       return false;
     }
     if (channel.messages.length !== 0 || channel.files.length !== 0) {
-      console.log('new channel can not have files or messages already');
+      debug('new channel can not have files or messages already');
       return false;
     }
     const users_channel = [];
@@ -181,11 +185,11 @@ export class Query {
    */
   addMessage(message: Message): boolean {
     if (!this.channels.some((c) => c.id === message.channel)) {
-      console.log('channel does not exits');
+      debug('channel does not exits');
       return false;
     }
     if (this.getChannel(message.channel)?.messages.includes(message.M_id)) {
-      console.log('messsage with M_id already present in channel');
+      debug('messsage with M_id already present in channel');
     }
     this.getChannel(message.channel)?.messages.push(message.M_id);
     if (this.messsages.has(message.channel)) {
@@ -212,7 +216,7 @@ export class Query {
         return true;
       }
     }
-    console.log('Channel does not exist');
+    debug('Channel does not exist');
     return false;
   }
 
@@ -226,7 +230,7 @@ export class Query {
     const filtered = this.users.filter((user) => userID === user.user);
     const filtered_without_user = this.users.filter((user) => userID !== user.user);
     if (filtered.length === 0) {
-      console.log('Client not present');
+      debug('Client not present');
       return false;
     }
     //filter the channels members
@@ -260,7 +264,7 @@ export class Query {
    */
   removeMessage(message: MessageId, channel: ChannelId) {
     if (!this.channels.some((c) => c.id === channel)) {
-      console.log('channel does not exits');
+      debug('channel does not exits');
       return false;
     }
     //check if in recent messages
@@ -290,7 +294,7 @@ export class Query {
    */
   removeChannel(channel: ChannelId): boolean {
     if (!this.channels.some((existingChannel) => existingChannel.id === channel)) {
-      console.log('Channel does not exist');
+      debug('Channel does not exist');
       return false;
     }
     for (const chan of this.channels) {
@@ -364,7 +368,7 @@ export class Query {
         return;
       }
     }
-    console.log('Channel does not exist');
+    debug('Channel does not exist');
   }
   /**
    * gets message in database
@@ -373,7 +377,7 @@ export class Query {
    */
   getMessage(message: MessageId, channel: ChannelId): Message | undefined {
     if (!this.channels.some((c) => c.id === channel)) {
-      console.log('channel does not exits');
+      debug('channel does not exits');
       return undefined;
     }
     //check if in recent messages
@@ -402,7 +406,7 @@ export class Query {
         return user;
       }
     }
-    console.log('User not present');
+    debug('User not present');
     return undefined;
   }
 
@@ -417,7 +421,7 @@ export class Query {
         return channel;
       }
     }
-    console.log('Channel was not found');
+    debug('Channel was not found');
     return undefined;
   }
 
@@ -495,11 +499,11 @@ export class Query {
             return;
           }
         }
-        console.log('user does not exist');
+        debug('user does not exist');
         return;
       }
     }
-    console.log('Channel does not exist');
+    debug('Channel does not exist');
     return;
   }
 
@@ -521,11 +525,11 @@ export class Query {
             return;
           }
         }
-        console.log('user does not exist');
+        debug('user does not exist');
         return;
       }
     }
-    console.log('Channel does not exist');
+    debug('Channel does not exist');
     return;
   }
 
@@ -553,15 +557,15 @@ export class Query {
    */
   databasePurge() {
     const parsedData: DatabaseClientsChannels = { channels: this.channels, clients: this.users };
-    console.log(parsedData);
-    // set time (in ms) to decide which users are defined inactive
-    const time_to_purge = 10;
     for (const client of parsedData.clients) {
+      //check if currently online
+      if (client.last_seen === 'now') {
+        break;
+      }
       const last_seen_date = new Date(client.last_seen);
-      const self_destruct_date = new Date(client.self_destruct);
       const last_seen_time = last_seen_date.getTime();
-      const self_destruct_time = self_destruct_date.getTime();
-      if (self_destruct_time - last_seen_time <= time_to_purge) {
+      const currTime = new Date(Date.now()).getTime();
+      if (currTime - last_seen_time >= PURGE_TIME) {
         for (const channelID of client.channels) {
           this.deleteInactiveUserFromChannel(parsedData, channelID, client.user);
         }
@@ -581,10 +585,10 @@ export class Query {
         // remove the inactive channel
         const indexOfChannel = parsedData.channels.indexOf(channel);
         parsedData.channels.splice(indexOfChannel);
-        writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
-        this.loadUsersAndChannels();
       }
     }
+    writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
+    this.loadUsersAndChannels();
     return;
   }
 }
