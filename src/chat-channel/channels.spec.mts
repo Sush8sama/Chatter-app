@@ -1,7 +1,7 @@
 // @author Luna Mei Baeyens
 // @date 2023-11-20
 
-import { it, describe, expect, afterEach, afterAll } from 'vitest';
+import { it, describe, expect, afterAll } from 'vitest';
 import { joinChannel, type ChannelInfo, leaveChannel, openChannel, closeChannel } from './channels.mjs';
 import { Query } from '../database/queries.mjs';
 import type { Channel, Message, User } from '../database/interfaces.mjs';
@@ -28,26 +28,31 @@ describe('JoinChannel test', () => {
     './database-files/database-test/database-clients-channels',
     './database-files/database-test/database-files-shared-js',
   );
+  const newChannel: Channel = {
+    name: 'channel',
+    id: 'channelID',
+    users: [],
+    messages: [],
+    files: [],
+  };
+  const newUser: User = {
+    user: 'user1',
+    hashed_pass: 'paswoord',
+    channels: [],
+    last_seen: 'today',
+    self_destruct: 'never',
+  };
   it('adds a user and a channel to the database', () => {
     db.loadUsersAndChannels();
-    const newChannel: Channel = {
-      name: 'channel',
-      id: 'channelID',
-      users: [],
-      messages: [],
-      files: [],
-    };
-    const newUser: User = {
-      user: 'user1',
-      hashed_pass: 'paswoord',
-      channels: [],
-      last_seen: 'today',
-      self_destruct: 'never',
-    };
     db.addUser(newUser);
     db.addChannel(newChannel);
     db.saveUsersAndChannels();
-    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
+    const channel: ChannelInfo = {
+      channelName: newChannel.name,
+      channelID: newChannel.id,
+      user: newUser.user,
+      action: 'join',
+    };
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://qhdfgjhskdbv'));
     joinChannel(channel, db, ws, cs);
@@ -65,10 +70,19 @@ describe('JoinChannel test', () => {
   });
   it(`doesn't add a user twice`, () => {
     db.loadUsersAndChannels();
-    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
+    const channel: ChannelInfo = {
+      channelName: newChannel.name,
+      channelID: newChannel.id,
+      user: newUser.user,
+      action: 'join',
+    };
     const ws: MockIWebSocket = new MockIWebSocket('https://tesdft');
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://qhddffgjhskdbv'));
     joinChannel(channel, db, ws, cs);
+    const channelTest = db.channels[0];
+    if (channelTest !== undefined) {
+      expect(channelTest.users.length).toEqual(1);
+    }
   });
   it('adds a second user to the same channel', () => {
     db.loadUsersAndChannels();
@@ -103,6 +117,7 @@ describe('JoinChannel test', () => {
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://shdgvc'));
     joinChannel(channel, db, ws, cs);
     joinChannel(channel2, db, ws, cs);
+    db.saveUsersAndChannels();
     expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
@@ -114,7 +129,6 @@ describe('JoinChannel test', () => {
       expect(['channelID']).toEqual(currUserChannels);
     }
   });
-  db.saveUsersAndChannels();
 });
 
 describe('LeaveChannel test', () => {
@@ -124,7 +138,6 @@ describe('LeaveChannel test', () => {
     './database-files/database-test/database-files-shared-js',
   );
   it('removes user1 from the channel', () => {
-    db.loadUsersAndChannels();
     const newChannel: Channel = {
       name: 'channel',
       id: 'channelID',
@@ -132,30 +145,21 @@ describe('LeaveChannel test', () => {
       messages: [],
       files: [],
     };
-    const newUser: User = {
-      user: 'user1',
-      hashed_pass: 'paswoord',
-      channels: [],
-      last_seen: 'today',
-      self_destruct: 'never',
-    };
-    db.addUser(newUser);
-    db.addChannel(newChannel);
-    db.saveUsersAndChannels();
-    const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
+    db.loadUsersAndChannels();
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://dsxfcgh'));
-    joinChannel(channel, db, ws, cs);
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'leave' };
     leaveChannel(channel2, db, ws, cs);
-    expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
-    if (db.getChannel(channel.channelID) !== undefined) {
-      const currChannelUsers = db.getChannel(channel.channelID)!.users;
-      expect([]).toEqual(currChannelUsers);
+    expect(db.getChannel(newChannel.id) !== undefined).toEqual(true);
+    const currChannel = db.getChannel(newChannel.id);
+    if (currChannel !== undefined) {
+      const currChannelUsers = currChannel.users;
+      expect(['user2']).toEqual(currChannelUsers);
     }
     expect(db.getUser('user1') !== undefined).toEqual(true);
-    if (db.getUser('user1') !== undefined) {
-      const currUserChannels = db.getUser('user1')!.channels;
+    const currUser = db.getUser('user1');
+    if (currUser !== undefined) {
+      const currUserChannels = currUser.channels;
       expect(currUserChannels).toEqual([]);
     }
     leaveChannel(channel2, db, ws, cs);
@@ -201,7 +205,7 @@ describe('OpenChannel Test', () => {
     channel: newChannel.id,
   };
   const newPMessage: Message = {
-    M_id: 'message1',
+    M_id: 'message2',
     time: 'now',
     sender: newUser.user,
     msg: 'msg',
@@ -233,7 +237,6 @@ describe('OpenChannel Test', () => {
       action: 'open',
     };
     db.saveUsersAndChannels();
-    console.log(db.channels);
     expect(openChannel(channel2, db, ws, cs)).toEqual(true);
     expect(openChannel(channel3, db, ws, cs)).toEqual(false);
     expect(openChannel(channel4, db, ws, cs)).toEqual(false);
@@ -298,7 +301,7 @@ describe('CloseChannel Test', () => {
   });
 });
 
-afterEach(() => {
+afterAll(() => {
   const originalContentChannels = {
     clients: [],
     channels: [],
@@ -307,9 +310,6 @@ afterEach(() => {
   const filePath_open = file_name_open;
   fs.writeFileSync(filePath_join, JSON.stringify(originalContentChannels, null, 2));
   fs.writeFileSync(filePath_open, JSON.stringify(originalContentChannels, null, 2));
-});
-
-afterAll(() => {
   if (fs.existsSync('./database-files/database-test/database-channels-test/messages/channelID.json')) {
     fs.unlinkSync('./database-files/database-test/database-channels-test/messages/channelID.json');
   }

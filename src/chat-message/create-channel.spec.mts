@@ -1,7 +1,7 @@
 // @author Luna Mei Baeyens
 // @date 2023-11-23
 
-import { it, describe, expect, afterEach } from 'vitest';
+import { it, describe, expect, afterAll } from 'vitest';
 import { Query } from '../database/queries.mjs';
 import { type ChannelInfo } from '../chat-channel/channels.mjs';
 import { createChannel } from './create-channel.mjs';
@@ -24,25 +24,33 @@ describe('CreateChannel test', () => {
     './database-files/database-test/database-files-shared-js',
   );
   db.loadUsersAndChannels();
-
+  const newChannel: ChannelInfo = {
+    channelName: 'channel',
+    channelID: 'channelID',
+    user: '',
+    action: '',
+  };
+  const ws: MockIWebSocket = new MockIWebSocket('https://test');
   it('adds a user and a channel to the database', () => {
-    const newChannel: ChannelInfo = {
-      channelName: 'channel',
-      channelID: 'channelID',
-      user: '',
-      action: '',
-    };
-    const ws: MockIWebSocket = new MockIWebSocket('https://test');
+    db.loadUsersAndChannels();
     createChannel(newChannel, db, ws);
+    db.saveUsersAndChannels();
     expect(db.getChannel(newChannel.channelID) !== undefined).toEqual(true);
-    if (db.getChannel(newChannel.channelID) !== undefined) {
-      const currChannelUsers = db.getChannel(newChannel.channelID)!.users;
+    const channel = db.getChannel(newChannel.channelID);
+    if (channel !== undefined) {
+      const currChannelUsers = channel.users;
       expect([]).toEqual(currChannelUsers);
     }
   });
+  it(`doesn't creates a channel twice`, () => {
+    db.loadUsersAndChannels();
+    createChannel(newChannel, db, ws);
+    db.saveUsersAndChannels();
+    expect(db.channels.length).toEqual(1);
+  });
 });
 
-afterEach(() => {
+afterAll(() => {
   const originalContent = {
     clients: [],
     channels: [],

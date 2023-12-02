@@ -210,7 +210,7 @@ class OpenChannelCommand implements Command {
 class CloseChannelCommand implements Command {
   description = 'Close a channel.';
   useIn = UseIn.channel;
-  expectedArgs = 1;
+  expectedArgs = 0;
   execute(params: string[], ws: WebSocket) {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
@@ -223,8 +223,8 @@ class CloseChannelCommand implements Command {
       return;
     }
     const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
-      channelName: params[0],
-      channelID: params[0],
+      channelName: getUserOpenChannel(),
+      channelID: getUserOpenChannel(),
       user: '',
       action: 'close',
     });
@@ -232,7 +232,7 @@ class CloseChannelCommand implements Command {
     sendData(channelString, 'ChannelInfoSchema', ws);
   }
   getHelpMessage() {
-    return 'Usage: close_channel <channelname>';
+    return 'Usage: close_channel';
   }
 }
 
