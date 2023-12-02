@@ -36,6 +36,7 @@ export class ChatServer {
       this.onConnection(ws, request),
     );
     this.server.on('close', () => this.onServerClose());
+    this.onServerStart();
   }
 
   onServerError(error: Error) {
