@@ -554,17 +554,18 @@ export class Query {
 
   /**
    * deletes inactive users and channels from the database
+   * @param online_users: id's off users that are currently online
    */
-  databasePurge() {
+  databasePurge(online_users: UserId[]) {
     const parsedData: DatabaseClientsChannels = { channels: this.channels, clients: this.users };
     for (const client of parsedData.clients) {
       //check if currently online
-      if (client.last_seen === 'now') {
+      if (online_users.includes(client.user)) {
         break;
       }
       const last_seen_date = new Date(client.last_seen);
       const last_seen_time = last_seen_date.getTime();
-      const currTime = new Date(Date.now()).getTime();
+      const currTime = new Date().getTime();
       if (currTime - last_seen_time >= PURGE_TIME) {
         for (const channelID of client.channels) {
           this.deleteInactiveUserFromChannel(parsedData, channelID, client.user);
