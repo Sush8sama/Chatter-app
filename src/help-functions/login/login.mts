@@ -123,6 +123,9 @@ export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket
       loginResponse.success = 'false';
       loginResponse.message = 'User already logged in.';
     } else {
+      user.last_seen = new Date(Date.now()).toUTCString();
+      db.updateUser(user);
+      db.saveUsersAndChannels();
       loginResponse.success = 'true';
       loginResponse.message = 'Login successful.';
     }
