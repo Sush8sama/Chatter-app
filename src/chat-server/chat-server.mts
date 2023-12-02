@@ -10,6 +10,7 @@ import { parseMessageFromClient } from '../help-functions/type-parsing/data-pars
 import Debug from 'debug';
 import type { Query } from '../database/queries.mjs';
 import { getProductionDb } from '../database/db-helper.mjs';
+import { clientLogout } from '../chat-message/logout.mjs';
 const debug = Debug('chatter:ChatServer');
 
 export class ChatServer {
@@ -56,6 +57,10 @@ export class ChatServer {
 
   onServerClose() {
     debug('WebSocketServer closed');
+    for (const user of this.users) {
+      clientLogout(user[0], this.db);
+      this.userOffline(user[0]);
+    }
     this.db.saveUsersAndChannels();
     this.db.storeAllMessages();
   }
