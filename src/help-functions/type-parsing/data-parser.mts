@@ -17,6 +17,8 @@ import {
   RequestFile,
   ViewUsers,
   ViewUsersResponse,
+  MessageLookup,
+  MessageLookupResponse,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -26,6 +28,8 @@ import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 import { viewChannels, viewUsers } from '../../chat-channel/view-channels-users.mjs';
+import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
+import { json } from 'stream/consumers';
 
 /**
  * Send data to the server or client.
@@ -170,6 +174,11 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       }
       return;
     }
+    case 'MessageLookup': {
+      const parsed = MessageLookup.parse(JSON.parse(string));
+      messageLookupWithDB(parsed.time, parsed.channel, db, ws);
+      return;
+    }
     default: {
       throw new Error('No case implemented for case: ' + type);
     }
@@ -237,6 +246,15 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       const tmp: string =
         'MessageResponse$$' + parsed.action + '$$' + parsed.sender + '$$' + parsed.channel + '$$' + parsed.message;
       return tmp;
+    }
+    case 'MessageLookupResponse': {
+      const parsed: MessageLookupResponse = MessageLookupResponse.parse(JSON.parse(string));
+      let parsedStr = '';
+      for (const str of parsed) {
+        parsedStr += '$$' + str;
+      }
+
+      return 'MessageLookupResponse' + parsedStr;
     }
     default: {
       throw new Error('No case implemented for case: ' + type);
