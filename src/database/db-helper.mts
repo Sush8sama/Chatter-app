@@ -3,7 +3,7 @@
 
 import path from 'path';
 import { Query } from './queries.mjs';
-import fs, { mkdirSync, writeFileSync } from 'fs';
+import fs from 'fs';
 import type { UserId } from '../protocol/proto.mjs';
 import { passwordHash } from '../Password-Hash/password-hash.mjs';
 
@@ -39,6 +39,16 @@ export function getProductionDb(): Query {
 }
 
 /**
+ * Creates a directory. If the directory already exists, it is first removed.
+ */
+export function mkdirAdv(dir: string): void {
+  if (fs.existsSync(dir)) {
+    fs.rmSync(dir, { recursive: true });
+  }
+  fs.mkdirSync(dir);
+}
+
+/**
  * Creates a new test database and fills it with the necessary files and data to get a minimal Query instance running.
  * Can be deleted afterwards with deleteTestDb() (see below).
  * @param relPath The path to the test database, relative to the project root.
@@ -48,10 +58,10 @@ export function createTestDb(relPath: string): Query {
   const messages = path.join(dbPath, 'database-messages');
   const shared_files = path.join(dbPath, 'database-shared-files');
   const client_channels = path.join(dbPath, 'database-clients-channels.json');
-  mkdirSync(dbPath);
-  mkdirSync(messages);
-  mkdirSync(shared_files);
-  writeFileSync(client_channels, JSON.stringify({ clients: [], channels: [] }));
+  mkdirAdv(dbPath);
+  mkdirAdv(messages);
+  mkdirAdv(shared_files);
+  fs.writeFileSync(client_channels, JSON.stringify({ clients: [], channels: [] }));
   return new Query(client_channels, messages, shared_files);
 }
 

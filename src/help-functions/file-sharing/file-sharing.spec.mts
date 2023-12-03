@@ -19,8 +19,14 @@ import {
   stringToBytes,
 } from './file-sharing.mjs';
 import { encode_huffman } from '../huffman-coding/huffman-code.mjs';
-import { createReadStream, existsSync, mkdirSync, readFileSync, rmSync } from 'fs';
-import { createSeparateFiles, createTestDb, deleteTestDb, getProjectDirectory } from '../../database/db-helper.mjs';
+import { createReadStream, existsSync, readFileSync, rmSync } from 'fs';
+import {
+  createSeparateFiles,
+  createTestDb,
+  deleteTestDb,
+  getProjectDirectory,
+  mkdirAdv,
+} from '../../database/db-helper.mjs';
 import type { User, Channel } from '../../database/interfaces.mjs';
 import { typeList, type RequestFile } from '../type-parsing/protocol-types.mjs';
 import path from 'path';
@@ -66,7 +72,7 @@ let uploadedFileId: string;
 const projectLocation = getProjectDirectory();
 const testDir = 'tmp-downloads' + identifier;
 const absTestDir = path.join(projectLocation, testDir);
-mkdirSync(absTestDir);
+mkdirAdv(absTestDir);
 
 beforeAll(() => {
   testDb.addUser(user);
