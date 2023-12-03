@@ -10,10 +10,11 @@ import {
   getDatabaseDirectory,
   getProductionDb,
   getProjectDirectory,
+  mkdirAdv,
 } from './db-helper.mjs';
 import path from 'path';
 import { Query } from './queries.mjs';
-import { existsSync } from 'fs';
+import { existsSync, rmSync, writeFileSync } from 'fs';
 
 describe('Db helper', () => {
   it('should return the correct path to the project root directory', () => {
@@ -38,6 +39,26 @@ describe('Db helper', () => {
     const messages = path.join(projectLocation, 'team-07', 'database-files', 'database-messages');
     const shared_files = path.join(projectLocation, 'team-07', 'database-files', 'database-shared-files');
     expect(getProductionDb()).toEqual(new Query(client_channels, messages, shared_files));
+  });
+
+  it('should create a directory and delete previous contents if it already existed', () => {
+    const projectLocation = path.resolve('.').split('team-07')[0];
+    if (projectLocation === undefined) throw new Error('Project location not found');
+    const dir = path.join(projectLocation, 'team-07', 'database-files', 'test');
+    mkdirAdv(dir);
+    expect(existsSync(dir)).toEqual(true);
+
+    const file = path.join(dir, 'test.txt');
+    const content = 'test';
+    writeFileSync(file, content);
+    expect(existsSync(file)).toEqual(true);
+
+    mkdirAdv(dir);
+    expect(existsSync(dir)).toEqual(true);
+    expect(existsSync(file)).toEqual(false);
+
+    rmSync(dir, { recursive: true });
+    expect(existsSync(dir)).toEqual(false);
   });
 
   it('should create and delete a unique temporary test db', () => {
