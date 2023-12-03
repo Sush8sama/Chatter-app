@@ -593,7 +593,7 @@ class LookupMessageCommand implements Command {
     if (params[0] === 'help') {
       const commandHandler = commandRegistry['help'];
       if (commandHandler) {
-        commandHandler.execute(['logout'], ws);
+        commandHandler.execute(['lookup'], ws);
       }
       return;
     }
