@@ -145,6 +145,8 @@ ws.on('message', (data) => {
         for (const str of parsedList.slice(2)) {
           console.log(str);
         }
+        return;
+      }
       case 'FriendResponse': {
         console.log('\r' + parsedList[1] + '\n');
         process.stdout.write(printUserOpenChannel());
