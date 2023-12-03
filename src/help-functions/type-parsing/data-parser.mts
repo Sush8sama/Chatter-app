@@ -17,6 +17,8 @@ import {
   RequestFile,
   ViewUsers,
   ViewUsersResponse,
+  MessageLookup,
+  MessageLookupResponse,
   FriendInfo,
   ViewFriends,
   ViewFriendRequests,
@@ -30,6 +32,7 @@ import { closeChannel, joinChannel, leaveChannel, openChannel } from '../../chat
 import { serverLogin, serverRegister } from '../login/login.mjs';
 import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
+import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
 import {
   viewChannels,
   viewFriendRequests,
@@ -184,6 +187,11 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       }
       return;
     }
+    case 'MessageLookup': {
+      const parsed = MessageLookup.parse(JSON.parse(string));
+      messageLookupWithDB(parsed.time, parsed.channel, db, ws);
+      return;
+    }
     case 'FriendInfo': {
       const friend = FriendInfo.parse(JSON.parse(string));
       const currUser = chatServer.getUserByWs(ws);
@@ -288,6 +296,15 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       const tmp: string =
         'MessageResponse$$' + parsed.action + '$$' + parsed.sender + '$$' + parsed.channel + '$$' + parsed.message;
       return tmp;
+    }
+    case 'MessageLookupResponse': {
+      const parsed: MessageLookupResponse = MessageLookupResponse.parse(JSON.parse(string));
+      let parsedStr = '';
+      for (const str of parsed) {
+        parsedStr += '$$' + str;
+      }
+
+      return 'MessageLookupResponse' + parsedStr;
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));

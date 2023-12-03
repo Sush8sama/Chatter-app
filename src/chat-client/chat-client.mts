@@ -138,6 +138,15 @@ ws.on('message', (data) => {
         }
         return;
       }
+      case 'MessageLookupResponse': {
+        console.log('\x1b[36m', '\rthe message closest to the given time:', '\x1b[0m');
+        console.log(parsedList[1] + '\n');
+        console.log('\x1b[36m', '\rOther messages close to the given time:', '\x1b[0m');
+        for (const str of parsedList.slice(2)) {
+          console.log(str);
+        }
+        return;
+      }
       case 'FriendResponse': {
         console.log('\r' + parsedList[1] + '\n');
         process.stdout.write(printUserOpenChannel());

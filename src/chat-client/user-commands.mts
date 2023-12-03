@@ -9,6 +9,7 @@ import {
   LogoutInfo,
   ViewChannel,
   ViewUsers,
+  MessageLookup,
   FriendInfo,
   ViewFriends,
   ViewFriendRequests,
@@ -580,6 +581,42 @@ class HelpCommand implements Command {
   }
 }
 
+/**
+ * Looks up the closest message to a given time in current channel.
+ */
+
+class LookupMessageCommand implements Command {
+  description = 'Looks up the closest messages to a given time in current channel.';
+  useIn = UseIn.channel;
+  expectedArgs = 1;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['logout'], ws);
+      }
+      return;
+    }
+    if (!checkValidity('lookup', this.expectedArgs, params.length)) {
+      return;
+    }
+    const time = params[0];
+    const channelId = getUserOpenChannel();
+
+    if (channelId === undefined) return;
+
+    const MessageLookupobj: MessageLookup = MessageLookup.parse({
+      time: time,
+      channel: channelId,
+    });
+    const messageLookupstr = JSON.stringify(MessageLookupobj, null);
+    sendData(messageLookupstr, 'MessageLookup', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: lookup <time: "mm-dd-yy_hrs:min:sec">';
+  }
+}
+
 function checkValidity(command: string, expectedArgs: number, paramsLength: number): boolean {
   if (command === 'send' || command === 'send_private') {
     if (paramsLength >= expectedArgs) {
@@ -611,6 +648,7 @@ export const commandRegistry: Record<string, Command> = {
   send_file: new SendFileCommand(),
   download_file: new DownloadFileCommand(),
   help: new HelpCommand(),
+  lookup: new LookupMessageCommand(),
   add_friend: new AddFriendCommand(),
   accept_friend: new AcceptFriendRequestCommand(),
   remove_friend: new RemoveFriendCommand(),

@@ -3,7 +3,10 @@
 
 import type { Message } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
+import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
+import { MessageLookupResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import type { ChannelId, MessageId } from '../protocol/proto.mjs';
+import type { IWebSocket } from '../protocol/ws-interface.mjs';
 
 /**
  * This function is used to streamline getting the time string from messages.
@@ -123,17 +126,42 @@ function binarySearch(
  * @param db : database query
  * @returns : returns an array of messages with the requested messages
  */
-export function messageLookupWithDB(time: string, channelId: ChannelId, db: Query): Array<Message | undefined> {
-  // const channel = db.getChannel(channelId) as Channel;
+// export function messageLookupWithDB(time: string, channelId: ChannelId, db: Query): Array<Message | undefined> {
+//   // const channel = db.getChannel(channelId) as Channel;
+//   const messages = db.loadMessagesFrom(channelId, -1);
+
+//   if (messages === undefined) return []; // means that there are no messages in this channel!
+//   const messageIds = messages.flatMap((x) => x.M_id);
+
+//   const timeAsked = new Date(time);
+//   // console.log(timeAsked);
+
+//   const result = binarySearch(messageIds, timeAsked.getTime(), db, channelId);
+//   const resultArray = result.flatMap((x) => db.getMessage(x as string, channelId));
+//   return resultArray;
+// }
+
+export function messageLookupWithDB(
+  time: string,
+  channelId: ChannelId,
+  db: Query,
+  ws: IWebSocket,
+): Array<Message | undefined> {
   const messages = db.loadMessagesFrom(channelId, -1);
 
   if (messages === undefined) return []; // means that there are no messages in this channel!
   const messageIds = messages.flatMap((x) => x.M_id);
+  time = time.replace('_', ' ');
 
   const timeAsked = new Date(time);
   // console.log(timeAsked);
 
   const result = binarySearch(messageIds, timeAsked.getTime(), db, channelId);
   const resultArray = result.flatMap((x) => db.getMessage(x as string, channelId));
+  const resultstrArray = resultArray.flatMap((x) => x?.sender + ' ~ ' + x?.time + ' > ' + x?.msg);
+
+  const response: MessageLookupResponse = MessageLookupResponse.parse(resultstrArray);
+  const responsestr = JSON.stringify(response, null);
+  sendData(responsestr, 'MessageLookupResponse', ws);
   return resultArray;
 }

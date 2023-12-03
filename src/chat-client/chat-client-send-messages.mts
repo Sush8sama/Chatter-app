@@ -37,6 +37,7 @@ function handleUserMessage(message: string, ws: WebSocket) {
     'logout',
     'send_private',
     'view_users',
+    'lookup',
     'add_friend',
     'accept_friend',
     'remove_friend',

@@ -5,6 +5,7 @@ import { expect, describe, it } from 'vitest';
 import type { Message } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
 import { messageLookupWithDB } from './message-lookup.mjs';
+import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 
 describe('message lookup', () => {
   const db = new Query(
@@ -89,9 +90,10 @@ describe('message lookup', () => {
     messages: [],
     files: [],
   });
+  const ws: MockIWebSocket = new MockIWebSocket('https://test');
 
   it('Works on a channel without messages', () => {
-    const arrayEmpty = messageLookupWithDB('08-14-2024 15:00', 'testMessageLookup', db); // works on a channel without messages.
+    const arrayEmpty = messageLookupWithDB('08-14-2024_15:00', 'testMessageLookup', db, ws); // works on a channel without messages.
     expect(arrayEmpty).toEqual([]);
   });
 
@@ -99,14 +101,14 @@ describe('message lookup', () => {
     db.addMessage(msg1);
     db.storeAllMessages();
 
-    const arraySingle = messageLookupWithDB('08-14-2024 15:00', 'testMessageLookup', db);
+    const arraySingle = messageLookupWithDB('08-14-2024_15:00', 'testMessageLookup', db, ws);
     expect(arraySingle).toEqual([msg1]);
   });
 
   it('Works on a channel with two messages', () => {
     db.addMessage(msg2);
     db.storeAllMessages();
-    const arrayDouble = messageLookupWithDB('08-14-2024 15:00', 'testMessageLookup', db);
+    const arrayDouble = messageLookupWithDB('08-14-2024_15:00', 'testMessageLookup', db, ws);
     expect(arrayDouble).toEqual([msg2, msg1]);
   });
 
@@ -120,11 +122,11 @@ describe('message lookup', () => {
     db.addMessage(msg9);
     db.storeAllMessages();
 
-    const array1 = messageLookupWithDB('08-14-2024 15:00', 'testMessageLookup', db);
-    const array2 = messageLookupWithDB('08-14-2024 10:00', 'testMessageLookup', db);
-    const array3 = messageLookupWithDB('08-14-2024 00:00', 'testMessageLookup', db);
-    const array4 = messageLookupWithDB('08-15-2024 00:00', 'testMessageLookup', db);
-    const array5 = messageLookupWithDB('08-14-2024 05:46', 'testMessageLookup', db);
+    const array1 = messageLookupWithDB('08-14-2024_15:00', 'testMessageLookup', db, ws);
+    const array2 = messageLookupWithDB('08-14-2024_10:00', 'testMessageLookup', db, ws);
+    const array3 = messageLookupWithDB('08-14-2024_00:00', 'testMessageLookup', db, ws);
+    const array4 = messageLookupWithDB('08-15-2024_00:00', 'testMessageLookup', db, ws);
+    const array5 = messageLookupWithDB('08-14-2024_05:46', 'testMessageLookup', db, ws);
 
     expect(array1).toEqual([msg8, msg6, msg7, msg9]);
     expect(array2).toEqual([msg7, msg5, msg6, msg8, msg9]);
