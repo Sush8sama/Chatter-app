@@ -23,6 +23,7 @@ const testDbPath = 'chat-server-test' + createSeparateFiles(__filename);
 const db = createTestDb(testDbPath);
 const chatServer = new ChatServer(wss, db);
 const serverSpy = vi.spyOn(chatServer, 'onClientRawMessage');
+const serverStartSpy = vi.spyOn(chatServer, 'onServerStart');
 const receivedData = new Array<string>();
 // const ws = new WebSocket(fakeURL);
 const ws = new DummyWebSocket(fakeURL);
@@ -138,5 +139,8 @@ describe('ChatServer', () => {
     expect(result).toEqual(false);
     expect(chatServer.users.has('test')).toEqual(false);
     expect(chatServer.users.size).toEqual(0);
+  });
+  it('servserstart is called', () => {
+    expect(serverStartSpy).toHaveBeenCalled();
   });
 });

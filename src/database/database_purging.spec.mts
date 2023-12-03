@@ -28,8 +28,9 @@ describe('the database deletes inactive users and channels', () => {
     username: 'user1',
     hashed_pass: '1234',
     channels: [],
-    last_seen: '2023-11-20',
-    self_destruct: new Date('2023-11-20').toUTCString(),
+    friends: [],
+    friend_requests: [],
+    last_seen: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000 - 5000).toUTCString(),
   };
   const purgingTestChannel1: Channel = {
     name: 'channelTest',
@@ -79,7 +80,7 @@ describe('the database deletes inactive users and channels', () => {
     db.addChannel(purgingTestChannel1);
     db.addChannel(purgingTestChannel2);
     db.saveUsersAndChannels();
-    db.databasePurge();
+    db.databasePurge([]);
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients.length).toEqual(0);
@@ -100,7 +101,7 @@ describe('the database deletes inactive users and channels', () => {
     db.addMessage(message2);
     db.saveUsersAndChannels();
     db.storeAllMessages();
-    db.databasePurge();
+    db.databasePurge([]);
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
 

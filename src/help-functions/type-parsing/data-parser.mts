@@ -19,17 +19,31 @@ import {
   ViewUsersResponse,
   MessageLookup,
   MessageLookupResponse,
+  FriendInfo,
+  ViewFriends,
+  ViewFriendRequests,
+  FriendResponse,
+  ViewFriendsResponse,
+  ViewFriendRequestResponse,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { closeChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
 import { serverLogin, serverRegister } from '../login/login.mjs';
 import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
-import { createChannel } from '../../chat-message/create-channel.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 import { viewChannels, viewUsers } from '../../chat-channel/view-channels-users.mjs';
 import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
 import { json } from 'stream/consumers';
+import {
+  viewChannels,
+  viewFriendRequests,
+  viewFriends,
+  viewUsers,
+} from '../../chat-channel/view-channels-users-friends.mjs';
+import { acceptFriend, addFriend, removeFriend } from '../friends/friends.mjs';
+import { createChannel } from '../../chat-message/create-channel.mjs';
+import { clientLogout } from '../../chat-message/logout.mjs';
 
 /**
  * Send data to the server or client.
@@ -170,6 +184,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     case 'LogoutInfo': {
       const user = chatServer.getUserByWs(ws);
       if (user !== undefined) {
+        clientLogout(user, db);
         chatServer.userOffline(user);
       }
       return;
@@ -177,6 +192,41 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     case 'MessageLookup': {
       const parsed = MessageLookup.parse(JSON.parse(string));
       messageLookupWithDB(parsed.time, parsed.channel, db, ws);
+    case 'FriendInfo': {
+      const friend = FriendInfo.parse(JSON.parse(string));
+      const currUser = chatServer.getUserByWs(ws);
+      if (currUser !== undefined) {
+        friend.sender = currUser;
+      }
+      switch (friend.action) {
+        case 'add':
+          addFriend(friend, db, ws, chatServer);
+          break;
+        case 'accept':
+          acceptFriend(friend, db, ws, chatServer);
+          break;
+        case 'remove':
+          removeFriend(friend, db, ws, chatServer);
+          break;
+      }
+      return;
+    }
+    case 'ViewFriends': {
+      let viewFriendsUser: ViewFriends = ViewFriends.parse(JSON.parse(string));
+      const currUser = chatServer.getUserByWs(ws);
+      if (currUser !== undefined) {
+        viewFriendsUser = currUser;
+      }
+      viewFriends(viewFriendsUser, db, ws);
+      return;
+    }
+    case 'ViewFriendRequests': {
+      let viewFriendRequestsUser: ViewFriendRequests = ViewFriendRequests.parse(JSON.parse(string));
+      const currUser = chatServer.getUserByWs(ws);
+      if (currUser !== undefined) {
+        viewFriendRequestsUser = currUser;
+      }
+      viewFriendRequests(viewFriendRequestsUser, db, ws);
       return;
     }
     default: {
@@ -255,6 +305,26 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       }
 
       return 'MessageLookupResponse' + parsedStr;
+    case 'FriendResponse': {
+      const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));
+      const tmp: string = 'FriendResponse$$' + parsed.message;
+      return tmp;
+    }
+    case 'ViewFriendsResponse': {
+      const parsed: ViewFriendsResponse = ViewFriendsResponse.parse(JSON.parse(string));
+      let tmp: string = 'ViewFriendsResponse$$';
+      for (const user of parsed) {
+        tmp += user + '$$';
+      }
+      return tmp;
+    }
+    case 'ViewFriendRequestResponse': {
+      const parsed: ViewFriendRequestResponse = ViewFriendRequestResponse.parse(JSON.parse(string));
+      let tmp: string = 'ViewFriendRequestResponse$$';
+      for (const user of parsed) {
+        tmp += user + '$$';
+      }
+      return tmp;
     }
     default: {
       throw new Error('No case implemented for case: ' + type);

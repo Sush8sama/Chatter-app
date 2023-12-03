@@ -40,8 +40,9 @@ const user: User = {
   username: 'test',
   hashed_pass: 'test',
   channels: [],
+  friends: [],
+  friend_requests: [],
   last_seen: 'test',
-  self_destruct: 'test',
 };
 
 // channel

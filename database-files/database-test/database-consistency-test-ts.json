@@ -5,6 +5,8 @@
       "username": "jo",
       "hashed_pass": "wajooo",
       "channels": [],
+      "friends": [],
+      "friend_requests": [],
       "last_seen": "0811128",
       "self_destruct": ""
     },
@@ -13,6 +15,8 @@
       "username": "bert",
       "hashed_pass": "wajooo",
       "channels": [],
+      "friends": [],
+      "friend_requests": [],
       "last_seen": "0811128",
       "self_destruct": ""
     }

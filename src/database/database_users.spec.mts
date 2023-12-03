@@ -29,8 +29,9 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'jo',
       hashed_pass: 'wja',
       channels: ['123'],
+      friends: [],
+      friend_requests: [],
       last_seen: '0828',
-      self_destruct: '15-02-2023',
     };
 
     const user1_correct: User = {
@@ -38,8 +39,9 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'jo',
       hashed_pass: 'wja',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0828',
-      self_destruct: '15-02-2023',
     };
 
     const user1_not_present: User = {
@@ -47,8 +49,9 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'jo',
       hashed_pass: 'wja',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0828',
-      self_destruct: '15-02-2023',
     };
 
     // ADD_USER
@@ -106,8 +109,9 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
-      self_destruct: '15-02-2023',
     };
 
     db.loadUsersAndChannels();
@@ -118,8 +122,9 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
-      self_destruct: '15-02-2023',
     };
 
     db.loadUsersAndChannels();
@@ -131,8 +136,9 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'lo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
-      self_destruct: '15-02-2023',
     };
 
     // user not present test
@@ -160,8 +166,9 @@ describe('the database manages the clients, channels and messages', () => {
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
-      self_destruct: '15-02-2023',
     };
 
     db.loadUsersAndChannels();

@@ -17,8 +17,9 @@ export interface User {
   username?: UserNick;
   hashed_pass: string;
   channels: ChannelId[];
+  friends: UserId[];
+  friend_requests: UserId[];
   last_seen: string;
-  self_destruct: string;
 }
 
 export interface Message {

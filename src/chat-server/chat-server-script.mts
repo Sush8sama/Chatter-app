@@ -24,3 +24,40 @@ const PORT = 8080;
 httpsServer.listen(PORT, () => {
   debug('Started chat server: current clients: %d', chatServer.server.clients.size);
 });
+
+//server persistency for different stop signals
+//signals: https://www.gnu.org/software/libc/manual/html_node/Termination-Signals.html
+
+//e.g. when using ctrl+C in terminal
+process.on('SIGINT', () => {
+  console.log('Received SIGINT: starting shutdown.');
+  serverStop();
+});
+
+//result of kill command in linux
+process.on('SIGTERM', () => {
+  console.log('Received SIGTERM: starting shutdown.');
+  serverStop();
+});
+
+//result of lost connection
+process.on('SIGHUP', () => {
+  console.log('Received SIGHUP: starting shutdown.');
+  serverStop();
+});
+
+//result of ctrl+break
+process.on('SIGBREAK', () => {
+  console.log('Received SIGBREAK: starting shutdown.');
+  serverStop();
+});
+
+//shuts down server by adding all info to dB and closing process + websocket
+function serverStop() {
+  //dB persistency
+  chatServer.onServerClose();
+  //close the socket
+  wsServer.close();
+  //terminate the script
+  process.exit(0);
+}

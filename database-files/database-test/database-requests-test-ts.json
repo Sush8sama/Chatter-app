@@ -5,6 +5,8 @@
       "username": "Bert",
       "hashed_pass": "pass",
       "channels": [],
+      "friends": [],
+      "friend_requests": [],
       "last_seen": "yesterday",
       "self_destruct": ""
     },
@@ -13,6 +15,8 @@
       "username": "Frank",
       "hashed_pass": "pass",
       "channels": [],
+      "friends": [],
+      "friend_requests": [],
       "last_seen": "yesterday",
       "self_destruct": ""
     }

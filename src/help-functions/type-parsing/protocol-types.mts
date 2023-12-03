@@ -32,6 +32,25 @@ export const RequestFile = z.object({
 });
 export type RequestFile = z.infer<typeof RequestFile>;
 
+export const FriendInfo = z.object({
+  sender: z.string(),
+  receiver: z.string(),
+  action: z.string(),
+});
+export type FriendInfo = z.infer<typeof FriendInfo>;
+
+export const ViewFriends = z.string();
+export type ViewFriends = z.infer<typeof ViewFriends>;
+
+export const ViewFriendsResponse = z.array(z.string());
+export type ViewFriendsResponse = z.infer<typeof ViewFriendsResponse>;
+
+export const ViewFriendRequests = z.string();
+export type ViewFriendRequests = z.infer<typeof ViewFriendRequests>;
+
+export const ViewFriendRequestResponse = z.array(z.string());
+export type ViewFriendRequestResponse = z.infer<typeof ViewFriendRequestResponse>;
+
 export const ChannelInfoSchema = z.object({
   channelName: z.string(),
   channelID: z.string(),
@@ -97,6 +116,12 @@ export const MessageResponse = z.object({
 });
 export type MessageResponse = z.infer<typeof MessageResponse>;
 
+export const FriendResponse = z.object({
+  goal: z.string(),
+  message: z.string(),
+});
+export type FriendResponse = z.infer<typeof FriendResponse>;
+
 export const ChannelResponse = z.object({
   goal: z.string(),
   message: z.string(),
@@ -133,4 +158,10 @@ export const typeList = [
   'LoginInfo',
   'MessageLookup',
   'MessageLookupResponse',
+  'FriendInfo',
+  'FriendResponse',
+  'ViewFriends',
+  'ViewFriendsResponse',
+  'ViewFriendRequestResponse',
+  'ViewFriendRequests',
 ];

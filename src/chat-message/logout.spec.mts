@@ -26,8 +26,9 @@ describe('Logout test', () => {
       user: 'user1',
       hashed_pass: 'paswoord',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: 'Fri, 24 Nov 2023 07:07:53 GMT',
-      self_destruct: 'never',
     };
     db.addUser(newUser);
     db.saveUsersAndChannels();

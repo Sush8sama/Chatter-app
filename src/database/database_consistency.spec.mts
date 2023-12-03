@@ -22,16 +22,18 @@ describe('we can give requests to the database that do not break data consistenc
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
-      self_destruct: '',
     };
     const user5: User = {
       user: '5',
       username: 'bert',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
-      self_destruct: '',
     };
     const channelTest: Channel = {
       name: 'channelTest',
@@ -73,8 +75,9 @@ describe('we can give requests to the database that do not break data consistenc
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
-      self_destruct: '',
     };
     const channelTest: Channel = {
       name: 'channelTest',
@@ -98,8 +101,9 @@ describe('we can give requests to the database that do not break data consistenc
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: ['123'],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
-      self_destruct: '',
     });
     db.removeChannel(channelTest.id);
     db.removeUser(user4.user);
@@ -111,16 +115,18 @@ describe('we can give requests to the database that do not break data consistenc
       username: 'jo',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
-      self_destruct: '',
     };
     const user5: User = {
       user: '5',
       username: 'bert',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
-      self_destruct: '',
     };
     const channelTest: Channel = {
       name: 'channelTest',

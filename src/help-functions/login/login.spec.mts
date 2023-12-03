@@ -49,8 +49,9 @@ const user1: User = {
   user: '$test1$',
   hashed_pass: '123',
   channels: [],
+  friends: [],
+  friend_requests: [],
   last_seen: new Date().toUTCString(),
-  self_destruct: '',
 };
 
 const user2: User = {
@@ -58,8 +59,9 @@ const user2: User = {
   username: '$test2$',
   hashed_pass: '123',
   channels: [],
+  friends: [],
+  friend_requests: [],
   last_seen: new Date().toUTCString(),
-  self_destruct: '',
 };
 
 //connect, ask and askpassword are not tested due to the difficulty of simulating user input
@@ -171,6 +173,9 @@ describe('serverLogin', () => {
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
   it('Succesfull login', () => {
+    const yesterday = new Date();
+    yesterday.setDate(yesterday.getDate() - 1);
+    user1.last_seen = yesterday.toUTCString();
     db.addUser(user1);
     const loginResponse: LoginResponse = {
       goal: 'login',
@@ -187,6 +192,10 @@ describe('serverLogin', () => {
       serverLogin(login1, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
+    expect(db.getUser(user1.user)?.last_seen).not.toEqual(user1.last_seen);
+    expect(Math.abs(new Date(db.getUser(user1.user)?.last_seen ?? '').getTime() - new Date().getTime())).toBeLessThan(
+      1000,
+    );
   });
   it('User already logged in', () => {
     const loginResponse: LoginResponse = {

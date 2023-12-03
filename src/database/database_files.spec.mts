@@ -24,8 +24,9 @@ describe('we can give, get and remove files from the database', () => {
       username: 'Kobe',
       hashed_pass: 'wajooo',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: '0811128',
-      self_destruct: '',
     };
     const channelTest: Channel = { name: 'testChannel', id: 'channel1', users: ['user1'], messages: [], files: [] };
     const shared_file = Buffer.from([1, 2, 3, 4, 5]);

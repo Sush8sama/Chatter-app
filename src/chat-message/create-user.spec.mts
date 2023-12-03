@@ -26,8 +26,9 @@ describe('CreateUser test', () => {
       user: 'user1',
       hashed_pass: 'paswoord',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: 'today',
-      self_destruct: 'never',
     };
     createUser(newUser.user, db);
     expect(db.getUser(newUser.user) !== undefined).toEqual(true);

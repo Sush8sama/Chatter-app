@@ -10,6 +10,7 @@ import { parseMessageFromClient } from '../help-functions/type-parsing/data-pars
 import Debug from 'debug';
 import type { Query } from '../database/queries.mjs';
 import { getProductionDb } from '../database/db-helper.mjs';
+import { clientLogout } from '../chat-message/logout.mjs';
 const debug = Debug('chatter:ChatServer');
 
 export class ChatServer {
@@ -36,6 +37,7 @@ export class ChatServer {
       this.onConnection(ws, request),
     );
     this.server.on('close', () => this.onServerClose());
+    this.onServerStart();
   }
 
   onServerError(error: Error) {
@@ -49,13 +51,17 @@ export class ChatServer {
     this.db.loadUsersAndChannels();
 
     // purge the database every day
-    this.db.databasePurge();
+    this.db.databasePurge(Array.from(this.users.keys()));
     const everyDay = 1000 * 60 * 60 * 24;
-    setInterval(() => this.db.databasePurge(), everyDay);
+    setInterval(() => this.db.databasePurge(Array.from(this.users.keys())), everyDay);
   }
 
   onServerClose() {
     debug('WebSocketServer closed');
+    for (const user of this.users) {
+      clientLogout(user[0], this.db);
+      this.userOffline(user[0]);
+    }
     this.db.saveUsersAndChannels();
     this.db.storeAllMessages();
   }

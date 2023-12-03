@@ -37,15 +37,17 @@ describe('handleMessage tests', () => {
     user: 'user1',
     hashed_pass: 'paswoord',
     channels: [],
+    friends: [],
+    friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
   const newUser2: User = {
     user: 'user2',
     hashed_pass: 'paswoord2',
     channels: [],
+    friends: [],
+    friend_requests: [],
     last_seen: 'today',
-    self_destruct: 'never',
   };
 
   it(`doesn't works if sender and channel are in database and receiver is not`, () => {
@@ -66,7 +68,24 @@ describe('handleMessage tests', () => {
     handleSendPrivateMessage(testMessage1, db, cs, ws);
     expect(db.getMessage('TestId1', 'channelID')).toEqual(undefined);
   });
-  it('works if sender and channel are in database and receiver is as well', () => {
+  it(`doesn't work if sender and channel are in database and receiver is as well but sender and receiver are not friends`, () => {
+    const testMessage2: MessageInfo = {
+      M_id: 'TestId2',
+      sender: 'user1',
+      msg: 'Testmsg2',
+      time: new Date(Date.now()).toUTCString(),
+      channel: 'channelID',
+      to: 'user2',
+      action: 'send_private',
+    };
+    db.addUser(newUser2);
+    db.joinChannel('user2', 'channelID');
+    db.saveUsersAndChannels();
+
+    handleSendPrivateMessage(testMessage2, db, cs, ws);
+    expect(db.getMessage('TestId2', 'channelID')).toEqual(undefined);
+  });
+  it('works if sender and channel are in database and receiver is as well and sender and receiver are friends', () => {
     const testMessage2: MessageInfo = {
       M_id: 'TestId2',
       sender: 'user1',
@@ -84,8 +103,10 @@ describe('handleMessage tests', () => {
       channel: 'channelID',
       to: 'user2',
     };
-    db.addUser(newUser2);
-    db.joinChannel('user2', 'channelID');
+    newUser1.friends.push(newUser2.user);
+    newUser2.friends.push(newUser1.user);
+    db.updateUser(newUser1);
+    db.updateUser(newUser2);
     db.saveUsersAndChannels();
 
     handleSendPrivateMessage(testMessage2, db, cs, ws);
@@ -131,8 +152,9 @@ describe('handleMessage tests', () => {
       user: 'user5',
       hashed_pass: 'paswoord',
       channels: [],
+      friends: [],
+      friend_requests: [],
       last_seen: 'today',
-      self_destruct: 'never',
     };
     db.addUser(newUser5);
     const testMessage3: MessageInfo = {
