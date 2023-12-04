@@ -222,6 +222,13 @@ function showAllChannelMessages(user: string, channel: Channel, db: Query, chatS
 
 function sendOpenChannelMessages(user: string, message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
+  let nickname = '';
+  const currUser = db.getUser(message.sender);
+  if (currUser !== undefined && currUser.username !== undefined) {
+    nickname = currUser.username;
+  } else {
+    nickname = message.sender;
+  }
   let color: string = white;
   const currChannel = db.getChannel(message.channel);
   if (currChannel !== undefined) {
@@ -232,9 +239,9 @@ function sendOpenChannelMessages(user: string, message: MessageInfo, db: Query, 
   }
   let currSender: string;
   if (message.action === 'show_private') {
-    currSender = color + message.sender + ' (private):' + white;
+    currSender = color + nickname + ' (private):' + white;
   } else {
-    currSender = color + message.sender + ':' + white;
+    currSender = color + nickname + ':' + white;
   }
   const response: MessageResponse = {
     action: 'open',
