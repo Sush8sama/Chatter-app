@@ -29,6 +29,12 @@ process.on('SIGHUP', () => {
   clientStop();
 });
 
+//e.g. when using ctrl+C in terminal
+process.on('SIGTSTP', () => {
+  console.log('\rReceived SIGTSTP: starting logout.');
+  clientStop();
+});
+
 //result of ctrl+break
 process.on('SIGBREAK', () => {
   console.log('\rReceived SIGBREAK: starting logout.');
@@ -222,6 +228,7 @@ ws.on('message', (data) => {
         for (const str of parsedList.slice(2)) {
           console.log(str);
         }
+        process.stdout.write(printUserOpenChannel());
         return;
       }
       case 'FriendResponse': {

@@ -34,6 +34,12 @@ process.on('SIGINT', () => {
   serverStop();
 });
 
+//e.g. when using ctrl+C in terminal
+process.on('SIGTSTP', () => {
+  console.log('\rReceived SIGTSTP: starting shutdown.');
+  serverStop();
+});
+
 //result of kill command in linux
 process.on('SIGTERM', () => {
   console.log('Received SIGTERM: starting shutdown.');
