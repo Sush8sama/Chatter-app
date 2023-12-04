@@ -37,7 +37,7 @@ const test: Test = {
   data: 'data',
 };
 
-const dbPath = 'data-parser-ashbahksf-test' + createSeparateFiles(__filename);
+const dbPath = 'data-parser-test' + createSeparateFiles(__filename);
 const testDb = createTestDb(dbPath);
 const objectString = JSON.stringify(test);
 const typeNumber = typeList.indexOf('Test');
