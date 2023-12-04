@@ -33,6 +33,7 @@
   },
   "dependencies": {
     "debug": "4.3.4",
+    "email-validator": "2.0.4",
     "node-openssl-cert": "0.1.42",
     "ws": "8.14.2",
     "zod": "3.22.4"

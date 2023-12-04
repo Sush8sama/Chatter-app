@@ -10,10 +10,7 @@ import { Query } from '../../database/queries.mjs';
 import { passwordHash } from '../../Password-Hash/password-hash.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
-
-// TODO: store hashed pasword as number?
-// dont print connecting after exit
-// update self destruct time?
+import { validate } from 'email-validator';
 
 export async function connect(ws: WebSocket): Promise<Error | void> {
   console.log('\n\x1b[1m%s\x1b[0m', 'Welcome to the team 07 chatapp!');
@@ -26,7 +23,7 @@ async function ask(ws: WebSocket): Promise<Error | void> {
     output: process.stdout,
   });
   const input = await rl.question('Do you want to login, register or exit?: ');
-  if (input === 'login') {
+  if (input === 'login' || input === 'l') {
     const username = await rl.question('\nUsername (email): ');
     const passwordString = await rl.question('Password: ');
     const password = passwordHash(passwordString);
@@ -36,43 +33,43 @@ async function ask(ws: WebSocket): Promise<Error | void> {
     };
     rl.close();
     sendData(JSON.stringify(login), 'Login', ws);
-  } else if (input === 'register') {
-    let username: string = await rl.question('\nUsername (email): ');
-    while (username.length > 30 || username === '') {
-      if (username.length > 30) {
-        console.log(`Invalid username. Username can be at most 30 characters long.\n`);
-      } else if (username === '') {
-        console.log(`Invalid username. Username must be at least 1 character long.\n`);
-      }
-      username = await rl.question('Username (email): ');
+  } else if (input === 'register' || input === 'r') {
+    const accepted = await rl.question(
+      '\nFor correct functioning of our application, we store some of your data, including your email adress. Do you agree? (y/n): ',
+    );
+    if (accepted !== 'y') {
+      console.log('Registration aborted.');
+      rl.close();
+      return await ask(ws);
     }
-    let nickname = await rl.question("Nickname (press enter if you don't want a nickname): ");
-    while (nickname.length > 20) {
-      nickname = await rl.question("Nickname (press enter if you don't want a nickname): ");
+    rl.close();
+    const username: string = await askEmail();
+    const rlnick = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+    });
+    let nickname = await rlnick.question('Nickname:\n');
+    while (nickname.length > 20 || nickname === '') {
       if (nickname.length > 20) {
         console.log(`Invalid nickname. Nickname can be at most 20 characters long.`);
       }
+      if (nickname === '') {
+        console.log(`No nickname chosen.`);
+      }
+      nickname = await rlnick.question('Nickname:\n');
     }
-    rl.close();
+    rlnick.close();
     const passwordString = await askPassword();
     if (passwordString === '') {
       console.log('');
       return await ask(ws);
     }
     const password = passwordHash(passwordString);
-    let register: Register;
-    if (nickname === '') {
-      register = {
-        username: username,
-        password: password,
-      };
-    } else {
-      register = {
-        username: username,
-        password: password,
-        nickname: nickname,
-      };
-    }
+    const register: Register = {
+      username: username,
+      password: password,
+      nickname: nickname,
+    };
     sendData(JSON.stringify(register), 'Register', ws);
   } else if (input === 'exit') {
     rl.close();
@@ -88,6 +85,25 @@ async function ask(ws: WebSocket): Promise<Error | void> {
     rl.close();
     return await ask(ws);
   }
+}
+
+async function askEmail(): Promise<string> {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  const email = await rl.question('Please input your email, press enter to abort: ');
+  if (email === '') {
+    rl.close();
+    return email;
+  }
+  if (!validate(email)) {
+    console.log('Invalid email!');
+    rl.close();
+    return await askEmail();
+  }
+  rl.close();
+  return email;
 }
 
 async function askPassword(): Promise<string> {
