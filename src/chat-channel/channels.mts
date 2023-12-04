@@ -35,6 +35,12 @@ export function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
     if (oldChannel.users.indexOf(channelRequest.user) === -1) {
       oldChannel.users.push(channelRequest.user);
       oldUser.channels.push(channelRequest.channelID);
+      const wasInvited = oldUser.invites.filter((invite) => invite.channel === oldChannel.id);
+      console.log(wasInvited);
+      if (wasInvited.length > 0 && wasInvited[0] !== undefined) {
+        oldUser.invites.splice(oldUser.invites.indexOf(wasInvited[0], 0), 1);
+        console.log(oldUser);
+      }
       db.updateUser(oldUser);
       db.updateChannel(oldChannel);
       db.saveUsersAndChannels();
