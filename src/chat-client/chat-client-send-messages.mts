@@ -43,6 +43,9 @@ function handleUserMessage(message: string, ws: WebSocket) {
     'remove_friend',
     'view_friends',
     'view_requests',
+    'view_invites',
+    'invite',
+    'accept_invite',
   ];
   const validCommandsMain: string[] = [
     'create_channel',
@@ -59,6 +62,8 @@ function handleUserMessage(message: string, ws: WebSocket) {
     'remove_friend',
     'view_friends',
     'view_requests',
+    'view_invites',
+    'accept_invite',
   ];
   const messageSplit: string[] = message.split(' ');
   if (messageSplit[0] !== undefined) {

@@ -31,6 +31,7 @@ describe('Friends test', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: 'today',
   };
   const user2: User = {
@@ -39,6 +40,7 @@ describe('Friends test', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: 'today',
   };
   const user3: User = {
@@ -47,6 +49,7 @@ describe('Friends test', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: 'today',
   };
   db.addUser(user1);

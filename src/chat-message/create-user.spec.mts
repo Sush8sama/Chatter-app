@@ -28,6 +28,7 @@ describe('CreateUser test', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: 'today',
     };
     createUser(newUser.user, db);

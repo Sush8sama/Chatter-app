@@ -156,6 +156,7 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: time,
     };
   } else {
@@ -166,6 +167,7 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: time,
     };
   }

@@ -19,6 +19,7 @@ export interface User {
   channels: ChannelId[];
   friends: UserId[];
   friend_requests: UserId[];
+  invites: { user: UserId; channel: ChannelId }[];
   last_seen: string;
 }
 

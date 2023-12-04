@@ -26,6 +26,7 @@ describe('we can give, get and remove files from the database', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0811128',
     };
     const channelTest: Channel = { name: 'testChannel', id: 'channel1', users: ['user1'], messages: [], files: [] };

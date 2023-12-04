@@ -11,20 +11,16 @@ import {
   LoginResponse,
   MessageInfo,
   ChannelResponse,
-  ViewChannel,
-  ViewChannelResponse,
   MessageResponse,
   RequestFile,
-  ViewUsers,
-  ViewUsersResponse,
   MessageLookup,
   MessageLookupResponse,
   FriendInfo,
-  ViewFriends,
-  ViewFriendRequests,
+  View,
+  ViewResponse,
   FriendResponse,
-  ViewFriendsResponse,
-  ViewFriendRequestResponse,
+  InviteInfo,
+  InviteResponse,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -33,15 +29,11 @@ import { serverLogin, serverRegister } from '../login/login.mjs';
 import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
-import {
-  viewChannels,
-  viewFriendRequests,
-  viewFriends,
-  viewUsers,
-} from '../../chat-channel/view-channels-users-friends.mjs';
+import { viewChannels, viewFriendRequests, viewFriends, viewInvites, viewUsers } from '../../chat-channel/view.mjs';
 import { acceptFriend, addFriend, removeFriend } from '../friends/friends.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
+import { acceptInvite, inviteUser } from '../../chat-channel/invites.mjs';
 
 /**
  * Send data to the server or client.
@@ -142,18 +134,47 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       }
       return;
     }
-    case 'ViewUsers': {
-      const viewUser: ViewUsers = ViewUsers.parse(JSON.parse(string));
-      viewUsers(viewUser, db, ws);
-      return;
-    }
-    case 'ViewChannel': {
-      let viewChannel: ViewChannel = ViewChannel.parse(JSON.parse(string));
+    case 'View': {
+      const view: View = View.parse(JSON.parse(string));
       const currUser = chatServer.getUserByWs(ws);
       if (currUser !== undefined) {
-        viewChannel = currUser;
+        view.user = currUser;
       }
-      viewChannels(viewChannel, db, ws);
+      switch (view.view) {
+        case 'users': {
+          viewUsers(view, db, ws);
+          break;
+        }
+        case 'channels': {
+          viewChannels(view, db, ws);
+          break;
+        }
+        case 'friends': {
+          viewFriends(view, db, ws);
+          break;
+        }
+        case 'friend_requests': {
+          viewFriendRequests(view, db, ws);
+          break;
+        }
+        case 'invites': {
+          viewInvites(view, db, ws);
+          break;
+        }
+      }
+      return;
+    }
+    case 'InviteInfo': {
+      const invite = InviteInfo.parse(JSON.parse(string));
+      const currUser = chatServer.getUserByWs(ws);
+      if (currUser !== undefined) {
+        invite.sender = currUser;
+      }
+      if (invite.action === 'invite') {
+        inviteUser(invite, db, ws, chatServer);
+      } else if (invite.action === 'accept') {
+        acceptInvite(invite, db, ws, chatServer);
+      }
       return;
     }
     case 'MessageInfo': {
@@ -211,24 +232,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       }
       return;
     }
-    case 'ViewFriends': {
-      let viewFriendsUser: ViewFriends = ViewFriends.parse(JSON.parse(string));
-      const currUser = chatServer.getUserByWs(ws);
-      if (currUser !== undefined) {
-        viewFriendsUser = currUser;
-      }
-      viewFriends(viewFriendsUser, db, ws);
-      return;
-    }
-    case 'ViewFriendRequests': {
-      let viewFriendRequestsUser: ViewFriendRequests = ViewFriendRequests.parse(JSON.parse(string));
-      const currUser = chatServer.getUserByWs(ws);
-      if (currUser !== undefined) {
-        viewFriendRequestsUser = currUser;
-      }
-      viewFriendRequests(viewFriendRequestsUser, db, ws);
-      return;
-    }
+
     default: {
       throw new Error('No case implemented for case: ' + type);
     }
@@ -275,19 +279,11 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       const tmp: string = parsed.goal + '$$' + parsed.message;
       return tmp;
     }
-    case 'ViewChannelResponse': {
-      const parsed: ViewChannelResponse = ViewChannelResponse.parse(JSON.parse(string));
-      let tmp: string = 'ViewChannelResponse$$';
-      for (const channel of parsed) {
-        tmp += channel + '$$';
-      }
-      return tmp;
-    }
-    case 'ViewUsersResponse': {
-      const parsed: ViewUsersResponse = ViewUsersResponse.parse(JSON.parse(string));
-      let tmp: string = 'ViewUsersResponse$$';
-      for (const user of parsed) {
-        tmp += user + '$$';
+    case 'ViewResponse': {
+      const parsed: ViewResponse = ViewResponse.parse(JSON.parse(string));
+      let tmp: string = `ViewResponse$$${parsed.view}$$`;
+      for (const obj of parsed.list) {
+        tmp += obj + '$$';
       }
       return tmp;
     }
@@ -311,20 +307,9 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       const tmp: string = 'FriendResponse$$' + parsed.message;
       return tmp;
     }
-    case 'ViewFriendsResponse': {
-      const parsed: ViewFriendsResponse = ViewFriendsResponse.parse(JSON.parse(string));
-      let tmp: string = 'ViewFriendsResponse$$';
-      for (const user of parsed) {
-        tmp += user + '$$';
-      }
-      return tmp;
-    }
-    case 'ViewFriendRequestResponse': {
-      const parsed: ViewFriendRequestResponse = ViewFriendRequestResponse.parse(JSON.parse(string));
-      let tmp: string = 'ViewFriendRequestResponse$$';
-      for (const user of parsed) {
-        tmp += user + '$$';
-      }
+    case 'InviteResponse': {
+      const parsed: InviteResponse = InviteResponse.parse(JSON.parse(string));
+      const tmp: string = 'InviteResponse$$' + parsed.message;
       return tmp;
     }
     default: {
