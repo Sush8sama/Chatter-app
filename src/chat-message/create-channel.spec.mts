@@ -48,6 +48,14 @@ describe('CreateChannel test', () => {
     db.saveUsersAndChannels();
     expect(db.channels.length).toEqual(1);
   });
+  it(`doesn't creates a channel when channelname is too long`, () => {
+    db.loadUsersAndChannels();
+    newChannel.channelID = 'sdkghcvjhbzldkbhclzkjbdclkzjbdclkzbdc';
+    newChannel.channelName = 'sdkghcvjhbzldkbhclzkjbdclkzjbdclkzbdc';
+    createChannel(newChannel, db, ws);
+    db.saveUsersAndChannels();
+    expect(db.channels.length).toEqual(1);
+  });
 });
 
 afterAll(() => {

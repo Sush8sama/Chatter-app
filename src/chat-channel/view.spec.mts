@@ -2,11 +2,12 @@
 // @date 2023-11-20
 
 import { it, describe, afterEach, expect } from 'vitest';
-import { viewChannels, viewFriendRequests, viewFriends, viewUsers } from './view-channels-users-friends.mjs';
+import { viewChannels, viewFriendRequests, viewFriends, viewInvites, viewUsers } from './view.mjs';
 import { Query } from '../database/queries.mjs';
 import * as fs from 'fs';
 import type { Channel, User } from '../database/interfaces.mjs';
 import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
+import type { View } from '../help-functions/type-parsing/protocol-types.mjs';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
@@ -42,6 +43,7 @@ describe('ViewChannel test', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: 'today',
   };
   const newUser2: User = {
@@ -50,6 +52,7 @@ describe('ViewChannel test', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: 'today',
   };
   const newUser3: User = {
@@ -58,6 +61,7 @@ describe('ViewChannel test', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [{ user: newUser.user, channel: 'idk' }],
     last_seen: 'today',
   };
   newUser.friends.push(newUser2.user);
@@ -75,32 +79,95 @@ describe('ViewChannel test', () => {
   const ws: MockIWebSocket = new MockIWebSocket('https://test');
 
   it(`returns the correct channels`, () => {
-    expect(viewChannels(newUser.user, db, ws)).toEqual(['channel']);
+    const viewChannel: View = {
+      view: 'channel',
+      channel: '',
+      user: newUser.user,
+    };
+    expect(viewChannels(viewChannel, db, ws)).toEqual(['channel']);
   });
   it(`returns the correct users`, () => {
     db.saveUsersAndChannels();
-    expect(viewUsers(newChannel.id, db, ws)).toEqual(['user1']);
+    const viewUser: View = {
+      view: 'users',
+      channel: newChannel.id,
+      user: '',
+    };
+    expect(viewUsers(viewUser, db, ws)).toEqual(['user1']);
   });
   it(`returns the correct friends`, () => {
     db.saveUsersAndChannels();
-    expect(viewFriends(newUser.user, db, ws)).toEqual(['user2']);
-    expect(viewFriends(newUser2.user, db, ws)).toEqual(['user1']);
+    const viewFriend1: View = {
+      view: 'friends',
+      channel: '',
+      user: newUser.user,
+    };
+    const viewFriend2: View = {
+      view: 'friends',
+      channel: '',
+      user: newUser2.user,
+    };
+    expect(viewFriends(viewFriend1, db, ws)).toEqual(['user2']);
+    expect(viewFriends(viewFriend2, db, ws)).toEqual(['user1']);
   });
   it(`returns the correct friend requests`, () => {
     db.saveUsersAndChannels();
-    expect(viewFriendRequests(newUser3.user, db, ws)).toEqual(['user1']);
+    const viewFriendsRequest: View = {
+      view: 'friend_requests',
+      channel: '',
+      user: newUser3.user,
+    };
+    expect(viewFriendRequests(viewFriendsRequest, db, ws)).toEqual(['user1']);
+  });
+  it(`returns the correct invites`, () => {
+    db.saveUsersAndChannels();
+    const invite: View = {
+      view: 'invites',
+      channel: '',
+      user: newUser3.user,
+    };
+    expect(viewInvites(invite, db, ws)).toEqual(['user1: idk']);
   });
   it(`gives an empty array when user joined no channels`, () => {
-    expect(viewChannels(newUser2.user, db, ws)).toEqual([]);
+    const viewChannel: View = {
+      view: 'channels',
+      channel: '',
+      user: newUser2.user,
+    };
+    expect(viewChannels(viewChannel, db, ws)).toEqual([]);
   });
   it(`gives an empty array when channel has no users`, () => {
-    expect(viewUsers(newChannel2.id, db, ws)).toEqual([]);
+    db.saveUsersAndChannels();
+    const viewUser: View = {
+      view: 'users',
+      channel: newChannel2.id,
+      user: '',
+    };
+    expect(viewUsers(viewUser, db, ws)).toEqual([]);
   });
   it(`gives an empty array when user has no friends`, () => {
-    expect(viewFriends(newUser3.user, db, ws)).toEqual([]);
+    const viewFriend: View = {
+      view: 'friends',
+      channel: '',
+      user: newUser3.user,
+    };
+    expect(viewFriends(viewFriend, db, ws)).toEqual([]);
   });
   it(`gives an empty array when user has no friend_requests`, () => {
-    expect(viewFriendRequests(newUser.user, db, ws)).toEqual([]);
+    const viewFriendsRequest: View = {
+      view: 'friend_requests',
+      channel: '',
+      user: newUser.user,
+    };
+    expect(viewFriendRequests(viewFriendsRequest, db, ws)).toEqual([]);
+  });
+  it(`gives an empty array when user has no invites`, () => {
+    const viewFriendsRequest: View = {
+      view: 'invites',
+      channel: '',
+      user: newUser.user,
+    };
+    expect(viewFriendRequests(viewFriendsRequest, db, ws)).toEqual([]);
   });
 });
 

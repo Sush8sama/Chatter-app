@@ -7,12 +7,10 @@ import {
   ChannelInfoSchema,
   MessageInfo,
   LogoutInfo,
-  ViewChannel,
-  ViewUsers,
   MessageLookup,
   FriendInfo,
-  ViewFriends,
-  ViewFriendRequests,
+  View,
+  InviteInfo,
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
 import { getUserOpenChannel } from './chat-client.mjs';
@@ -82,9 +80,13 @@ class ViewUsersCommand implements Command {
     if (!checkValidity('view_users', this.expectedArgs, params.length)) {
       return;
     }
-    const viewUsers: ViewUsers = ViewUsers.parse(getUserOpenChannel());
+    const viewUsers: View = View.parse({
+      view: 'users',
+      user: '',
+      channel: getUserOpenChannel(),
+    });
     const viewUsersString = JSON.stringify(viewUsers, null);
-    sendData(viewUsersString, 'ViewUsers', ws);
+    sendData(viewUsersString, 'View', ws);
   }
   getHelpMessage() {
     return 'Usage: view_users';
@@ -109,9 +111,13 @@ class ViewJoinedChannelsCommand implements Command {
     if (!checkValidity('view_channels', this.expectedArgs, params.length)) {
       return;
     }
-    const viewChannel: ViewChannel = ViewChannel.parse('');
+    const viewChannel: View = View.parse({
+      view: 'channels',
+      user: '',
+      channel: '',
+    });
     const viewChannelString = JSON.stringify(viewChannel, null);
-    sendData(viewChannelString, 'ViewChannel', ws);
+    sendData(viewChannelString, 'View', ws);
   }
   getHelpMessage() {
     return 'Usage: view_channels';
@@ -436,13 +442,13 @@ class AcceptFriendRequestCommand implements Command {
     if (!checkValidity('accept_friend', this.expectedArgs, params.length)) {
       return;
     }
-    const addFriend: FriendInfo = FriendInfo.parse({
+    const acceptFriend: FriendInfo = FriendInfo.parse({
       sender: '',
       receiver: params[0],
       action: 'accept',
     });
-    const addFriendString = JSON.stringify(addFriend, null);
-    sendData(addFriendString, 'FriendInfo', ws);
+    const acceptFriendString = JSON.stringify(acceptFriend, null);
+    sendData(acceptFriendString, 'FriendInfo', ws);
   }
   getHelpMessage() {
     return 'Usage: accept_friend <username of friend>';
@@ -464,13 +470,13 @@ class RemoveFriendCommand implements Command {
     if (!checkValidity('remove_friend', this.expectedArgs, params.length)) {
       return;
     }
-    const addFriend: FriendInfo = FriendInfo.parse({
+    const removeFriend: FriendInfo = FriendInfo.parse({
       sender: '',
       receiver: params[0],
       action: 'remove',
     });
-    const addFriendString = JSON.stringify(addFriend, null);
-    sendData(addFriendString, 'FriendInfo', ws);
+    const removeFriendString = JSON.stringify(removeFriend, null);
+    sendData(removeFriendString, 'FriendInfo', ws);
   }
   getHelpMessage() {
     return 'Usage: remove_friend <username of friend>';
@@ -492,9 +498,13 @@ class ViewFriendRequestsCommand implements Command {
     if (!checkValidity('view_requests', this.expectedArgs, params.length)) {
       return;
     }
-    const viewFriendRequests: ViewFriendRequests = ViewFriendRequests.parse('');
+    const viewFriendRequests: View = View.parse({
+      view: 'friend_requests',
+      user: '',
+      channel: '',
+    });
     const viewFriendRequestString = JSON.stringify(viewFriendRequests, null);
-    sendData(viewFriendRequestString, 'ViewFriendRequests', ws);
+    sendData(viewFriendRequestString, 'View', ws);
   }
   getHelpMessage() {
     return 'Usage: view_requests';
@@ -516,12 +526,102 @@ class ViewFriendsCommand implements Command {
     if (!checkValidity('view_friends', this.expectedArgs, params.length)) {
       return;
     }
-    const viewFriends: ViewFriends = ViewFriends.parse('');
+    const viewFriends: View = View.parse({
+      view: 'friends',
+      user: '',
+      channel: '',
+    });
     const viewFriendsString = JSON.stringify(viewFriends, null);
-    sendData(viewFriendsString, 'ViewFriends', ws);
+    sendData(viewFriendsString, 'View', ws);
   }
   getHelpMessage() {
     return 'Usage: view_friends';
+  }
+}
+
+class InviteCommand implements Command {
+  description = 'Invite a friend to a channel .';
+  useIn = UseIn.channel;
+  expectedArgs = 1;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['invite'], ws);
+      }
+      return;
+    }
+    if (!checkValidity('invite', this.expectedArgs, params.length)) {
+      return;
+    }
+    const invite: InviteInfo = InviteInfo.parse({
+      channel: getUserOpenChannel(),
+      sender: '',
+      receiver: params[0],
+      action: 'invite',
+    });
+    const inviteString = JSON.stringify(invite, null);
+    sendData(inviteString, 'InviteInfo', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: invite <username of friend>';
+  }
+}
+
+class AcceptInviteCommand implements Command {
+  description = 'Accept an invite from another user.';
+  useIn = UseIn.both;
+  expectedArgs = 1;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['accept_invite'], ws);
+      }
+      return;
+    }
+    if (!checkValidity('accept_invite', this.expectedArgs, params.length)) {
+      return;
+    }
+    const acceptInvite: InviteInfo = InviteInfo.parse({
+      channel: params[0],
+      sender: '',
+      receiver: '',
+      action: 'accept',
+    });
+    const acceptInviteString = JSON.stringify(acceptInvite, null);
+    sendData(acceptInviteString, 'InviteInfo', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: accept_invite <username of friend>';
+  }
+}
+
+class ViewInvitesCommand implements Command {
+  description = 'View all channel invites.';
+  useIn = UseIn.both;
+  expectedArgs = 0;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['view_invites'], ws);
+      }
+      return;
+    }
+    if (!checkValidity('view_invites', this.expectedArgs, params.length)) {
+      return;
+    }
+    const viewInvites: View = View.parse({
+      view: 'invites',
+      user: '',
+      channel: '',
+    });
+    const viewInvitesString = JSON.stringify(viewInvites, null);
+    sendData(viewInvitesString, 'View', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: view_invites';
   }
 }
 
@@ -654,4 +754,7 @@ export const commandRegistry: Record<string, Command> = {
   remove_friend: new RemoveFriendCommand(),
   view_friends: new ViewFriendsCommand(),
   view_requests: new ViewFriendRequestsCommand(),
+  invite: new InviteCommand(),
+  accept_invite: new AcceptInviteCommand(),
+  view_invites: new ViewInvitesCommand(),
 };

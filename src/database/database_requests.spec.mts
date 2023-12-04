@@ -24,6 +24,7 @@ describe('we can give requests to the database', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: 'yesterday',
     };
     db.addUser(new_user);
@@ -59,6 +60,7 @@ describe('we can give requests to the database', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: 'yesterday',
     };
     const user2: User = {
@@ -68,6 +70,7 @@ describe('we can give requests to the database', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: 'yesterday',
     };
     db.addUser(user1);

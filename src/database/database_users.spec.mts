@@ -31,6 +31,7 @@ describe('the database manages the clients, channels and messages', () => {
       channels: ['123'],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0828',
     };
 
@@ -41,6 +42,7 @@ describe('the database manages the clients, channels and messages', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0828',
     };
 
@@ -51,6 +53,7 @@ describe('the database manages the clients, channels and messages', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0828',
     };
 
@@ -111,6 +114,7 @@ describe('the database manages the clients, channels and messages', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0811128',
     };
 
@@ -124,6 +128,7 @@ describe('the database manages the clients, channels and messages', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0811128',
     };
 
@@ -138,6 +143,7 @@ describe('the database manages the clients, channels and messages', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0811128',
     };
 
@@ -168,6 +174,7 @@ describe('the database manages the clients, channels and messages', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0811128',
     };
 

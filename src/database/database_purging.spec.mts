@@ -30,6 +30,7 @@ describe('the database deletes inactive users and channels', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000 - 5000).toUTCString(),
   };
   const purgingTestChannel1: Channel = {

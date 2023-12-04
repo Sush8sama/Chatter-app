@@ -48,6 +48,7 @@ const user: User = {
   channels: [],
   friends: [],
   friend_requests: [],
+  invites: [],
   last_seen: 'test',
 };
 

@@ -28,6 +28,7 @@ describe('Logout test', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: 'Fri, 24 Nov 2023 07:07:53 GMT',
     };
     db.addUser(newUser);

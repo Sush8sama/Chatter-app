@@ -7,8 +7,8 @@
       "channels": [],
       "friends": [],
       "friend_requests": [],
-      "last_seen": "yesterday",
-      "self_destruct": ""
+      "invites": [],
+      "last_seen": "yesterday"
     },
     {
       "user": "frank",
@@ -17,8 +17,8 @@
       "channels": [],
       "friends": [],
       "friend_requests": [],
-      "last_seen": "yesterday",
-      "self_destruct": ""
+      "invites": [],
+      "last_seen": "yesterday"
     }
   ],
   "channels": []

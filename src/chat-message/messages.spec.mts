@@ -39,6 +39,7 @@ describe('handleMessage tests', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: 'today',
   };
   const newUser2: User = {
@@ -47,6 +48,7 @@ describe('handleMessage tests', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: 'today',
   };
 
@@ -154,6 +156,7 @@ describe('handleMessage tests', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: 'today',
     };
     db.addUser(newUser5);

@@ -51,6 +51,7 @@ const user1: User = {
   channels: [],
   friends: [],
   friend_requests: [],
+  invites: [],
   last_seen: new Date().toUTCString(),
 };
 
@@ -61,6 +62,7 @@ const user2: User = {
   channels: [],
   friends: [],
   friend_requests: [],
+  invites: [],
   last_seen: new Date().toUTCString(),
 };
 

@@ -41,6 +41,7 @@ describe('JoinChannel test', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: 'today',
   };
   it('adds a user and a channel to the database', () => {
@@ -100,6 +101,7 @@ describe('JoinChannel test', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: 'today',
     };
     const secondUser: User = {
@@ -108,6 +110,7 @@ describe('JoinChannel test', () => {
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: 'today',
     };
     db.addUser(newUser);
@@ -192,6 +195,7 @@ describe('OpenChannel Test', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: 'today',
   };
   const newUser2: User = {
@@ -200,6 +204,7 @@ describe('OpenChannel Test', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: 'today',
   };
   const newMessge: Message = {
@@ -270,6 +275,7 @@ describe('CloseChannel Test', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: 'today',
   };
   const newUser2: User = {
@@ -278,6 +284,7 @@ describe('CloseChannel Test', () => {
     channels: [],
     friends: [],
     friend_requests: [],
+    invites: [],
     last_seen: 'today',
   };
   db.addUser(newUser);

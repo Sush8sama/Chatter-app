@@ -39,17 +39,32 @@ export const FriendInfo = z.object({
 });
 export type FriendInfo = z.infer<typeof FriendInfo>;
 
-export const ViewFriends = z.string();
-export type ViewFriends = z.infer<typeof ViewFriends>;
+export const InviteInfo = z.object({
+  sender: z.string(),
+  receiver: z.string(),
+  channel: z.string(),
+  action: z.string(),
+});
+export type InviteInfo = z.infer<typeof InviteInfo>;
 
-export const ViewFriendsResponse = z.array(z.string());
-export type ViewFriendsResponse = z.infer<typeof ViewFriendsResponse>;
+export const InviteResponse = z.object({
+  goal: z.string(),
+  message: z.string(),
+});
+export type InviteResponse = z.infer<typeof InviteResponse>;
 
-export const ViewFriendRequests = z.string();
-export type ViewFriendRequests = z.infer<typeof ViewFriendRequests>;
+export const View = z.object({
+  view: z.string(),
+  channel: z.string(),
+  user: z.string(),
+});
+export type View = z.infer<typeof View>;
 
-export const ViewFriendRequestResponse = z.array(z.string());
-export type ViewFriendRequestResponse = z.infer<typeof ViewFriendRequestResponse>;
+export const ViewResponse = z.object({
+  view: z.string(),
+  list: z.array(z.string()),
+});
+export type ViewResponse = z.infer<typeof ViewResponse>;
 
 export const ChannelInfoSchema = z.object({
   channelName: z.string(),
@@ -58,18 +73,6 @@ export const ChannelInfoSchema = z.object({
   action: z.string(),
 });
 export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
-
-export const ViewUsers = z.string();
-export type ViewUsers = z.infer<typeof ViewUsers>;
-
-export const ViewUsersResponse = z.array(z.string());
-export type ViewUsersResponse = z.infer<typeof ViewUsersResponse>;
-
-export const ViewChannel = z.string();
-export type ViewChannel = z.infer<typeof ViewChannel>;
-
-export const ViewChannelResponse = z.array(z.string());
-export type ViewChannelResponse = z.infer<typeof ViewChannelResponse>;
 
 export const MessageInfo = z.object({
   M_id: z.string(),
@@ -148,10 +151,6 @@ export const typeList = [
   'Register',
   'LoginResponse',
   'UserInfo',
-  'ViewUsers',
-  'ViewUsersResponse',
-  'ViewChannel',
-  'ViewChannelResponse',
   'LogoutInfo',
   'ChannelResponse',
   'MessageResponse',
@@ -160,8 +159,8 @@ export const typeList = [
   'MessageLookupResponse',
   'FriendInfo',
   'FriendResponse',
-  'ViewFriends',
-  'ViewFriendsResponse',
-  'ViewFriendRequestResponse',
-  'ViewFriendRequests',
+  'View',
+  'ViewResponse',
+  'InviteInfo',
+  'InviteResponse',
 ];

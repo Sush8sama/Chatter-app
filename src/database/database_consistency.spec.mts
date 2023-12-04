@@ -24,6 +24,7 @@ describe('we can give requests to the database that do not break data consistenc
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0811128',
     };
     const user5: User = {
@@ -33,6 +34,7 @@ describe('we can give requests to the database that do not break data consistenc
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0811128',
     };
     const channelTest: Channel = {
@@ -77,6 +79,7 @@ describe('we can give requests to the database that do not break data consistenc
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0811128',
     };
     const channelTest: Channel = {
@@ -103,6 +106,7 @@ describe('we can give requests to the database that do not break data consistenc
       channels: ['123'],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0811128',
     });
     db.removeChannel(channelTest.id);
@@ -117,6 +121,7 @@ describe('we can give requests to the database that do not break data consistenc
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0811128',
     };
     const user5: User = {
@@ -126,6 +131,7 @@ describe('we can give requests to the database that do not break data consistenc
       channels: [],
       friends: [],
       friend_requests: [],
+      invites: [],
       last_seen: '0811128',
     };
     const channelTest: Channel = {

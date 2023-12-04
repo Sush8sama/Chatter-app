@@ -82,28 +82,75 @@ ws.on('message', (data) => {
         process.stdout.write(printUserOpenChannel());
         return;
       }
-      case 'ViewChannelResponse': {
-        if (parsedList[1] === '') {
-          console.log('\rYou have not joined any channels.');
-        } else {
-          console.log('\rYou have joined the following channels:');
-          parsedList.pop();
-          for (const channel of parsedList.splice(1)) {
-            console.log(' - ' + channel);
+      case 'ViewResponse': {
+        switch (parsedList[1]) {
+          case 'channels': {
+            if (parsedList[2] === '') {
+              console.log('\rYou have not joined any channels.');
+            } else {
+              console.log('\rYou have joined the following channels:');
+              parsedList.pop();
+              for (const channel of parsedList.splice(2)) {
+                console.log(' - ' + channel);
+              }
+            }
+            console.log('');
+            process.stdout.write(printUserOpenChannel());
+            break;
+          }
+          case 'users': {
+            console.log('\rThis channel has the following users:');
+            parsedList.pop();
+            for (const user of parsedList.splice(2)) {
+              console.log(' - ' + user);
+            }
+            console.log('');
+            process.stdout.write(printUserOpenChannel());
+            break;
+          }
+          case 'friends': {
+            if (parsedList[2] === '') {
+              console.log('\rYou have no friends.');
+            } else {
+              console.log('\rYou are friends with the following users:');
+              parsedList.pop();
+              for (const channel of parsedList.splice(2)) {
+                console.log(' - ' + channel);
+              }
+            }
+            console.log('');
+            process.stdout.write(printUserOpenChannel());
+            break;
+          }
+          case 'friend_requests': {
+            if (parsedList[2] === '') {
+              console.log('\rYou have no friend requests.');
+            } else {
+              console.log('\rYou have friend requests from the following users:');
+              parsedList.pop();
+              for (const channel of parsedList.splice(2)) {
+                console.log(' - ' + channel);
+              }
+            }
+            console.log('');
+            process.stdout.write(printUserOpenChannel());
+            break;
+          }
+          case 'invites': {
+            if (parsedList[2] === '') {
+              console.log('\rYou have no invites.');
+            } else {
+              console.log('\rYou have invites from the following users for the following channels:');
+              parsedList.pop();
+              for (const invite of parsedList.splice(2)) {
+                console.log(' - ' + invite);
+              }
+            }
+            console.log('');
+            process.stdout.write(printUserOpenChannel());
+            break;
           }
         }
-        console.log('');
-        process.stdout.write(printUserOpenChannel());
-        return;
-      }
-      case 'ViewUsersResponse': {
-        console.log('\rThis channel has the following users:');
-        parsedList.pop();
-        for (const user of parsedList.splice(1)) {
-          console.log(' - ' + user);
-        }
-        console.log('');
-        process.stdout.write(printUserOpenChannel());
         return;
       }
       case 'MessageResponse': {
@@ -152,31 +199,8 @@ ws.on('message', (data) => {
         process.stdout.write(printUserOpenChannel());
         return;
       }
-      case 'ViewFriendsResponse': {
-        if (parsedList[1] === '') {
-          console.log('\rYou have no friends.');
-        } else {
-          console.log('\rYou are friends with the following users:');
-          parsedList.pop();
-          for (const channel of parsedList.splice(1)) {
-            console.log(' - ' + channel);
-          }
-        }
-        console.log('');
-        process.stdout.write(printUserOpenChannel());
-        return;
-      }
-      case 'ViewFriendRequestResponse': {
-        if (parsedList[1] === '') {
-          console.log('\rYou have no friend requests.');
-        } else {
-          console.log('\rYou have friend requests from the following users:');
-          parsedList.pop();
-          for (const channel of parsedList.splice(1)) {
-            console.log(' - ' + channel);
-          }
-        }
-        console.log('');
+      case 'InviteResponse': {
+        console.log('\r' + parsedList[1] + '\n');
         process.stdout.write(printUserOpenChannel());
         return;
       }
