@@ -7,6 +7,7 @@ import { type ChannelInfo } from '../chat-channel/channels.mjs';
 import { createChannel } from './create-channel.mjs';
 import * as fs from 'fs';
 import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
+import type { User } from '../database/interfaces.mjs';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
@@ -24,14 +25,26 @@ describe('CreateChannel test', () => {
     './database-files/database-test/database-files-shared-js',
   );
   db.loadUsersAndChannels();
+  const testpersoon: User = {
+    user: 'testpersoon',
+    hashed_pass: '123',
+    channels: [],
+    friend_requests: [],
+    friends: [],
+    invites: [],
+    last_seen: '',
+  };
   const newChannel: ChannelInfo = {
     channelName: 'channel',
     channelID: 'channelID',
-    user: '',
+    user: testpersoon.user,
     action: '',
   };
   const ws: MockIWebSocket = new MockIWebSocket('https://test');
   it('adds a user and a channel to the database', () => {
+    db.loadUsersAndChannels();
+    db.addUser(testpersoon);
+    db.saveUsersAndChannels();
     db.loadUsersAndChannels();
     createChannel(newChannel, db, ws);
     db.saveUsersAndChannels();
@@ -39,7 +52,7 @@ describe('CreateChannel test', () => {
     const channel = db.getChannel(newChannel.channelID);
     if (channel !== undefined) {
       const currChannelUsers = channel.users;
-      expect([]).toEqual(currChannelUsers);
+      expect(['testpersoon']).toEqual(currChannelUsers);
     }
   });
   it(`doesn't creates a channel twice`, () => {

@@ -24,12 +24,12 @@ export function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
       const newChannel: Channel = {
         name: channel.channelName,
         id: channel.channelID,
-        users: [],
+        users: [channel.user],
         messages: [],
         files: [],
       };
       db.addChannel(newChannel);
-      response.message = `Succesfully created channel '` + channel.channelName + `'.`;
+      response.message = `Succesfully created and joined channel '${channel.channelName}'.`;
     } else {
       response.message =
         `Failed to create channel '` +
