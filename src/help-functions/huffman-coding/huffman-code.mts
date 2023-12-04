@@ -203,6 +203,14 @@ export function encode_huffman(text: Readable): Promise<encoded_huffman_type> {
         console.error('Error:', err);
         reject(err);
       } else {
+        //check if only basic ascii characters
+        if (
+          String(data)
+            .split('')
+            .some((c) => c.charCodeAt(0) > 127)
+        ) {
+          reject('File contained non basic ascii characters');
+        }
         //construct frequency table of the data
         const charFrequencies = frequencyTable(String(data));
         //construct the tree using the frequencies
