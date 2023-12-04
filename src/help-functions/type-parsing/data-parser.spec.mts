@@ -24,18 +24,26 @@ import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendDa
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { Query } from '../../database/queries.mjs';
 import { bytesToString } from '../file-sharing/file-sharing.mjs';
+import { createSeparateFiles, createTestDb, deleteTestDb } from '../../database/db-helper.mjs';
 
 const test: Test = {
   data: 'data',
 };
+
+const dbPath = 'data-parser-ashbahksf-test' + createSeparateFiles(__filename);
+const testDb = createTestDb(dbPath);
 const objectString = JSON.stringify(test);
 const typeNumber = typeList.indexOf('Test');
 const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
 const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
 const fakeURL = 'ws://fake-url-1';
 const wss = new MockWebSocketServer(fakeURL);
-const chatServer = new ChatServer(wss);
+const chatServer = new ChatServer(wss, testDb);
 const ws = new DummyWebSocket(fakeURL);
+
+afterAll(() => {
+  deleteTestDb(dbPath);
+});
 
 describe('Data parser', () => {
   //This must be the first test, otherwise the index for the server data is wrong!
