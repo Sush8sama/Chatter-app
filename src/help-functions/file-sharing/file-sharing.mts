@@ -173,8 +173,11 @@ export function handleFileUpload(
 
   // send message to all clients in channel
   const message: MessageInfo = MessageInfo.parse({
-    M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
-    time: new Date(Date.now()).toUTCString(),
+    M_id:
+      'message - ' +
+      new Date(Date.now()).toLocaleString('en-GB', { timeZone: 'Europe/Brussels' }) +
+      new Date(Date.now()).getMilliseconds(),
+    time: new Date(Date.now()).toLocaleString('en-GB', { timeZone: 'Europe/Brussels' }),
     sender: userId,
     msg: `shared ${fileSharing.fileName}, type "download_file ${fileId}" to download the file`,
     channel: fileSharing.to,

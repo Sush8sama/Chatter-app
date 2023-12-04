@@ -265,8 +265,11 @@ class SendCommand implements Command {
       return;
     }
     const message: MessageInfo = MessageInfo.parse({
-      M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
-      time: new Date(Date.now()).toUTCString(),
+      M_id:
+        'message - ' +
+        new Date(Date.now()).toLocaleString('en-GB', { timeZone: 'Europe/Brussels' }) +
+        new Date(Date.now()).getMilliseconds(),
+      time: new Date(Date.now()).toLocaleString('en-GB', { timeZone: 'Europe/Brussels' }),
       sender: '',
       msg: params.splice(1).join(' '),
       channel: params[0],
@@ -300,8 +303,11 @@ class SendPrivateCommand implements Command {
       return;
     }
     const message: MessageInfo = MessageInfo.parse({
-      M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
-      time: new Date(Date.now()).toUTCString(),
+      M_id:
+        'message - ' +
+        new Date(Date.now()).toLocaleString('en-GB', { timeZone: 'Europe/Brussels' }) +
+        new Date(Date.now()).getMilliseconds(),
+      time: new Date(Date.now()).toLocaleString('en-GB', { timeZone: 'Europe/Brussels' }),
       sender: '',
       msg: params.splice(1).join(' '),
       channel: getUserOpenChannel(),
