@@ -12,7 +12,8 @@
     "lint": "eslint src/",
     "lint-fix": "eslint -fix src/",
     "prettier-check": "prettier --check src/",
-    "prettier": "prettier --write src/"
+    "prettier": "prettier --write src/",
+    "client-start": "npx tsx src/chat-client/chat-client.mts"
   },
   "author": "Dirk Nuyens, P&O CW 2023-2024",
   "license": "ISC",
