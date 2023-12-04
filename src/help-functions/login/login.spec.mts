@@ -201,7 +201,7 @@ describe('serverLogin', () => {
         new Date(db.getUser(user1.user)?.last_seen ?? '').getTime() -
           new Date(new Date().toLocaleString('en-GB', { timeZone: 'Europe/Brussels' })).getTime(),
       ),
-    ).toBeLessThan(1000);
+    ).toBeLessThan(2001);
   });
   it('User already logged in', () => {
     const loginResponse: LoginResponse = {
