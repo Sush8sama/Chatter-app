@@ -98,7 +98,7 @@ After downloading you can find the file in the map downloads.
 This chatapp also allows you to (finally) have friends. To do this you'll need to send a friend request to another user.
 
 ```shell
-> add_friend <username>
+> add_friend <email>
 ```
 
 This user will get a message to let them know they have a new friend request. You can look at all your friend requests by typing _view_requests_.
@@ -110,13 +110,13 @@ This user will get a message to let them know they have a new friend request. Yo
 To initialize the friendship, you'll need to accept the friend request.
 
 ```shell
-> accept_friend <username of the sender of the request>
+> accept_friend <email of the sender of the request>
 ```
 
 If you get in a fight with someone, you're also able to end your friendship.
 
 ```shell
-> accept_friend <username>
+> accept_friend <email>
 ```
 
 ### Extra friendship features
@@ -128,7 +128,7 @@ Now that you have a friend, you're able to use some extra commands.\
 If you're in a channel that your friend is not in, you can invite your friend to the channel (you need to have the channel open to do this).
 
 ```shell
-> invite <username of a friend>
+> invite <email of a friend>
 ```
 
 Once again, you'll get a message to let you know you have a new invite. Very similar to friends requests, you can see your invites with _view_invites_ and accept an invite with _accept_invite_.
@@ -138,7 +138,7 @@ Once again, you'll get a message to let you know you have a new invite. Very sim
 ```
 
 ```shell
-> accept_invite <username of the sender of the request>
+> accept_invite <email of the sender of the request>
 ```
 
 #### Private messages
@@ -146,7 +146,7 @@ Once again, you'll get a message to let you know you have a new invite. Very sim
 When you're friends with someone and you're both in the same channel, you can send private_messages. These messages will be hidden to everyone accept you and your friend. The perfect way to gossip about other people.
 
 ```shell
-> send_private <username of a friend> <message>
+> send_private <email of a friend> <message>
 ```
 
 These messages will stay hidden for other people if they get reloaded when someone different joins and opens the channel.
