@@ -17,6 +17,8 @@ import {
   MessageResponse,
   View,
   ViewResponse,
+  MessageLookup,
+  MessageLookupResponse,
 } from './protocol-types.mjs';
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -442,6 +444,53 @@ describe('Data parser test for ChannelResponse', () => {
     expect(() => {
       parseMessageFromServer(testBytes, ws);
     }).not.toThrow();
+  });
+});
+
+describe('Data parser test for MessageLookup', () => {
+  const MessageLookupobj: MessageLookup = {
+    time: 'time',
+    channel: 'channel',
+  };
+  const objectString = JSON.stringify(MessageLookupobj);
+  const typeNumber = typeList.indexOf('MessageLookup');
+  const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
+  const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
+
+  it('Send MessageInfo data to the server in the correct format', () => {
+    const ws = new MockIWebSocket(fakeURL, 'client-2');
+    sendData(objectString, 'MessageLookup', ws);
+    const expected = testBytes;
+    expect(wss.data[wss.data.length - 1]).toEqual(expected);
+  });
+  it('Processes raw data and separates the type and message', () => {
+    const result = preParseMessage(testBytes);
+    expect([result[0], bytesToString(result[1])]).toEqual(['MessageLookup', '{"time":"time","channel":"channel"}']);
+  });
+  it('Server receives MessageInfo data from client', () => {
+    expect(() => {
+      parseMessageFromClient(testBytes, chatServer, ws);
+    }).not.toThrow();
+  });
+});
+
+describe('Data parser test for MessageLookup', () => {
+  it('Client receives MessageInfoResponse data from server', () => {
+    const MessageLookupResponseObj: MessageLookupResponse = ['String1', 'String2'];
+    const MessageLookupResponseCommandByte = Buffer.from(
+      String.fromCharCode(typeList.indexOf('MessageLookupResponse')),
+    );
+    const MessageLookupResponseBytes = Buffer.concat([
+      MessageLookupResponseCommandByte,
+      Buffer.from(JSON.stringify(MessageLookupResponseObj)),
+    ]);
+    expect(() => {
+      parseMessageFromServer(MessageLookupResponseBytes, ws);
+    }).not.toThrow();
+
+    const result = parseMessageFromServer(MessageLookupResponseBytes, ws);
+    const expected = 'MessageLookupResponse$$String1$$String2';
+    expect(result).toEqual(expected);
   });
 });
 
