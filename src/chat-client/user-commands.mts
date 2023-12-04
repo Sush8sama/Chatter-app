@@ -703,10 +703,21 @@ class LookupMessageCommand implements Command {
       }
       return;
     }
-    if (!checkValidity('lookup', this.expectedArgs, params.length)) {
+    let time = '';
+    if (!checkValidityLookup('lookup', this.expectedArgs, params.length, params)) {
       return;
     }
-    const time = params[0];
+    if (params.length === 1 && params[0] !== undefined) {
+      const today = new Date();
+      const day = today.getDate();
+      const month = today.getMonth() + 1;
+      const year = today.getFullYear();
+
+      time = `${day}-${month}-${year} ` + params[0];
+    } else if (params.length === 2 && params[1] !== undefined) {
+      time = params[1] + ' ' + params[0];
+    }
+
     const channelId = getUserOpenChannel();
 
     if (channelId === undefined) return;
@@ -719,7 +730,47 @@ class LookupMessageCommand implements Command {
     sendData(messageLookupstr, 'MessageLookup', ws);
   }
   getHelpMessage() {
-    return 'Usage: lookup <time: "mm-dd-yy_hrs:min:sec">';
+    return 'Usage: lookup <time: "hh:mm" or "hh:mm:ss"> <date(optional, default is today): "dd-mm-yyyy>';
+  }
+}
+
+function isValidDate(dateString: string) {
+  const regex = /^\d{2}-\d{2}-\d{4}$/;
+  return regex.test(dateString);
+}
+
+function isValidTimeSec(dateString: string) {
+  const regex = /^\d{2}:\d{2}:\d{2}$/;
+  return regex.test(dateString);
+}
+
+function isValidTime(dateString: string) {
+  const regex = /^\d{2}:\d{2}$/;
+  return regex.test(dateString);
+}
+
+function checkValidityLookup(command: string, expectedArgs: number, paramsLength: number, params: string[]): boolean {
+  if (paramsLength > 2 || paramsLength <= 0) {
+    console.log(
+      `\nThe command 'lookup' requires 1 or 2 parameters, but received %s parameter(s). For more information, type 'lookup help' \n`,
+      paramsLength,
+    );
+    return false;
+  } else {
+    if (params[0] === undefined) throw new Error('Params are undefined');
+    if (!isValidTime(params[0]) && !isValidTimeSec(params[0])) {
+      console.log('\nThe first parameter is in the wrong format. For more information, type "lookup help"\n');
+      return false;
+    } else if (paramsLength === 2 && params[1] !== undefined) {
+      if (!isValidDate(params[1])) {
+        console.log('\nThe second parameter is in the wrong format. For more information, type "lookup help"\n');
+        console.log(params[2]);
+        return false;
+      } else {
+        return true;
+      }
+    }
+    return true;
   }
 }
 

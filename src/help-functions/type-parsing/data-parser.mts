@@ -210,7 +210,9 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     case 'MessageLookup': {
       const parsed = MessageLookup.parse(JSON.parse(string));
-      messageLookupWithDB(parsed.time, parsed.channel, db, ws);
+      const currUser = chatServer.getUserByWs(ws);
+      if (currUser === undefined) return;
+      messageLookupWithDB(parsed.time, parsed.channel, currUser, db, ws);
       return;
     }
     case 'FriendInfo': {

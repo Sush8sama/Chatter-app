@@ -5,7 +5,7 @@ import type { Message } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { MessageLookupResponse } from '../help-functions/type-parsing/protocol-types.mjs';
-import type { ChannelId, MessageId } from '../protocol/proto.mjs';
+import type { ChannelId, MessageId, UserId } from '../protocol/proto.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 
 /**
@@ -115,43 +115,40 @@ function binarySearch(
   return messages;
 }
 
+function checkPrivate(message: Message, user: UserId) {
+  if (message.to === undefined) return true;
+  else {
+    if (message.to === user || message.sender === user) return true;
+  }
+  return false;
+}
+
 /**
  *
- * Given a time, channel and database query it will serach for up to 5 messages around the given time.
- * in the following format: [most accurate message, two messages before the most accurate message (if they exist), two messages after the most accurate message (if they exist)]
- *
- *
- * @param time : string input of the inquested time for a message in a given channel
- * @param channelId : the channel in which the message will be searched
- * @param db : database query
- * @returns : returns an array of messages with the requested messages
+ * @param time
+ * @param channelId
+ * @param user
+ * @param db
+ * @param ws
+ * @returns
  */
-// export function messageLookupWithDB(time: string, channelId: ChannelId, db: Query): Array<Message | undefined> {
-//   // const channel = db.getChannel(channelId) as Channel;
-//   const messages = db.loadMessagesFrom(channelId, -1);
-
-//   if (messages === undefined) return []; // means that there are no messages in this channel!
-//   const messageIds = messages.flatMap((x) => x.M_id);
-
-//   const timeAsked = new Date(time);
-//   // console.log(timeAsked);
-
-//   const result = binarySearch(messageIds, timeAsked.getTime(), db, channelId);
-//   const resultArray = result.flatMap((x) => db.getMessage(x as string, channelId));
-//   return resultArray;
-// }
-
 export function messageLookupWithDB(
   time: string,
   channelId: ChannelId,
+  user: UserId,
   db: Query,
   ws: IWebSocket,
 ): Array<Message | undefined> {
   const messages = db.loadMessagesFrom(channelId, -1);
 
   if (messages === undefined) return []; // means that there are no messages in this channel!
-  const messageIds = messages.flatMap((x) => x.M_id);
-  time = time.replace('_', ' ');
+  const messagesWithPrivate: Array<Message> = [];
+
+  for (const message of messages) {
+    if (checkPrivate(message, user)) messagesWithPrivate.push(message);
+  }
+  if (messagesWithPrivate.length === 0) return [];
+  const messageIds = messagesWithPrivate.flatMap((x) => x.M_id);
 
   const timeAsked = new Date(time);
   // console.log(timeAsked);
