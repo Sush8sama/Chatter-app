@@ -7,6 +7,7 @@ import { debug } from 'console';
 
 //1 year in ms
 const PURGE_TIME = 365 * 24 * 60 * 60 * 1000;
+const MAX_BUFFER = 10;
 
 /**
  * a class with built-in functions to modify or request data from the database
@@ -197,6 +198,9 @@ export class Query {
       this.messsages.get(message.channel)?.push(message);
     } else {
       this.messsages.set(message.channel, [message]);
+    }
+    if (Number(this.messsages.get(message.channel)?.length) >= MAX_BUFFER) {
+      this.storeMessages(message.channel, 0);
     }
     return true;
   }
