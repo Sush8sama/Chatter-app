@@ -18,7 +18,7 @@ npm run client-start
 
 After starting a client, you should see a messege asking if you want to register or login. Type register if you want to register and login if you already have an account.
 
-If you want register a new account you'll need to accept our usage and storage of your data (we'll be good I promise).
+If you want register a new account you'll need to accept our usage and storage of your data (we'll be good, I promise).
 
 You need to choose an email, nickame and a password to finish your account.
 
