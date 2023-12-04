@@ -6,8 +6,8 @@
   "scripts": {
     "build": "tsc --build",
     "clean": "tsc --build --clean",
-    "test": "vitest run",
-    "coverage": "vitest run --coverage",
+    "test": "vitest run --no-threads",
+    "coverage": "vitest run --coverage --no-threads",
     "test-watch": "vitest",
     "lint": "eslint src/",
     "lint-fix": "eslint -fix src/",
