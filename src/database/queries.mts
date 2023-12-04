@@ -53,12 +53,13 @@ export class Query {
   }
 
   /**
-   * loads (maximum) count most recent messages from a channel out of the database file and returns them, does NOT include messages in buffer
+   * loads (maximum) count most recent messages from a channel out of the database file and returns them
    * @param channel
    * @param count: number of messages, count = -1 returns ALL messages
    * @returns Message[] or undefined if not valid
    */
   loadMessagesFrom(channel: ChannelId, count: number): Message[] | undefined {
+    this.storeMessages(channel, 0);
     if (!existsSync(this.database_messages + '/' + channel + '.json')) {
       return undefined;
     }
