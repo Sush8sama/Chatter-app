@@ -120,6 +120,13 @@ function fixChannels(newMessage: Message, db: Query, channel_of_message: Channel
 
 function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
+  let nickname = '';
+  const currUser = db.getUser(message.sender);
+  if (currUser !== undefined && currUser.username !== undefined) {
+    nickname = currUser.username;
+  } else {
+    nickname = message.sender;
+  }
   let color: string = white;
   const currChannel = db.getChannel(message.channel);
   if (currChannel !== undefined) {
@@ -130,7 +137,7 @@ function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: Ch
   }
   const response: MessageResponse = {
     action: 'all',
-    sender: color + message.sender + ':' + white,
+    sender: color + nickname + ':' + white,
     channel: message.channel,
     message: message.msg,
   };
@@ -149,6 +156,13 @@ function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: Ch
 
 export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
+  let nickname = '';
+  const currUser = db.getUser(message.sender);
+  if (currUser !== undefined && currUser.username !== undefined) {
+    nickname = currUser.username;
+  } else {
+    nickname = message.sender;
+  }
   let color: string = white;
   const currChannel = db.getChannel(message.channel);
   if (currChannel !== undefined) {
@@ -159,7 +173,7 @@ export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chat
   }
   const response: MessageResponse = {
     action: 'private',
-    sender: color + message.sender + ' (private):' + white,
+    sender: color + nickname + ' (private):' + white,
     channel: message.channel,
     message: message.msg,
   };
