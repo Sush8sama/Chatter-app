@@ -16,28 +16,28 @@ describe('message lookup', () => {
 
   const msg1: Message = {
     M_id: 'testmsg1',
-    time: '08-14-2024 02:35',
+    time: '08/08/2024, 02:35',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
   };
   const msg2: Message = {
     M_id: 'testmsg2',
-    time: '08-14-2024 02:59',
+    time: '08/08/2024, 02:59',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
   };
   const msg3: Message = {
     M_id: 'testmsg3',
-    time: '08-14-2024 04:33',
+    time: '08/08/2024, 04:33',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
   };
   const msg4: Message = {
     M_id: 'testmsg4',
-    time: '08-14-2024 05:11',
+    time: '08/08/2024, 05:11',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
@@ -45,23 +45,25 @@ describe('message lookup', () => {
 
   const msg5: Message = {
     M_id: 'testmsg5',
-    time: '08-14-2024 05:46',
+    time: '08/08/2024, 05:46',
     sender: 'Keseki',
+    to: 'Ayaya', // private
     msg: 'HBD',
     channel: 'testMessageLookup',
   };
 
   const msg6: Message = {
     M_id: 'testmsg6',
-    time: '08-14-2024 07:18',
+    time: '08/08/2024, 07:18',
     sender: 'Keseki',
+    to: 'Ayaya', // private
     msg: 'HBD',
     channel: 'testMessageLookup',
   };
 
   const msg7: Message = {
     M_id: 'testmsg7',
-    time: '08-14-2024 09:05',
+    time: '08/08/2024, 09:05',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
@@ -69,7 +71,7 @@ describe('message lookup', () => {
 
   const msg8: Message = {
     M_id: 'testmsg8',
-    time: '08-14-2024 15:55',
+    time: '08/08/2024, 15:55',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
@@ -77,7 +79,7 @@ describe('message lookup', () => {
 
   const msg9: Message = {
     M_id: 'testmsg9',
-    time: '08-14-2024 19:05',
+    time: '08/08/2024, 19:05',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
@@ -91,9 +93,28 @@ describe('message lookup', () => {
     files: [],
   });
   const ws: MockIWebSocket = new MockIWebSocket('https://test');
+  // const user1: User = {
+  //   user: 'Ayaya',
+  //   hashed_pass: '',
+  //   channels: [],
+  //   friends: [],
+  //   friend_requests: [],
+  //   invites: [],
+  //   last_seen: '',
+  // };
+
+  // const user2: User = {
+  //   user: 'John',
+  //   hashed_pass: '',
+  //   channels: [],
+  //   friends: [],
+  //   friend_requests: [],
+  //   invites: [],
+  //   last_seen: '',
+  // };
 
   it('Works on a channel without messages', () => {
-    const arrayEmpty = messageLookupWithDB('08-14-2024_15:00', 'testMessageLookup', db, ws); // works on a channel without messages.
+    const arrayEmpty = messageLookupWithDB('08-08-2024 15:00', 'testMessageLookup', 'Ayaya', db, ws); // works on a channel without messages.
     expect(arrayEmpty).toEqual([]);
   });
 
@@ -101,14 +122,14 @@ describe('message lookup', () => {
     db.addMessage(msg1);
     db.storeAllMessages();
 
-    const arraySingle = messageLookupWithDB('08-14-2024_15:00', 'testMessageLookup', db, ws);
+    const arraySingle = messageLookupWithDB('08-08-2024 15:00', 'testMessageLookup', 'Ayaya', db, ws);
     expect(arraySingle).toEqual([msg1]);
   });
 
   it('Works on a channel with two messages', () => {
     db.addMessage(msg2);
     db.storeAllMessages();
-    const arrayDouble = messageLookupWithDB('08-14-2024_15:00', 'testMessageLookup', db, ws);
+    const arrayDouble = messageLookupWithDB('08-08-2024 15:00', 'testMessageLookup', 'Ayaya', db, ws);
     expect(arrayDouble).toEqual([msg2, msg1]);
   });
 
@@ -122,17 +143,21 @@ describe('message lookup', () => {
     db.addMessage(msg9);
     db.storeAllMessages();
 
-    const array1 = messageLookupWithDB('08-14-2024_15:00', 'testMessageLookup', db, ws);
-    const array2 = messageLookupWithDB('08-14-2024_10:00', 'testMessageLookup', db, ws);
-    const array3 = messageLookupWithDB('08-14-2024_00:00', 'testMessageLookup', db, ws);
-    const array4 = messageLookupWithDB('08-15-2024_00:00', 'testMessageLookup', db, ws);
-    const array5 = messageLookupWithDB('08-14-2024_05:46', 'testMessageLookup', db, ws);
+    const array1 = messageLookupWithDB('08-08-2024 15:00', 'testMessageLookup', 'Ayaya', db, ws);
+    const array2 = messageLookupWithDB('08-08-2024 10:00', 'testMessageLookup', 'Ayaya', db, ws);
+    const array3 = messageLookupWithDB('08-08-2024 00:00', 'testMessageLookup', 'Ayaya', db, ws);
+    const array4 = messageLookupWithDB('09-08-2024 00:00', 'testMessageLookup', 'Ayaya', db, ws);
+    const array5 = messageLookupWithDB('08-08-2024 05:46', 'testMessageLookup', 'Ayaya', db, ws);
 
     expect(array1).toEqual([msg8, msg6, msg7, msg9]);
     expect(array2).toEqual([msg7, msg5, msg6, msg8, msg9]);
     expect(array3).toEqual([msg1, msg2, msg3]);
     expect(array4).toEqual([msg9, msg7, msg8]);
     expect(array5).toEqual([msg5, msg3, msg4, msg6, msg7]);
+  });
+  it('Works with private messages', () => {
+    const arrayPrivate = messageLookupWithDB('08-08-2024 10:00', 'testMessageLookup', 'john', db, ws);
+    expect(arrayPrivate).toEqual([msg7, msg3, msg4, msg8, msg9]);
     db.removeChannel('testMessageLookup'); // so that subsequent tests can be excecuted with the same json files!
   });
 });

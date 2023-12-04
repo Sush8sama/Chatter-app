@@ -1,0 +1,64 @@
+{
+  "messages": [
+    {
+      "M_id": "message - 04/12/2023, 15:46:23129",
+      "sender": "a",
+      "msg": "ik ben a",
+      "time": "04/12/2023, 15:46:23",
+      "channel": "delulu"
+    },
+    {
+      "M_id": "message - 04/12/2023, 15:46:26146",
+      "sender": "b",
+      "msg": "ik ben b",
+      "time": "04/12/2023, 15:46:26",
+      "channel": "delulu"
+    },
+    {
+      "M_id": "message - 04/12/2023, 15:46:28393",
+      "sender": "c",
+      "msg": "ik ben c",
+      "time": "04/12/2023, 15:46:28",
+      "channel": "delulu"
+    },
+    {
+      "M_id": "message - 04/12/2023, 15:47:27225",
+      "sender": "a",
+      "msg": "ik ben uw vriend",
+      "time": "04/12/2023, 15:47:27",
+      "channel": "delulu",
+      "to": "b"
+    },
+    {
+      "M_id": "message - 04/12/2023, 15:47:44311",
+      "sender": "b",
+      "msg": "ik ook",
+      "time": "04/12/2023, 15:47:44",
+      "channel": "delulu",
+      "to": "a"
+    },
+    {
+      "M_id": "message - 04/12/2023, 15:47:53650",
+      "sender": "a",
+      "msg": "hahahaha",
+      "time": "04/12/2023, 15:47:53",
+      "channel": "delulu",
+      "to": "b"
+    },
+    {
+      "M_id": "message - 04/12/2023, 15:47:59216",
+      "sender": "b",
+      "msg": "hahahahahahha",
+      "time": "04/12/2023, 15:47:59",
+      "channel": "delulu",
+      "to": "a"
+    },
+    {
+      "M_id": "message - 04/12/2023, 16:42:08716",
+      "sender": "a",
+      "msg": "a",
+      "time": "04/12/2023, 16:42:08",
+      "channel": "delulu"
+    }
+  ]
+}

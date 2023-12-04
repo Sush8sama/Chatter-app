@@ -5,20 +5,16 @@
       "username": "Bert",
       "hashed_pass": "pass",
       "channels": [],
-      "friends": [],
-      "friend_requests": [],
-      "invites": [],
-      "last_seen": "yesterday"
+      "last_seen": "yesterday",
+      "self_destruct": ""
     },
     {
       "user": "frank",
       "username": "Frank",
       "hashed_pass": "pass",
       "channels": [],
-      "friends": [],
-      "friend_requests": [],
-      "invites": [],
-      "last_seen": "yesterday"
+      "last_seen": "yesterday",
+      "self_destruct": ""
     }
   ],
   "channels": []
