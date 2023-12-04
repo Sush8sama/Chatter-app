@@ -123,7 +123,7 @@ export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket
       loginResponse.success = 'false';
       loginResponse.message = 'User already logged in.';
     } else {
-      user.last_seen = new Date(Date.now()).toUTCString();
+      user.last_seen = new Date(Date.now()).toLocaleString('en-GB', { timeZone: 'Europe/Brussels' });
       db.updateUser(user);
       db.saveUsersAndChannels();
       loginResponse.success = 'true';
@@ -140,7 +140,7 @@ export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket
 
 export function serverRegister(register: Register, chatServer: ChatServer, ws: IWebSocket, db: Query) {
   const date = new Date();
-  const time = date.toUTCString();
+  const time = date.toLocaleString('en-GB', { timeZone: 'Europe/Brussels' });
   const loginResponse: LoginResponse = { goal: 'register', success: 'false', message: '' };
   let user: User;
   db.loadUsersAndChannels();

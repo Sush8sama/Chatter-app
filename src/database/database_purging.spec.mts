@@ -31,7 +31,9 @@ describe('the database deletes inactive users and channels', () => {
     friends: [],
     friend_requests: [],
     invites: [],
-    last_seen: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000 - 5000).toUTCString(),
+    last_seen: new Date(Date.now() - 365 * 24 * 60 * 60 * 1000 - 5000).toLocaleString('en-GB', {
+      timeZone: 'Europe/Brussels',
+    }),
   };
   const purgingTestChannel1: Channel = {
     name: 'channelTest',
@@ -56,23 +58,23 @@ describe('the database deletes inactive users and channels', () => {
   };
   const message1: Message = {
     M_id: 'message1',
-    time: new Date('06-11-5023').toUTCString(),
+    time: new Date('06-11-5023').toLocaleString('en-GB', { timeZone: 'Europe/Brussels' }),
     sender: 'user-1@kuleuven.be',
     msg: 'content of message',
     channel: 'inactiveChannel',
   };
   if (__filename.endsWith('ts')) {
-    message1.time = new Date('06-11-7023').toUTCString();
+    message1.time = new Date('06-11-7023').toLocaleString('en-GB', { timeZone: 'Europe/Brussels' });
   }
   const message2: Message = {
     M_id: 'message2',
-    time: new Date('06-11-6023').toUTCString(),
+    time: new Date('06-11-6023').toLocaleString('en-GB', { timeZone: 'Europe/Brussels' }),
     sender: 'user-1@kuleuven.be',
     msg: 'content of message',
     channel: 'inactiveChannel',
   };
   if (__filename.endsWith('ts')) {
-    message2.time = new Date('06-11-8023').toUTCString();
+    message2.time = new Date('06-11-8023').toLocaleString('en-GB', { timeZone: 'Europe/Brussels' });
   }
 
   it('can delete inactive users', () => {

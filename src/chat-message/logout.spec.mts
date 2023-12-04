@@ -36,7 +36,9 @@ describe('Logout test', () => {
     clientLogout(newUser.user, db);
     expect(db.getUser(newUser.user) !== undefined).toEqual(true);
     if (db.getUser(newUser.user) !== undefined) {
-      expect(new Date(Date.now()).toUTCString()).toEqual(db.getUser(newUser.user)!.last_seen);
+      expect(new Date(Date.now()).toLocaleString('en-GB', { timeZone: 'Europe/Brussels' })).toEqual(
+        db.getUser(newUser.user)!.last_seen,
+      );
     }
   });
 });
