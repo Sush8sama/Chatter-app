@@ -23,6 +23,13 @@ import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { Query } from '../../database/queries.mjs';
 import { bytesToString } from '../file-sharing/file-sharing.mjs';
 
+let username: string;
+if (__filename.endsWith('.mjs')) {
+  username = 'test12345678-mjs';
+} else {
+  username = 'test12345678-mts';
+}
+
 const test: Test = {
   data: 'data',
 };
@@ -72,7 +79,7 @@ describe('Case tests', () => {
   });
   it('login request from client', () => {
     const login: Login = {
-      username: 'test1234567876543212345678',
+      username: username,
       password: 123,
     };
     const loginCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Login')));
@@ -83,7 +90,7 @@ describe('Case tests', () => {
   });
   it('register request from client', () => {
     const register: Register = {
-      username: 'test1234567876543212345678',
+      username: username,
       password: 123,
       nickname: 'haha',
     };
@@ -446,6 +453,6 @@ afterAll(() => {
   );
 
   db.loadUsersAndChannels();
-  db.removeUser('test1234567876543212345678');
+  db.removeUser(username);
   db.saveUsersAndChannels();
 });
