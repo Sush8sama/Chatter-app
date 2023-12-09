@@ -8,7 +8,6 @@ const debug = Debug('chatter:chat-server-script');
 const httpsServer = createServer({
   cert: readFileSync('./src/chat-server/certificates/cert.pem'),
   key: readFileSync('./src/chat-server/certificates/key.pem'),
-  ca: readFileSync('./src/chat-server/certificates/csr.pem'),
 });
 
 const wsServer = new WebSocketServer({ noServer: true });
