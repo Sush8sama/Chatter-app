@@ -256,6 +256,14 @@ export class Query {
         filtered_channels.push(channel);
       }
     }
+    //remove from friends list of friends, and invites to other users
+    for (const user of filtered_without_user) {
+      const index = filtered_without_user.findIndex((user) => user.user === userID);
+      const new_user = user;
+      new_user.friends = user.friends.filter((id) => id !== userID);
+      new_user.invites = user.invites.filter((inv) => inv.user !== userID);
+      filtered_without_user[index] = new_user;
+    }
     this.channels = filtered_channels;
     this.users = filtered_without_user;
     return true;
@@ -311,6 +319,7 @@ export class Query {
           const new_user = this.users.filter((client) => client.user === user)[0];
           if (new_user === undefined) return false;
           new_user.channels = new_user.channels.filter((c) => c !== channel);
+          new_user.invites = new_user.invites.filter((inv) => inv.channel !== chan.id);
           this.users = this.users.filter((client) => client.user !== user);
           this.users.push(new_user);
         }
@@ -578,6 +587,10 @@ export class Query {
         // use the removeUser function
         const indexOfClient = parsedData.clients.indexOf(client);
         parsedData.clients.splice(indexOfClient);
+        for (const user of parsedData.clients) {
+          user.friends = user.friends.filter((id) => id !== client.user);
+          user.invites = user.invites.filter((inv) => inv.user !== client.user);
+        }
       }
     }
     // delete inactive channel (i.e channels without any users)
@@ -591,6 +604,10 @@ export class Query {
         // remove the inactive channel
         const indexOfChannel = parsedData.channels.indexOf(channel);
         parsedData.channels.splice(indexOfChannel);
+        for (const user of parsedData.clients) {
+          user.channels = user.channels.filter((c) => c !== channel.id);
+          user.invites = user.invites.filter((inv) => inv.channel !== channel.id);
+        }
       }
     }
     writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
