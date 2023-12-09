@@ -70,6 +70,54 @@ describe('we can give requests to the database that do not break data consistenc
     //zero users => removed channel
     expect(db.getChannel(channelTest.id)).toEqual(undefined);
   });
+  it('removes the user from friends requests, invites and friends list of other users', () => {
+    const user4: User = {
+      user: '4',
+      username: 'jo',
+      hashed_pass: 'wajooo',
+      channels: [],
+      friends: ['5'],
+      friend_requests: ['6'],
+      invites: [{ user: '5', channel: '123' }],
+      last_seen: '0811128',
+    };
+    const user5: User = {
+      user: '5',
+      username: 'bert',
+      hashed_pass: 'wajooo',
+      channels: [],
+      friends: ['4'],
+      friend_requests: [],
+      invites: [],
+      last_seen: '0811128',
+    };
+    const user6: User = {
+      user: '6',
+      username: 'bert',
+      hashed_pass: 'wajooo',
+      channels: [],
+      friends: [],
+      friend_requests: [],
+      invites: [],
+      last_seen: '0811128',
+    };
+    const channelTest: Channel = {
+      name: 'channelTest',
+      id: '123',
+      users: ['6', '5'],
+      messages: [],
+      files: [],
+    };
+    db.addUser(user4);
+    db.addUser(user5);
+    db.addUser(user6);
+    db.addChannel(channelTest);
+    db.removeUser(user5.user);
+    expect(db.getUser(user4.user)?.friends).toEqual([]);
+    expect(db.getUser(user4.user)?.invites).toEqual([]);
+    db.removeUser(user6.user);
+    expect(db.getUser(user4.user)?.friend_requests).toEqual([]);
+  });
 
   it('stays consistent when a user joins a channel', () => {
     const user4: User = {

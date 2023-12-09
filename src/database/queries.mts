@@ -256,12 +256,13 @@ export class Query {
         filtered_channels.push(channel);
       }
     }
-    //remove from friends list of friends, and invites to other users
+    //remove from friends list of friends, and invites to other users, and friend requests to other users
     for (const user of filtered_without_user) {
       const index = filtered_without_user.findIndex((user) => user.user === userID);
       const new_user = user;
       new_user.friends = user.friends.filter((id) => id !== userID);
       new_user.invites = user.invites.filter((inv) => inv.user !== userID);
+      new_user.friend_requests = user.friend_requests.filter((id) => id !== userID);
       filtered_without_user[index] = new_user;
     }
     this.channels = filtered_channels;
@@ -590,6 +591,7 @@ export class Query {
         for (const user of parsedData.clients) {
           user.friends = user.friends.filter((id) => id !== client.user);
           user.invites = user.invites.filter((inv) => inv.user !== client.user);
+          user.friend_requests = user.friend_requests.filter((id) => id !== client.user);
         }
       }
     }
