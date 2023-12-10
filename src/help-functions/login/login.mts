@@ -44,6 +44,10 @@ async function ask(ws: WebSocket): Promise<Error | void> {
     }
     rl.close();
     const username: string = await askEmail();
+    if (username === '') {
+      console.log('');
+      return await ask(ws);
+    }
     const rlnick = readline.createInterface({
       input: process.stdin,
       output: process.stdout,
