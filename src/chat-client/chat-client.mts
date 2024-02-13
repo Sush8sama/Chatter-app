@@ -4,7 +4,8 @@ import { printUserOpenChannel, sendUserMessages } from './chat-client-send-messa
 import { connect } from '../help-functions/login/login.mjs';
 //const ws = new WebSocket('ws://127.0.0.1:8080/');
 
-const ws = new WebSocket('wss://127.0.0.1:8080/', { rejectUnauthorized: false });
+// const ws = new WebSocket('wss://127.0.0.1:8080/', { rejectUnauthorized: false });
+const ws = new WebSocket('wss://52.146.146.132:8080/', { rejectUnauthorized: false });
 let userOpenChannel: string | undefined;
 
 ws.on('open', () => {
