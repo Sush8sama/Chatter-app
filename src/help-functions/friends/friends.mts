@@ -19,7 +19,12 @@ export function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: Ch
     };
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   } else if (sender !== undefined) {
-    if (sender.friend_requests.indexOf(receiver.user) > -1) {
+    if (sender.friends.indexOf(receiver.user) > -1) {
+      response = {
+        goal: 'addFriend',
+        message: `Failed to send friend request to user '${request.receiver}'. Reason: you and ${receiver.user} already are friends.`,
+      };
+    } else if (sender.friend_requests.indexOf(receiver.user) > -1) {
       response = {
         goal: 'addFriend',
         message: `Failed to send friend request to user '${request.receiver}'. Reason: ${receiver.user} already sent you a friend request, accept their request instead.`,

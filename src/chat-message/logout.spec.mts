@@ -37,10 +37,7 @@ describe('Logout test', () => {
     expect(db.getUser(newUser.user) !== undefined).toEqual(true);
     if (db.getUser(newUser.user) !== undefined) {
       expect(
-        Math.abs(
-          new Date(db.getUser(newUser.user)?.last_seen ?? '').getTime() -
-            new Date(new Date().toLocaleString('en-GB', { timeZone: 'Europe/Brussels' })).getTime(),
-        ),
+        Math.abs(new Date(db.getUser(newUser.user)?.last_seen ?? '').getTime() - new Date(Date.now()).getTime()),
       ).toBeLessThan(2001);
     }
   });

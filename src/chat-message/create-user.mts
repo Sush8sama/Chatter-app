@@ -17,7 +17,7 @@ export function createUser(newUser: string, db: Query) {
     friends: [],
     friend_requests: [],
     invites: [],
-    last_seen: new Date(Date.now()).toLocaleString('en-GB', { timeZone: 'Europe/Brussels' }),
+    last_seen: new Date(Date.now()).toUTCString(),
   };
   db.loadUsersAndChannels();
   db.addUser(userToAdd);
