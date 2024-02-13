@@ -2,11 +2,15 @@ import WebSocket from 'ws';
 import { parseMessageFromServer, sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { printUserOpenChannel, sendUserMessages } from './chat-client-send-messages.mjs';
 import { connect } from '../help-functions/login/login.mjs';
+import { argv } from 'process';
 //const ws = new WebSocket('ws://127.0.0.1:8080/');
 
-// const ws = new WebSocket('wss://127.0.0.1:8080/', { rejectUnauthorized: false });
-const ws = new WebSocket('wss://52.146.146.132:8080/', { rejectUnauthorized: false });
+let address = 'wss://127.0.0.1:8080/';
+if (argv.length > 2 && argv[2] === 'remote') address = 'wss://52.146.146.132:8080/';
+
+const ws = new WebSocket(address, { rejectUnauthorized: false });
 let userOpenChannel: string | undefined;
+
 
 ws.on('open', () => {
   loginScreen();

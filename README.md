@@ -5,14 +5,23 @@
 ### Start the server in a terminal
 
 ```shell
-DEBUG=* npx tsx src/chat-server/chat-server-script.mts
+npm run server
 ```
 
 ### Start a client in another terminal (you can start multiple clients)
 
 ```shell
-npm run client-start
+npm run client
 ```
+
+or 
+
+```shell
+npm run client remote
+```
+
+if you want to connect to our remote server.
+
 
 ### Register/Log in
 
