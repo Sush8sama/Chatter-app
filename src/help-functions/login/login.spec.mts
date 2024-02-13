@@ -52,7 +52,7 @@ const user1: User = {
   friends: [],
   friend_requests: [],
   invites: [],
-  last_seen: new Date().toLocaleString('en-GB', { timeZone: 'Europe/Brussels' }),
+  last_seen: new Date().toUTCString(),
 };
 
 const user2: User = {
@@ -63,7 +63,7 @@ const user2: User = {
   friends: [],
   friend_requests: [],
   invites: [],
-  last_seen: new Date().toLocaleString('en-GB', { timeZone: 'Europe/Brussels' }),
+  last_seen: new Date().toUTCString(),
 };
 
 //connect, ask and askpassword are not tested due to the difficulty of simulating user input
@@ -177,7 +177,7 @@ describe('serverLogin', () => {
   it('Succesfull login', () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
-    user1.last_seen = yesterday.toLocaleString('en-GB', { timeZone: 'Europe/Brussels' });
+    user1.last_seen = yesterday.toUTCString();
     db.addUser(user1);
     const loginResponse: LoginResponse = {
       goal: 'login',
@@ -197,10 +197,7 @@ describe('serverLogin', () => {
     expect(db.getUser(user1.user)?.last_seen).not.toEqual(user1.last_seen);
 
     expect(
-      Math.abs(
-        new Date(db.getUser(user1.user)?.last_seen ?? '').getTime() -
-          new Date(new Date().toLocaleString('en-GB', { timeZone: 'Europe/Brussels' })).getTime(),
-      ),
+      Math.abs(new Date(db.getUser(user1.user)?.last_seen ?? '').getTime() - new Date(new Date()).getTime()),
     ).toBeLessThan(2001);
   });
   it('User already logged in', () => {
