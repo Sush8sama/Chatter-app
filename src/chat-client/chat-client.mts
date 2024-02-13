@@ -11,7 +11,6 @@ if (argv.length > 2 && argv[2] === 'remote') address = 'wss://52.146.146.132:808
 const ws = new WebSocket(address, { rejectUnauthorized: false });
 let userOpenChannel: string | undefined;
 
-
 ws.on('open', () => {
   loginScreen();
 });
