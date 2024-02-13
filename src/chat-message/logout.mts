@@ -12,7 +12,7 @@ export function clientLogout(user: LogoutInfo, db: Query) {
   db.loadUsersAndChannels();
   const currUser = db.getUser(user);
   if (currUser !== undefined) {
-    currUser.last_seen = new Date(Date.now()).toLocaleString('en-GB', { timeZone: 'Europe/Brussels' });
+    currUser.last_seen = new Date(Date.now()).toUTCString();
     db.updateUser(currUser);
   }
   db.saveUsersAndChannels();
