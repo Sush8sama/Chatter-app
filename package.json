@@ -18,6 +18,7 @@
   "author": "Dirk Nuyens, P&O CW 2023-2024",
   "license": "ISC",
   "devDependencies": {
+    "@types/bcrypt": "5.0.2",
     "@types/debug": "4.1.10",
     "@types/node": "20.8.9",
     "@types/ws": "8.5.8",
@@ -32,6 +33,8 @@
     "vitest": "0.34.6"
   },
   "dependencies": {
+    "bcrypt": "5.1.1",
+    "bcrypt-ts": "5.0.1",
     "debug": "4.3.4",
     "email-validator": "2.0.4",
     "node-openssl-cert": "0.1.42",

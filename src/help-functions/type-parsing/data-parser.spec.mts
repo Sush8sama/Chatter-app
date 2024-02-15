@@ -90,7 +90,7 @@ describe('Case tests', () => {
   it('login request from client', () => {
     const login: Login = {
       username: username,
-      password: 123,
+      password: '123',
     };
     const loginCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Login')));
     const loginBytes = Buffer.concat([loginCommandByte, Buffer.from(JSON.stringify(login))]);
@@ -101,7 +101,7 @@ describe('Case tests', () => {
   it('register request from client', () => {
     const register: Register = {
       username: username,
-      password: 123,
+      password: '123',
       nickname: 'haha',
     };
     const registerCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Register')));

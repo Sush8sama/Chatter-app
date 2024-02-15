@@ -1,0 +1,18 @@
+//@author Hanzhe Wang
+//@author 2023-10-30
+
+import { stringHash } from './stringhash.mjs';
+import { expect, describe, it } from 'vitest';
+
+describe('stringhash', () => {
+  it('check if this function works on a given example', () => {
+    const password1 = 'abc'; // 97 98 99
+    const password2 = 'abcABC123'; // 97 98 99 65 66 67 49 50 51
+    const hashedpassword1 = 1711874;
+    const hashedpassword2 = 59724094;
+
+    // console.log(passwordHash(password2));
+    expect(stringHash(password1)).equal(hashedpassword1);
+    expect(stringHash(password2)).equal(hashedpassword2);
+  });
+});
