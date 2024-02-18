@@ -20,7 +20,6 @@ download_dependencies:
 npm_test:
   stage: test
   script:
-    - export NODE_TLS_REJECT_UNAUTHORIZED='0'
     - npm test
 
 coverage:
