@@ -115,7 +115,7 @@ describe('Case tests', () => {
   it('login response from server', () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'true',
+      success: 'false',
       message: 'test',
     };
     const loginResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('LoginResponse')));
@@ -123,13 +123,8 @@ describe('Case tests', () => {
     expect(() => {
       parseMessageFromServer(loginResponseBytes, ws);
     }).not.toThrow();
-    // const result = parseMessageFromServer(loginResponseBytes, ws);
-    // const expected = loginResponse.goal + '$$' + loginResponse.success + '$$' + loginResponse.message;
-    // expect(result).toEqual(expected);
     parseMessageFromServer(loginResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith(
-      "Login succeeded. You are now in main. Type 'help' to see all available commands.\n",
-    );
+    expect(consoleSpy).toHaveBeenCalledWith('Failed to log in. Reason: ' + loginResponse.message + '\n');
   });
   it('channel response from server', () => {
     const channelResponse: ChannelResponse = {
@@ -144,9 +139,6 @@ describe('Case tests', () => {
     expect(() => {
       parseMessageFromServer(channelResponseBytes, ws);
     }).not.toThrow();
-    // const result = parseMessageFromServer(channelResponseBytes, ws);
-    // const expected = channelResponse.goal + '$$' + channelResponse.message;
-    // expect(result).toEqual(expected);
     parseMessageFromServer(channelResponseBytes, ws);
     expect(consoleSpy).toHaveBeenCalledWith('\rtest\n');
   });
@@ -163,9 +155,6 @@ describe('Case tests', () => {
     expect(() => {
       parseMessageFromServer(viewchannelResponseBytes, ws);
     }).not.toThrow();
-    // const result = parseMessageFromServer(viewchannelResponseBytes, ws);
-    // const expected = 'ViewResponse$$channels$$test$$';
-    // expect(result).toEqual(expected);
     parseMessageFromServer(viewchannelResponseBytes, ws);
     expect(consoleSpy).toHaveBeenCalledWith('\rYou have joined the following channels:');
     expect(consoleSpy).toHaveBeenCalledWith(' - test');
@@ -183,9 +172,6 @@ describe('Case tests', () => {
     expect(() => {
       parseMessageFromServer(viewuserResponseBytes, ws);
     }).not.toThrow();
-    // const result = parseMessageFromServer(viewuserResponseBytes, ws);
-    // const expected = 'ViewResponse$$channels$$test$$';
-    // expect(result).toEqual(expected);
     parseMessageFromServer(viewuserResponseBytes, ws);
     expect(consoleSpy).toHaveBeenCalledWith('\rThis channel has the following users:');
   });
@@ -204,9 +190,6 @@ describe('Case tests', () => {
     expect(() => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
-    // const result = parseMessageFromServer(messageResponseBytes, ws);
-    // const expected = 'MessageResponse$$test$$test$$test$$test';
-    // expect(result).toEqual(expected);
     parseMessageFromServer(messageResponseBytes, ws);
     expect(consoleSpy).toHaveBeenCalledWith(
       '\rYou have a new message in channel \x1b[1m%s\x1b[0m.',
@@ -496,9 +479,6 @@ describe('Data parser test for MessageLookup', () => {
     expect(() => {
       parseMessageFromServer(MessageLookupResponseBytes, ws);
     }).not.toThrow();
-    // const result = parseMessageFromServer(MessageLookupResponseBytes, ws);
-    // const expected = 'MessageLookupResponse$$String1$$String2';
-    // expect(result).toEqual(expected);
     parseMessageFromServer(MessageLookupResponseBytes, ws);
     expect(consoleSpy).toHaveBeenCalledWith('String1\n');
   });

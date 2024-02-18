@@ -50,9 +50,9 @@ function clientStop() {
 
 export function enableMessaging() {
   sendUserMessages(ws)
-    // .then(() => {
-    //   process.exit();
-    // })
+    .then(() => {
+      process.exit();
+    })
     .catch((error) => {
       console.error('Error: ', error);
     });
