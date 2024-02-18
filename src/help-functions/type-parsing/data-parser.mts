@@ -284,19 +284,19 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
         case 'login':
           if (parsed.success === 'true') {
             console.log(`Login succeeded. You are now in main. Type 'help' to see all available commands.\n`);
-            enableMessaging();
+            enableMessaging(ws);
           } else {
             console.log('Failed to log in. Reason: ' + parsed.message + '\n');
-            loginScreen();
+            loginScreen(ws);
           }
           return;
         case 'register':
           if (parsed.success === 'true') {
             console.log(`Registration succeeded. You are now in main. Type 'help' to see all available commands.\n`);
-            enableMessaging();
+            enableMessaging(ws);
           } else {
             console.log('Failed to register. Reason: ' + parsed.message + '\n');
-            loginScreen();
+            loginScreen(ws);
           }
           return;
       }

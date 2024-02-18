@@ -13,7 +13,7 @@
     "lint-fix": "eslint -fix src/",
     "prettier-check": "prettier --check src/",
     "prettier": "prettier --write src/",
-    "client-start": "npx tsx src/chat-client/chat-client.mts"
+    "client": "npx tsx src/chat-client/chat-client-script.mts"
   },
   "author": "Dirk Nuyens, P&O CW 2023-2024",
   "license": "ISC",
