@@ -25,7 +25,7 @@ import {
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { closeChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
-import { serverLogin, serverRegister } from '../login/login.mjs';
+import { serverLogin, serverRegister } from '../login/server-login.mjs';
 import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
