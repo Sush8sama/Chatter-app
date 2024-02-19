@@ -2,7 +2,6 @@ import WebSocket from 'ws';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { sendUserMessages } from './chat-client-send-messages.mjs';
 import { connect } from '../help-functions/login/login.mjs';
-
 let userOpenChannel: string | undefined;
 
 export function setUserOpenChannel(channel: string | undefined) {
