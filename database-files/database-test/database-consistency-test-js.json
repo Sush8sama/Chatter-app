@@ -5,20 +5,16 @@
       "username": "jo",
       "hashed_pass": "wajooo",
       "channels": [],
-      "friends": [],
-      "friend_requests": [],
-      "invites": [],
-      "last_seen": "0811128"
+      "last_seen": "0811128",
+      "self_destruct": ""
     },
     {
       "user": "5",
       "username": "bert",
       "hashed_pass": "wajooo",
       "channels": [],
-      "friends": [],
-      "friend_requests": [],
-      "invites": [],
-      "last_seen": "0811128"
+      "last_seen": "0811128",
+      "self_destruct": ""
     }
   ],
   "channels": []
