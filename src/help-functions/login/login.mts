@@ -7,7 +7,7 @@ import type { WebSocket } from 'ws';
 import { Login, LoginResponse, Register } from '../type-parsing/protocol-types.mjs';
 import type { User } from '../../database/interfaces.mjs';
 import { Query } from '../../database/queries.mjs';
-import { passwordHash } from '../../Password-Hash/password-hash.mjs';
+import { stringHash } from '../../stringhash/stringhash.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { validate } from 'email-validator';
@@ -26,7 +26,7 @@ async function ask(ws: WebSocket): Promise<Error | void> {
   if (input === 'login' || input === 'l') {
     const username = await rl.question('\nUsername (email): ');
     const passwordString = await rl.question('Password: ');
-    const password = passwordHash(passwordString);
+    const password = stringHash(passwordString);
     const login: Login = {
       username: username,
       password: password,
@@ -68,7 +68,7 @@ async function ask(ws: WebSocket): Promise<Error | void> {
       console.log('');
       return await ask(ws);
     }
-    const password = passwordHash(passwordString);
+    const password = stringHash(passwordString);
     const register: Register = {
       username: username,
       password: password,

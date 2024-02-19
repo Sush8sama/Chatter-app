@@ -33,6 +33,7 @@
     "vitest": "0.34.6"
   },
   "dependencies": {
+    "bcrypt-ts": "5.0.1",
     "debug": "4.3.4",
     "email-validator": "2.0.4",
     "node-openssl-cert": "0.1.42",
