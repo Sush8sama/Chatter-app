@@ -1,7 +1,7 @@
 //@author Hanzhe Wang
 //@date 2024-02-13
 
-import { compareSync, genSaltSync, hashSync } from 'bcrypt';
+import { compareSync, genSaltSync, hashSync } from 'bcrypt-ts';
 // import { genSalt, hash, compare } from 'bcrypt-ts';
 
 /**

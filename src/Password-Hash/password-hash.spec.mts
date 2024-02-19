@@ -2,7 +2,7 @@
 //@date 2024-02-13
 
 import { expect, describe, it } from 'vitest';
-import { genSalt, hash, compare, genSaltSync, compareSync, hashSync } from 'bcrypt-ts';
+import { genSaltSync, compareSync, hashSync } from 'bcrypt-ts';
 import { passwordCompare, passwordHash } from './password-hash.mjs';
 
 describe('passwordHash', () => {
