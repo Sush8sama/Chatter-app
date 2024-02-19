@@ -27,6 +27,12 @@ async function sendUserMessage(ws: WebSocket): Promise<void> {
 /**
  * Takes message and executes the given instruction and sends it to the server.
  * Takes message and client websocket as input.
+ *
+ * To add new command:
+ *    1)  Where to use (main/open channel)? -> add command in list of validCommandsOpenChannel and/or validCommandsMain
+ *    2)  In user-commands: make a new class per command (more info there)
+ *
+ * TODO: in open channel, '/' before a command, otherwise a message?
  */
 function handleUserMessage(message: string, ws: WebSocket) {
   const validCommandsOpenChannel: string[] = [
@@ -95,6 +101,9 @@ function handleUserMessage(message: string, ws: WebSocket) {
   }
 }
 
+/**
+ * Prints in cmdline '> ' so that it is visually clearer for user that input is needed.
+ */
 export function printUserOpenChannel(): string {
   if (getUserOpenChannel() === undefined) return '> ';
   return getUserOpenChannel() + ' > ';

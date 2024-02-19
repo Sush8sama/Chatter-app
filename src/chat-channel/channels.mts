@@ -101,6 +101,10 @@ export function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
   db.saveUsersAndChannels();
 }
 
+/**
+ * Opens a channel so messaging can start.
+ * Takes ChannelInfo, database, websocket of user and chatserver as input.
+ */
 export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket, chatServer: ChatServer): boolean {
   let state: boolean = false;
   db.loadUsersAndChannels();
@@ -130,6 +134,10 @@ export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
   return state;
 }
 
+/**
+ * Closes a channel so messaging will stop.
+ * Takes ChannelInfo, database and websocket of user as input.
+ */
 export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket): boolean {
   db.loadUsersAndChannels();
   let state: boolean = false;
@@ -161,7 +169,7 @@ export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
 
 /**
  * Sends to all active users (except this user) that this user joined the channel.
- * Takes ChannelInfo and database as input.
+ * Takes ChannelInfo, database and chatserver as input.
  */
 function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
@@ -189,6 +197,10 @@ function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer
   }
 }
 
+/**
+ * Filters between not private and private messages when opening a channel.
+ * Takes User, Channel, database and chatserver as input.
+ */
 function showAllChannelMessages(user: string, channel: Channel, db: Query, chatServer: ChatServer) {
   const messages = db.loadMessagesFrom(channel.id, 100);
   if (messages !== undefined && messages.length > 0) {
@@ -220,6 +232,10 @@ function showAllChannelMessages(user: string, channel: Channel, db: Query, chatS
   }
 }
 
+/**
+ * Sends all messages that have to be displayed when opening a channel.
+ * Takes username, messageInfo, database and chatserver as input.
+ */
 function sendOpenChannelMessages(user: string, message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
   let nickname = '';

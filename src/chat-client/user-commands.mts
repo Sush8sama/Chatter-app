@@ -15,6 +15,17 @@ import {
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
 import { getUserOpenChannel } from './chat-client.mjs';
 
+/**
+ * To add a new command:
+ *    1) Make a new class that implements the Command Class
+ *    2) Fill in all general info:
+ *          description: Add a description
+ *          useIn: specify where the command is used (main/channel)
+ *          expectedArgs: Specify how many arguments are needed for a valid command
+ *    3) execute: how command should be executed, here you have to check if user typed 'help' and check for number of parameters
+ *    4) getHelpMessage(): specify how users should use command (number of parameter and what each parameter requires)
+ *    5) Add command to CommandRegistry (at the bottom!!)
+ */
 interface Command {
   description: string;
   useIn: UseIn;
@@ -188,6 +199,9 @@ class LeaveChannelCommand implements Command {
   }
 }
 
+/**
+ * Open a channel.
+ */
 class OpenChannelCommand implements Command {
   description = 'Opens a channel and shows all messages in that channel.';
   useIn = UseIn.main;
@@ -217,6 +231,9 @@ class OpenChannelCommand implements Command {
   }
 }
 
+/**
+ * Close a channel.
+ */
 class CloseChannelCommand implements Command {
   description = 'Close a channel.';
   useIn = UseIn.channel;
@@ -399,6 +416,9 @@ class LogoutCommand implements Command {
   }
 }
 
+/**
+ * Send a friend request.
+ */
 class AddFriendCommand implements Command {
   description = 'Send a friend request to another user.';
   useIn = UseIn.both;
@@ -427,6 +447,9 @@ class AddFriendCommand implements Command {
   }
 }
 
+/**
+ * Accept a friend request.
+ */
 class AcceptFriendRequestCommand implements Command {
   description = 'Accept a friend request from another user.';
   useIn = UseIn.both;
@@ -455,6 +478,9 @@ class AcceptFriendRequestCommand implements Command {
   }
 }
 
+/**
+ * Remove a friend.
+ */
 class RemoveFriendCommand implements Command {
   description = 'Remove a friend.';
   useIn = UseIn.both;
@@ -483,6 +509,9 @@ class RemoveFriendCommand implements Command {
   }
 }
 
+/**
+ * View all pending friend requests.
+ */
 class ViewFriendRequestsCommand implements Command {
   description = 'View all friend requests.';
   useIn = UseIn.both;
@@ -511,6 +540,9 @@ class ViewFriendRequestsCommand implements Command {
   }
 }
 
+/**
+ * View current friends.
+ */
 class ViewFriendsCommand implements Command {
   description = 'View all friends.';
   useIn = UseIn.both;
@@ -539,6 +571,9 @@ class ViewFriendsCommand implements Command {
   }
 }
 
+/**
+ * Invite a friend to a channel.
+ */
 class InviteCommand implements Command {
   description = 'Invite a friend to a channel .';
   useIn = UseIn.channel;
@@ -568,6 +603,9 @@ class InviteCommand implements Command {
   }
 }
 
+/**
+ * Accept an open invite.
+ */
 class AcceptInviteCommand implements Command {
   description = 'Accept an invite from another user.';
   useIn = UseIn.both;
@@ -597,6 +635,9 @@ class AcceptInviteCommand implements Command {
   }
 }
 
+/**
+ * View all pending invites.
+ */
 class ViewInvitesCommand implements Command {
   description = 'View all channel invites.';
   useIn = UseIn.both;
@@ -626,7 +667,7 @@ class ViewInvitesCommand implements Command {
 }
 
 /**
- * Shows all the available
+ * Shows all the available commands.
  */
 class HelpCommand implements Command {
   description = 'Display all available commands.';
@@ -684,7 +725,6 @@ class HelpCommand implements Command {
 /**
  * Looks up the closest message to a given time in current channel.
  */
-
 class LookupMessageCommand implements Command {
   description = 'Looks up the closest messages to a given time in current channel.';
   useIn = UseIn.channel;

@@ -8,6 +8,10 @@ import type { InviteInfo, InviteResponse } from '../help-functions/type-parsing/
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 import { joinChannel, type ChannelInfo } from './channels.mjs';
 
+/**
+ * Checks if invite is valid (valid user, not already invited, ...) and sends invite to other user.
+ * Takes InviteInfo, database, webSocket and ChatServer as input.
+ */
 export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: InviteResponse;
@@ -57,6 +61,10 @@ export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: C
   }
 }
 
+/**
+ * Checks if invite is real before accepting and accepts invite if valid.
+ * Takes InviteInfo, database, WebSocket and ChatServer as input.
+ */
 export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: InviteResponse;
@@ -111,6 +119,10 @@ export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs:
   }
 }
 
+/**
+ * Sends the correct message back (invite or acceptance).
+ * Takes InviteInfo, database and chatServer as input.
+ */
 function sendInviteToFriend(request: InviteInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
   let message = '';
@@ -118,8 +130,6 @@ function sendInviteToFriend(request: InviteInfo, db: Query, chatServer: ChatServ
     message = `'${request.sender}' sent you an invite to join channel '${request.channel}'. Type 'accept_invite ${request.channel}' to accept the invite.`;
   } else if (request.action === 'accept') {
     message = `'${request.sender}' accepted your invite for channel '${request.channel}'.`;
-  } else if (request.action === 'remove') {
-    message = `'${request.sender}' removed you as a friend. You are no longer friends`;
   }
   const response: InviteResponse = {
     goal: 'invite',
