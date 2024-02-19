@@ -2,8 +2,9 @@
 
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
 import type { ChannelId, UserId, MessageId, UserNick, ChannelName, FileId } from '../protocol/proto.mjs';
-import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'fs';
+import { existsSync, readFile, writeFileSync, unlinkSync, writeFile, promises as fsPromises } from 'fs';
 import { debug } from 'console';
+import { commandRegistry } from '../chat-client/user-commands.mjs';
 
 //1 year in ms
 const PURGE_TIME = 365 * 24 * 60 * 60 * 1000;
@@ -38,19 +39,39 @@ export class Query {
   /**
    * loads user and channels data from database files to local
    */
-  loadUsersAndChannels() {
-    const dataContent = readFileSync(this.database_clients_channels, 'utf-8');
-    const parsedData = JSON.parse(dataContent) as DatabaseClientsChannels;
-    this.users = parsedData.clients;
-    this.channels = parsedData.channels;
+
+  loadUsersAndChannels(): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      readFile(this.database_clients_channels, 'utf8', (err, data) => {
+        if (err) {
+          reject(err);
+        }
+        const parsedData = JSON.parse(data) as DatabaseClientsChannels;
+        this.users = parsedData.clients;
+        this.channels = parsedData.channels;
+        resolve(true);
+      });
+    });
   }
 
   /**
    * stores Users and Channels to database files
    */
-  saveUsersAndChannels() {
-    const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
-    writeFileSync(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf-8');
+  // saveUsersAndChannels() {
+  //   const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
+  //   writeFileSync(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf-8');
+  // }
+
+  saveUsersAndChannels(): Promise<boolean> {
+    return new Promise((resolve, reject) => {
+      const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
+      writeFile(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8', (err) => {
+        if (err) {
+          reject(err);
+        }
+        resolve(true);
+      });
+    });
   }
 
   /**
@@ -59,21 +80,44 @@ export class Query {
    * @param count: number of messages, count = -1 returns ALL messages
    * @returns Message[] or undefined if not valid
    */
-  loadMessagesFrom(channel: ChannelId, count: number): Message[] | undefined {
-    this.storeMessages(channel, 0);
-    if (!existsSync(this.database_messages + '/' + channel + '.json')) {
-      return undefined;
-    }
-    if (!this.channels.some((c) => c.id === channel)) {
-      debug('channel does not exits');
-      return undefined;
-    }
-    const data = readFileSync(this.database_messages + '/' + channel + '.json', 'utf-8');
-    const parsedData = JSON.parse(data) as DatabaseMessages;
-    if (count === -1) {
-      return parsedData.messages;
-    }
-    return parsedData.messages.slice(count < parsedData.messages.length ? -count : 0);
+  // loadMessagesFrom(channel: ChannelId, count: number): Message[] | undefined {
+  //   this.storeMessages(channel, 0);
+  //   if (!existsSync(this.database_messages + '/' + channel + '.json')) {
+  //     return undefined;
+  //   }
+  //   if (!this.channels.some((c) => c.id === channel)) {
+  //     debug('channel does not exits');
+  //     return undefined;
+  //   }
+  //   const data = readFileSync(this.database_messages + '/' + channel + '.json', 'utf-8');
+  //   const parsedData = JSON.parse(data) as DatabaseMessages;
+  //   if (count === -1) {
+  //     return parsedData.messages;
+  //   }
+  //   return parsedData.messages.slice(count < parsedData.messages.length ? -count : 0);
+  // }
+
+  loadMessagesFrom(channel: ChannelId, count: number): Promise<Message[]> {
+    return new Promise((resolve, reject) => {
+      this.storeMessages(channel, 0);
+      if (!existsSync(this.database_messages + '/' + channel + '.json')) {
+        reject();
+      }
+      if (!this.channels.some((c) => c.id === channel)) {
+        debug('channel does not exits');
+        reject();
+      }
+      readFile(this.database_messages + '/' + channel + '.json', 'utf-8', (err, data) => {
+        if (err) {
+          reject(err);
+        }
+        const parsedData = JSON.parse(data) as DatabaseMessages;
+        if (count === -1) {
+          resolve(parsedData.messages);
+        }
+        resolve(parsedData.messages.slice(count < parsedData.messages.length ? -count : 0));
+      });
+    });
   }
 
   /**
@@ -91,30 +135,85 @@ export class Query {
    * @param count: number of messages that remain in buffer, has to be less than the number of messages in the buffer
    * @returns boolean indicating if successful or not
    */
-  storeMessages(channel: ChannelId, count: number) {
+
+  // storeMessages(channel: ChannelId, count: number) {
+  //   if (!this.channels.some((c) => c.id === channel)) {
+  //     debug('channel does not exist');
+  //     return false;
+  //   }
+  //   if (this.messsages.has(channel)) {
+  //     const len = (this.messsages.get(channel) as Message[]).length;
+  //     if (len < count) return false;
+  //     const msg = (this.messsages.get(channel) as Message[]).slice(0, len - count);
+  //     this.messsages.set(channel, (this.messsages.get(channel) as Message[]).slice(len - count));
+  //     //write msg to file
+  //     const path = this.database_messages + '/' + channel + '.json';
+  //     if (existsSync(path)) {
+  //       const file = readFileSync(path, 'utf8');
+  //       const database = JSON.parse(file) as DatabaseMessages;
+  //       database.messages.push(...msg);
+  //       writeFileSync(path, JSON.stringify(database, undefined, 2));
+  //       return true;
+  //     } else {
+  //       const database: DatabaseMessages = { messages: msg };
+  //       writeFileSync(path, JSON.stringify(database, undefined, 2));
+  //       return true;
+  //     }
+  //   } else {
+  //     return false;
+  //   }
+  // }
+
+  async storeMessages(channel: ChannelId, count: number): Promise<boolean> {
+    // Check if the channel exists in the list of channels
     if (!this.channels.some((c) => c.id === channel)) {
-      debug('channel does not exits');
+      debug('channel does not exist');
       return false;
     }
+
+    // Check if messages for the channel exist in the messages map
     if (this.messsages.has(channel)) {
+      // Get the current number of messages for the channel
       const len = (this.messsages.get(channel) as Message[]).length;
+
+      // If the current number of messages is less than the specified count, return false
       if (len < count) return false;
+
+      // Slice out the oldest messages beyond the specified count
       const msg = (this.messsages.get(channel) as Message[]).slice(0, len - count);
+
+      // Update the messages map with the remaining messages
       this.messsages.set(channel, (this.messsages.get(channel) as Message[]).slice(len - count));
-      //write msg to file
+
+      // Write messages to a file
       const path = this.database_messages + '/' + channel + '.json';
-      if (existsSync(path)) {
-        const file = readFileSync(path, 'utf8');
+
+      // Check if the file exists asynchronously
+      try {
+        await fsPromises.access(path);
+
+        // If the file exists, read its content asynchronously
+        const file = await fsPromises.readFile(path, 'utf8');
+
+        // Parse the content as JSON
         const database = JSON.parse(file) as DatabaseMessages;
+
+        // Add the new messages to the existing database
         database.messages.push(...msg);
-        writeFileSync(path, JSON.stringify(database, undefined, 2));
+
+        // Write the updated database back to the file asynchronously
+        await fsPromises.writeFile(path, JSON.stringify(database, undefined, 2));
+
         return true;
-      } else {
+      } catch (error) {
+        // If the file does not exist, create a new database with the messages and write it to the file asynchronously
         const database: DatabaseMessages = { messages: msg };
-        writeFileSync(path, JSON.stringify(database, undefined, 2));
+        await fsPromises.writeFile(path, JSON.stringify(database, undefined, 2));
+
         return true;
       }
     } else {
+      // If messages for the channel do not exist, return false
       return false;
     }
   }
