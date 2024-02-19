@@ -1,0 +1,18 @@
+{
+  "messages": [
+    {
+      "M_id": "message - Sun, 18 Feb 2024 20:58:21 GMT958",
+      "sender": "lol@test.be",
+      "msg": "lol",
+      "time": "Sun, 18 Feb 2024 20:58:21 GMT",
+      "channel": "lol"
+    },
+    {
+      "M_id": "message - Sun, 18 Feb 2024 20:58:30 GMT813",
+      "sender": "lol@test.be",
+      "msg": "exit_channel",
+      "time": "Sun, 18 Feb 2024 20:58:30 GMT",
+      "channel": "lol"
+    }
+  ]
+}
