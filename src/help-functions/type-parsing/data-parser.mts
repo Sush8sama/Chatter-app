@@ -80,10 +80,19 @@ export function preParseMessage(data: RawData): [string, Uint8Array] {
  * Calls the correct function to handle the data.
  * A ChatServer and IWebSocket can be used if needed.
  */
-export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
+export function parseMessageFromClient(
+  data: RawData,
+  chatServer: ChatServer,
+  ws: IWebSocket | WebSocket,
+  isAuthenticated: boolean = true,
+) {
   const db = chatServer.db;
   const preParsed = preParseMessage(data);
   const [type, bytes] = preParsed;
+  if (!isAuthenticated && type !== 'Login' && type !== 'Register') {
+    console.log('User is not authenticated');
+    return;
+  }
   const string = bytes.toString();
   switch (type) {
     /**

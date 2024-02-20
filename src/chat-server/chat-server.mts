@@ -19,6 +19,7 @@ export class ChatServer {
   channels = new Map<ChannelId, ChannelName>();
   users = new Map<string, IWebSocket>(); // email -> ws
   db: Query;
+  isTest: boolean;
 
   /**
    * Create a new chat server.
@@ -26,7 +27,7 @@ export class ChatServer {
    * @param server
    * @param db
    */
-  constructor(server: IWebSocketServer, db: Query = getProductionDb()) {
+  constructor(server: IWebSocketServer, db: Query = getProductionDb(), isTest: boolean = false) {
     this.server = server;
     this.db = db;
     this.ended = new Promise<void>((resolve, _reject) => {
@@ -38,6 +39,7 @@ export class ChatServer {
     );
     this.server.on('close', () => this.onServerClose());
     this.onServerStart();
+    this.isTest = isTest;
   }
 
   onServerError(error: Error) {
@@ -82,7 +84,8 @@ export class ChatServer {
   onClientRawMessage(ws: IWebSocket, data: RawData, _isBinary: boolean) {
     debug('Received raw message %o', data);
     // Now do something (parse the message and act accordingly).
-    parseMessageFromClient(data, this, ws);
+    const isAuthenticated = Array.from(this.users.values()).includes(ws);
+    parseMessageFromClient(data, this, ws, isAuthenticated || this.isTest);
   }
 
   onClientClose(code: number, reason: Buffer) {
