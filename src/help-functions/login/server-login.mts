@@ -6,9 +6,6 @@ import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { passwordCompare, passwordHash } from '../../Password-Hash/password-hash.mjs';
 
-// TODO: purge correct?
-// correct online check?
-
 export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket, db: Query) {
   db.loadUsersAndChannels();
   const user = db.getUser(login.username);
