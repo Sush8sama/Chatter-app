@@ -13,7 +13,7 @@
     "lint-fix": "eslint -fix src/",
     "prettier-check": "prettier --check src/",
     "prettier": "prettier --write src/",
-    "client": "npx tsx src/chat-client/chat-client.mts",
+    "client": "npx tsx src/chat-client/chat-client-script.mts",
     "server": "npx tsx src/chat-server/chat-server-script.mts"
   },
   "author": "Dirk Nuyens, P&O CW 2023-2024",
@@ -33,6 +33,7 @@
     "vitest": "0.34.6"
   },
   "dependencies": {
+    "bcrypt-ts": "5.0.1",
     "debug": "4.3.4",
     "email-validator": "2.0.4",
     "node-openssl-cert": "0.1.42",

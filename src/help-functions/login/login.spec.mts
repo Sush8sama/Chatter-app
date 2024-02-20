@@ -5,7 +5,7 @@ import { expect, describe, it, vi, afterAll } from 'vitest';
 import { DummyWebSocket, MockWebSocketServer } from '../../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { typeList, type Register, LoginResponse, Login } from '../type-parsing/protocol-types.mjs';
-import { serverLogin, serverRegister } from './login.mjs';
+import { serverLogin, serverRegister } from './server-login.mjs';
 import path from 'path';
 import { Query } from '../../database/queries.mjs';
 import type { User } from '../../database/interfaces.mjs';
@@ -83,12 +83,12 @@ describe('serverRegister', () => {
   const typeNumber = typeList.indexOf('LoginResponse');
   const register1: Register = {
     username: user1.user,
-    password: Number(user1.hashed_pass),
+    password: user1.hashed_pass,
     nickname: user1.username,
   };
   const register2: Register = {
     username: user2.user,
-    password: Number(user2.hashed_pass),
+    password: user2.hashed_pass,
     nickname: user2.username,
   };
   it('Register without nickname', () => {
@@ -153,7 +153,7 @@ describe('serverLogin', () => {
   const typeNumber = typeList.indexOf('LoginResponse');
   const login1: Login = {
     username: user1.user,
-    password: Number(user1.hashed_pass),
+    password: user1.hashed_pass,
   };
   it('User does not exist', () => {
     const loginResponse: LoginResponse = {
@@ -168,7 +168,7 @@ describe('serverLogin', () => {
     expect(() => {
       const login3: Login = {
         username: 'nonexistentuser',
-        password: Number(user1.hashed_pass),
+        password: user1.hashed_pass,
       };
       serverLogin(login3, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
@@ -221,7 +221,7 @@ describe('serverLogin', () => {
     db.addUser(user2);
     const login2: Login = {
       username: user2.user,
-      password: 69,
+      password: 'test',
     };
     const loginResponse: LoginResponse = {
       goal: 'login',
