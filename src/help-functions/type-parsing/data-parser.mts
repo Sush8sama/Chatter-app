@@ -25,7 +25,7 @@ import {
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { closeChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
-import { serverLogin, serverRegister } from '../login/login.mjs';
+import { serverLogin, serverRegister } from '../login/server-login.mjs';
 import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
@@ -80,10 +80,19 @@ export function preParseMessage(data: RawData): [string, Uint8Array] {
  * Calls the correct function to handle the data.
  * A ChatServer and IWebSocket can be used if needed.
  */
-export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
+export function parseMessageFromClient(
+  data: RawData,
+  chatServer: ChatServer,
+  ws: IWebSocket | WebSocket,
+  isAuthenticated: boolean = true,
+) {
   const db = chatServer.db;
   const preParsed = preParseMessage(data);
   const [type, bytes] = preParsed;
+  if (!isAuthenticated && type !== 'Login' && type !== 'Register') {
+    console.log('User is not authenticated');
+    return;
+  }
   const string = bytes.toString();
   switch (type) {
     /**
