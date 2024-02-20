@@ -80,7 +80,7 @@ describe('ViewChannel test', () => {
 
   it(`returns the correct channels`, () => {
     const viewChannel: View = {
-      view: 'channel',
+      viewType: 'channel',
       channel: '',
       user: newUser.user,
     };
@@ -89,7 +89,7 @@ describe('ViewChannel test', () => {
   it(`returns the correct users`, () => {
     db.saveUsersAndChannels();
     const viewUser: View = {
-      view: 'users',
+      viewType: 'users',
       channel: newChannel.id,
       user: '',
     };
@@ -98,12 +98,12 @@ describe('ViewChannel test', () => {
   it(`returns the correct friends`, () => {
     db.saveUsersAndChannels();
     const viewFriend1: View = {
-      view: 'friends',
+      viewType: 'friends',
       channel: '',
       user: newUser.user,
     };
     const viewFriend2: View = {
-      view: 'friends',
+      viewType: 'friends',
       channel: '',
       user: newUser2.user,
     };
@@ -113,7 +113,7 @@ describe('ViewChannel test', () => {
   it(`returns the correct friend requests`, () => {
     db.saveUsersAndChannels();
     const viewFriendsRequest: View = {
-      view: 'friend_requests',
+      viewType: 'friend_requests',
       channel: '',
       user: newUser3.user,
     };
@@ -122,7 +122,7 @@ describe('ViewChannel test', () => {
   it(`returns the correct invites`, () => {
     db.saveUsersAndChannels();
     const invite: View = {
-      view: 'invites',
+      viewType: 'invites',
       channel: '',
       user: newUser3.user,
     };
@@ -130,7 +130,7 @@ describe('ViewChannel test', () => {
   });
   it(`gives an empty array when user joined no channels`, () => {
     const viewChannel: View = {
-      view: 'channels',
+      viewType: 'channels',
       channel: '',
       user: newUser2.user,
     };
@@ -139,7 +139,7 @@ describe('ViewChannel test', () => {
   it(`gives an empty array when channel has no users`, () => {
     db.saveUsersAndChannels();
     const viewUser: View = {
-      view: 'users',
+      viewType: 'users',
       channel: newChannel2.id,
       user: '',
     };
@@ -147,7 +147,7 @@ describe('ViewChannel test', () => {
   });
   it(`gives an empty array when user has no friends`, () => {
     const viewFriend: View = {
-      view: 'friends',
+      viewType: 'friends',
       channel: '',
       user: newUser3.user,
     };
@@ -155,7 +155,7 @@ describe('ViewChannel test', () => {
   });
   it(`gives an empty array when user has no friend_requests`, () => {
     const viewFriendsRequest: View = {
-      view: 'friend_requests',
+      viewType: 'friend_requests',
       channel: '',
       user: newUser.user,
     };
@@ -163,7 +163,7 @@ describe('ViewChannel test', () => {
   });
   it(`gives an empty array when user has no invites`, () => {
     const viewFriendsRequest: View = {
-      view: 'invites',
+      viewType: 'invites',
       channel: '',
       user: newUser.user,
     };
