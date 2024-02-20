@@ -129,7 +129,7 @@ describe('Case tests', () => {
   it('channel response from server', () => {
     const channelResponse: ChannelResponse = {
       message: 'test',
-      goal: 'channel',
+      goal: 'channelAction',
     };
     const channelResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ChannelResponse')));
     const channelResponseBytes = Buffer.concat([
@@ -144,8 +144,9 @@ describe('Case tests', () => {
   });
   it('viewchannel response from server', () => {
     const viewchannelResponse: ViewResponse = {
-      view: 'channels',
+      viewType: 'channels',
       list: ['test'],
+      message: '',
     };
     const viewchannelResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewResponse')));
     const viewchannelResponseBytes = Buffer.concat([
@@ -156,13 +157,13 @@ describe('Case tests', () => {
       parseMessageFromServer(viewchannelResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(viewchannelResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('\rYou have joined the following channels:');
-    expect(consoleSpy).toHaveBeenCalledWith(' - test');
+    expect(consoleSpy).toHaveBeenCalledWith('\r');
   });
   it('viewuser response from server', () => {
     const viewuserResponse: ViewResponse = {
-      view: 'users',
+      viewType: 'users',
       list: ['test'],
+      message: '',
     };
     const viewuserResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewResponse')));
     const viewuserResponseBytes = Buffer.concat([
@@ -173,7 +174,7 @@ describe('Case tests', () => {
       parseMessageFromServer(viewuserResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(viewuserResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('\rThis channel has the following users:');
+    expect(consoleSpy).toHaveBeenCalledWith('\r');
   });
   it('messageResponse response from server', () => {
     const messageResponse: MessageResponse = {
@@ -277,7 +278,7 @@ describe('Data parser test for ChannelInfoSchema', () => {
 
 describe('Data parser test for ViewUsers', () => {
   const viewUser: View = {
-    view: 'channels',
+    viewType: 'channels',
     channel: 'channel',
     user: '',
   };
@@ -295,7 +296,7 @@ describe('Data parser test for ViewUsers', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual([
       'View',
-      '{"view":"channels","channel":"channel","user":""}',
+      '{"viewType":"channels","channel":"channel","user":""}',
     ]);
   });
   it('Server receives MessageInfo data from client', () => {
@@ -307,7 +308,7 @@ describe('Data parser test for ViewUsers', () => {
 
 describe('Data parser test for ViewChannel', () => {
   const viewChannel: View = {
-    view: 'channels',
+    viewType: 'channels',
     channel: 'channel',
     user: '',
   };
@@ -325,7 +326,7 @@ describe('Data parser test for ViewChannel', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual([
       'View',
-      '{"view":"channels","channel":"channel","user":""}',
+      '{"viewType":"channels","channel":"channel","user":""}',
     ]);
   });
   it('Server receives ViewChannel data from client', () => {
@@ -337,7 +338,7 @@ describe('Data parser test for ViewChannel', () => {
 
 describe('Data parser test for MessageInfo', () => {
   const messageInfo: MessageInfo = {
-    to: 'receiver',
+    receiver: 'receiver',
     channel: 'channel',
     M_id: 'messageID',
     time: 'Fri, 24 Nov 2023 09:21:06 GMT',
@@ -359,7 +360,7 @@ describe('Data parser test for MessageInfo', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual([
       'MessageInfo',
-      '{"to":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test","action":"send"}',
+      '{"receiver":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test","action":"send"}',
     ]);
   });
   it('Server receives MessageInfo data from client', () => {
@@ -371,7 +372,7 @@ describe('Data parser test for MessageInfo', () => {
 
 describe('Data parser test for MessageInfo send_private', () => {
   const messageInfo: MessageInfo = {
-    to: 'receiver',
+    receiver: 'receiver',
     channel: 'channel',
     M_id: 'messageID',
     time: 'Fri, 24 Nov 2023 09:21:06 GMT',
@@ -393,7 +394,7 @@ describe('Data parser test for MessageInfo send_private', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual([
       'MessageInfo',
-      '{"to":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test","action":"send_private"}',
+      '{"receiver":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test","action":"send_private"}',
     ]);
   });
   it('Server receives MessageInfo data from client', () => {

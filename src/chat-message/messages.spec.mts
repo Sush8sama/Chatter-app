@@ -59,7 +59,7 @@ describe('handleMessage tests', () => {
       msg: 'Testmsg1',
       time: 'now',
       channel: 'channelID',
-      to: 'Nobody',
+      receiver: 'Nobody',
       action: 'send_private',
     };
     db.addUser(newUser1);
@@ -77,7 +77,7 @@ describe('handleMessage tests', () => {
       msg: 'Testmsg2',
       time: 'now',
       channel: 'channelID',
-      to: 'user2',
+      receiver: 'user2',
       action: 'send_private',
     };
     db.addUser(newUser2);
@@ -94,7 +94,7 @@ describe('handleMessage tests', () => {
       msg: 'Testmsg2',
       time: 'now',
       channel: 'channelID',
-      to: 'user2',
+      receiver: 'user2',
       action: 'send_private',
     };
     const expected: Message = {
@@ -122,7 +122,7 @@ describe('handleMessage tests', () => {
       time: 'now',
       channel: 'channelID',
       action: 'send',
-      to: '',
+      receiver: '',
     };
     const expected: Message = {
       M_id: 'TestId100',
@@ -143,7 +143,7 @@ describe('handleMessage tests', () => {
       time: 'now',
       channel: 'channelID',
       action: 'send',
-      to: '',
+      receiver: '',
     };
     db.saveUsersAndChannels();
     handleSendMessage(testMessage3, db, cs);
@@ -167,7 +167,7 @@ describe('handleMessage tests', () => {
       time: 'now',
       channel: 'channelID',
       action: 'send',
-      to: '',
+      receiver: '',
     };
     db.saveUsersAndChannels();
     handleSendMessage(testMessage3, db, cs);
@@ -180,7 +180,7 @@ describe('handleMessage tests', () => {
       msg: 'Testmsg3',
       time: 'now',
       channel: 'channelID',
-      to: 'user2',
+      receiver: 'user2',
       action: 'send_private',
     };
 
@@ -197,7 +197,7 @@ describe('handleMessage tests', () => {
       msg: 'Testmsg4',
       time: 'now',
       channel: 'channelID2',
-      to: 'user2',
+      receiver: 'user2',
       action: 'send_private',
     };
 
@@ -214,7 +214,7 @@ describe('handleMessage tests', () => {
       msg: 'Testmsg5',
       time: 'now',
       channel: 'channelID',
-      to: 'user2',
+      receiver: 'user2',
       action: 'send_private',
     };
 
@@ -229,7 +229,7 @@ describe('handleMessage tests', () => {
       msg: 'Testmsg6',
       time: 'now',
       channel: 'channelID',
-      to: 'user2',
+      receiver: 'user2',
       action: 'send_private',
     };
     db.leaveChannel('user1', 'channelID');

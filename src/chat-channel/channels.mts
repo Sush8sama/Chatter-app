@@ -45,19 +45,19 @@ export function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
       db.updateChannel(oldChannel);
       db.saveUsersAndChannels();
       response = {
-        goal: 'channel',
+        goal: 'channelAction',
         message: `You joined channel '` + channelRequest.channelName + `'.`,
       };
       sendToAllJoinedUsers(channelRequest, db, chatServer);
     } else {
       response = {
-        goal: 'channel',
+        goal: 'channelAction',
         message: `Failed to join channel '` + channelRequest.channelName + `'. Reason: already in channel.`,
       };
     }
   } else {
     response = {
-      goal: 'channel',
+      goal: 'channelAction',
       message: `Failed to join channel '` + channelRequest.channelName + `'. Reason: channel does not exist.`,
     };
   }
@@ -73,7 +73,7 @@ export function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
   const oldChannel = db.getChannel(channelRequest.channelID);
   const oldUser = db.getUser(channelRequest.user);
   const response = {
-    goal: 'channel',
+    goal: 'channelAction',
     message: ``,
   };
   if (oldChannel !== undefined && oldUser !== undefined) {
@@ -180,7 +180,7 @@ function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer
     message = `'${channelRequest.user}' left channel '${channelRequest.channelName}'.`;
   }
   const response = {
-    goal: 'channel',
+    goal: 'channelAction',
     message: message,
   };
   const channel = db.getChannel(channelRequest.channelID);
@@ -210,7 +210,7 @@ function showAllChannelMessages(user: string, channel: Channel, db: Query, chatS
           M_id: message.M_id,
           time: message.time,
           sender: message.sender,
-          to: user,
+          receiver: user,
           msg: message.msg,
           channel: message.channel,
           action: 'show',
@@ -221,7 +221,7 @@ function showAllChannelMessages(user: string, channel: Channel, db: Query, chatS
           M_id: message.M_id,
           time: message.time,
           sender: message.sender,
-          to: message.to,
+          receiver: message.to,
           msg: message.msg,
           channel: message.channel,
           action: 'show_private',

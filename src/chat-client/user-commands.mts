@@ -92,7 +92,7 @@ class ViewUsersCommand implements Command {
       return;
     }
     const viewUsers: View = View.parse({
-      view: 'users',
+      viewType: 'users',
       user: '',
       channel: getUserOpenChannel(),
     });
@@ -123,7 +123,7 @@ class ViewJoinedChannelsCommand implements Command {
       return;
     }
     const viewChannel: View = View.parse({
-      view: 'channels',
+      viewType: 'channels',
       user: '',
       channel: '',
     });
@@ -287,7 +287,7 @@ class SendCommand implements Command {
       sender: '',
       msg: params.splice(1).join(' '),
       channel: params[0],
-      to: '',
+      receiver: '',
       action: 'send',
     });
     const messageString = JSON.stringify(message, null);
@@ -322,7 +322,7 @@ class SendPrivateCommand implements Command {
       sender: '',
       msg: params.splice(1).join(' '),
       channel: getUserOpenChannel(),
-      to: params[0],
+      receiver: params[0],
       action: 'send_private',
     });
     const messageString = JSON.stringify(message, null);
@@ -528,7 +528,7 @@ class ViewFriendRequestsCommand implements Command {
       return;
     }
     const viewFriendRequests: View = View.parse({
-      view: 'friend_requests',
+      viewType: 'friend_requests',
       user: '',
       channel: '',
     });
@@ -559,7 +559,7 @@ class ViewFriendsCommand implements Command {
       return;
     }
     const viewFriends: View = View.parse({
-      view: 'friends',
+      viewType: 'friends',
       user: '',
       channel: '',
     });
@@ -654,7 +654,7 @@ class ViewInvitesCommand implements Command {
       return;
     }
     const viewInvites: View = View.parse({
-      view: 'invites',
+      viewType: 'invites',
       user: '',
       channel: '',
     });

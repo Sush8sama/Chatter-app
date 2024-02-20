@@ -178,7 +178,7 @@ export function handleFileUpload(
     sender: userId,
     msg: `shared ${fileSharing.fileName}, type "download_file ${fileId}" to download the file`,
     channel: fileSharing.to,
-    to: '',
+    receiver: '',
     action: 'send',
   });
   db.saveUsersAndChannels();

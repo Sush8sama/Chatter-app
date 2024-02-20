@@ -54,9 +54,9 @@ export function handleSendPrivateMessage(message: MessageInfo, db: Query, chatSe
   db.loadUsersAndChannels();
   const channel_of_message = db.getChannel(message.channel);
   //if the person who it's send to doesn't exist, to-field is empty
-  const target_person = message.to;
+  const target_person = message.receiver;
 
-  const getReceiver = db.getUser(message.to);
+  const getReceiver = db.getUser(message.receiver);
   const getSender = db.getUser(message.sender);
 
   db.saveUsersAndChannels();
@@ -74,20 +74,20 @@ export function handleSendPrivateMessage(message: MessageInfo, db: Query, chatSe
     if (getReceiver === undefined) {
       const messageRespone: ChannelResponse = {
         goal: 'send_private',
-        message: `Failed to send private message to '${message.to}'. Reason: user does not exist.`,
+        message: `Failed to send private message to '${message.receiver}'. Reason: user does not exist.`,
       };
       sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
     } else if (getReceiver !== undefined && channel_of_message !== undefined) {
       if (getReceiver.channels.indexOf(channel_of_message.id) === -1) {
         const messageRespone: ChannelResponse = {
           goal: 'send_private',
-          message: `Failed to send private message to '${message.to}'. Reason: user not in channel.`,
+          message: `Failed to send private message to '${message.receiver}'. Reason: user not in channel.`,
         };
         sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
       } else if (getSender.friends.indexOf(getReceiver.user) === -1) {
         const messageRespone: ChannelResponse = {
           goal: 'send_private',
-          message: `Failed to send private message to '${message.to}'. Reason: you are not friends.`,
+          message: `Failed to send private message to '${message.receiver}'. Reason: you are not friends.`,
         };
         sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
       } else {
@@ -178,10 +178,10 @@ export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chat
     message: message.msg,
   };
   let sendTo: string[];
-  if (message.sender === message.to) {
+  if (message.sender === message.receiver) {
     sendTo = [message.sender];
   } else {
-    sendTo = [message.sender, message.to];
+    sendTo = [message.sender, message.receiver];
   }
   for (const user of sendTo) {
     const client_ws = chatServer.getUserById(user);

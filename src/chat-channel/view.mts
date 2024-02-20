@@ -16,8 +16,13 @@ export function viewChannels(viewChannel: View, db: Query, ws: IWebSocket): stri
   const user: User | undefined = db.getUser(viewChannel.user);
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
-      view: 'channels',
+      viewType: 'channels',
       list: user.channels,
+      message: correctString(
+        user.channels,
+        `You have not joined any channels.`,
+        `You have joined the following channels:`,
+      ),
     });
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewResponse', ws);
@@ -35,8 +40,9 @@ export function viewUsers(viewChannel: View, db: Query, ws: IWebSocket): string[
   const channel = db.getChannel(viewChannel.channel);
   if (channel !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
-      view: 'users',
+      viewType: 'users',
       list: channel.users,
+      message: `This channel has the following users:`,
     });
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewResponse', ws);
@@ -54,8 +60,9 @@ export function viewFriends(viewFriends: View, db: Query, ws: IWebSocket): strin
   const user = db.getUser(viewFriends.user);
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
-      view: 'friends',
+      viewType: 'friends',
       list: user.friends,
+      message: correctString(user.friends, `You have no friends.`, `You are friends with the following users:`),
     });
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewResponse', ws);
@@ -73,8 +80,13 @@ export function viewFriendRequests(viewFriendRequests: View, db: Query, ws: IWeb
   const user = db.getUser(viewFriendRequests.user);
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
-      view: 'friend_requests',
+      viewType: 'friend_requests',
       list: user.friend_requests,
+      message: correctString(
+        user.friend_requests,
+        `You have no friend requests.`,
+        `You have the following friend requests:`,
+      ),
     });
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewResponse', ws);
@@ -98,12 +110,27 @@ export function viewInvites(viewInvites: View, db: Query, ws: IWebSocket): strin
       }
     }
     const response: ViewResponse = ViewResponse.parse({
-      view: 'invites',
+      viewType: 'invites',
       list: currInvites,
+      message: correctString(currInvites, `You have no invites.`, `You have the following invites:`),
     });
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewResponse', ws);
     return currInvites;
   }
   return [];
+}
+
+/**
+ * Help function to return correct string if list is empty or full
+ */
+function correctString(list: string[], empty: string, full: string): string {
+  if (list.length === 0) return empty + `\n`;
+  else {
+    full += `\n`;
+    for (const item of list) {
+      full += ` - ` + item + `\n`;
+    }
+    return full;
+  }
 }

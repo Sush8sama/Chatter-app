@@ -48,21 +48,21 @@ export const InviteInfo = z.object({
 export type InviteInfo = z.infer<typeof InviteInfo>;
 
 export const InviteResponse = z.object({
-  goal: z.string(),
   message: z.string(),
 });
 export type InviteResponse = z.infer<typeof InviteResponse>;
 
 export const View = z.object({
-  view: z.string(),
+  viewType: z.string(),
   channel: z.string(),
   user: z.string(),
 });
 export type View = z.infer<typeof View>;
 
 export const ViewResponse = z.object({
-  view: z.string(),
+  viewType: z.string(),
   list: z.array(z.string()),
+  message: z.string(),
 });
 export type ViewResponse = z.infer<typeof ViewResponse>;
 
@@ -78,7 +78,7 @@ export const MessageInfo = z.object({
   M_id: z.string(),
   time: z.string(),
   sender: z.string(),
-  to: z.string(),
+  receiver: z.string(),
   msg: z.string(),
   channel: z.string(),
   action: z.string(),
@@ -120,7 +120,6 @@ export const MessageResponse = z.object({
 export type MessageResponse = z.infer<typeof MessageResponse>;
 
 export const FriendResponse = z.object({
-  goal: z.string(),
   message: z.string(),
 });
 export type FriendResponse = z.infer<typeof FriendResponse>;

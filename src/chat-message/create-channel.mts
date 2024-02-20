@@ -15,7 +15,7 @@ import type { IWebSocket } from '../protocol/ws-interface.mjs';
 export function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
   db.loadUsersAndChannels();
   const response: ChannelResponse = {
-    goal: 'channel',
+    goal: 'channelAction',
     message: '',
   };
   const oldChannel = db.getChannel(channel.channelID);
