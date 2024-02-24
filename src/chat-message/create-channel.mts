@@ -12,7 +12,7 @@ import type { IWebSocket } from '../protocol/ws-interface.mjs';
  * Creates a new channel.
  * Takes ChannelInfo, database and IWebSocket of user who creates channel as input.
  */
-export function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
+export function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket, isEncrypted: boolean = false) {
   db.loadUsersAndChannels();
   const response: ChannelResponse = {
     goal: 'channel',
@@ -27,6 +27,7 @@ export function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
         users: [channel.user],
         messages: [],
         files: [],
+        isEncrypted: isEncrypted,
       };
       db.addChannel(newChannel);
       response.message = `Succesfully created and joined channel '${channel.channelName}'.`;

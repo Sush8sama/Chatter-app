@@ -49,6 +49,7 @@ function handleUserMessage(message: string, ws: WebSocket) {
   ];
   const validCommandsMain: string[] = [
     'create_channel',
+    'create_encrypted_channel',
     'create_user',
     'join',
     'leave',

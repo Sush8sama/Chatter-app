@@ -35,12 +35,17 @@ import { createChannel } from '../../chat-message/create-channel.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
 import { acceptInvite, inviteUser } from '../../chat-channel/invites.mjs';
 import {
+  addPublicKeys,
   enableMessaging,
+  flushPublicKeys,
   getUserOpenChannel,
+  getUserPrivateKey,
   loginScreen,
+  removePublicKeys,
   setUserOpenChannel,
 } from '../../chat-client/chat-client.mjs';
 import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
+import { decryptData } from '../crypto/asymmetric-encryption.mjs';
 
 /**
  * Send data to the server or client.
@@ -131,6 +136,9 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
           break;
         case 'create':
           createChannel(channel, db, ws);
+          break;
+        case 'create_encrypted':
+          createChannel(channel, db, ws, true);
           break;
         case 'open':
           openChannel(channel, db, ws, chatServer);
@@ -312,14 +320,35 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
         case 'channel':
           console.log('\r' + parsed.message + '\n');
           process.stdout.write(printUserOpenChannel());
+
+          if (parsed.data !== undefined && parsed.data !== null) {
+            // TODO: zod?
+            const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
+            if (parsed.message !== undefined) {
+              const userHasLeft = parsed.message.includes('left channel');
+              if (userHasLeft) {
+                removePublicKeys(publicKeys);
+              } else {
+                addPublicKeys(publicKeys);
+              }
+            }
+          }
+
           return;
         case 'open':
           console.log('\r' + parsed.message + '\n');
           if (parsed.message !== undefined) {
             const tmp = parsed.message.split(' ').pop();
             if (tmp !== undefined && parsed.message.split(' ')[0] !== 'Failed') {
-              // userOpenChannel = tmp.slice(1, tmp.length - 2);
-              setUserOpenChannel(tmp.slice(1, tmp.length - 2));
+              const userOpenChannel = tmp.slice(1, tmp.length - 2);
+              setUserOpenChannel(userOpenChannel);
+
+              flushPublicKeys();
+              if (parsed.data !== undefined && parsed.data !== null) {
+                // TODO: zod?
+                const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
+                addPublicKeys(publicKeys);
+              }
             }
           }
           process.stdout.write(printUserOpenChannel());
@@ -410,9 +439,23 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       ) {
         padding = ' '.repeat(22 - parsed.sender.length - parsed.message.length - 2);
       }
+      let message = parsed.message;
+
+      if (parsed.isEncrypted && message !== '') { // TODO: message should never be able to be empty
+        const privateKey = getUserPrivateKey();
+        if (privateKey !== undefined) {
+          const messageData = Buffer.from(message, 'base64');
+          const decryptedData = decryptData(privateKey, messageData);
+          const decryptedMsg = decryptedData.toString('utf-8');
+          message = decryptedMsg;
+        } else {
+          console.log('Error: no private key found.');
+        }
+      }
+
       if (parsed.action === 'all') {
         if (parsed.channel === getUserOpenChannel()) {
-          console.log('\r\x1b[1m%s\x1b[0m', parsed.sender, parsed.message, padding);
+          console.log('\r\x1b[1m%s\x1b[0m', parsed.sender, message, padding);
         } else {
           console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m.', parsed.channel);
         }
@@ -420,14 +463,14 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
         process.stdout.write(printUserOpenChannel());
       } else if (parsed.action === 'private') {
         if (parsed.channel === getUserOpenChannel()) {
-          console.log(`\r\x1b[1m%s\x1b[0m`, parsed.sender, parsed.message, padding);
+          console.log(`\r\x1b[1m%s\x1b[0m`, parsed.sender, message, padding);
         } else {
           console.log('\rYou have a new private message in channel \x1b[1m%s\x1b[0m', parsed.channel);
         }
         console.log('');
         process.stdout.write(printUserOpenChannel());
       } else if (parsed.action === 'open') {
-        console.log('\r\x1b[1m%s\x1b[0m', parsed.sender, parsed.message, padding);
+        console.log('\r\x1b[1m%s\x1b[0m', parsed.sender, message, padding);
         console.log('');
         process.stdout.write(printUserOpenChannel());
       }

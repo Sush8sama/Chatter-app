@@ -11,6 +11,8 @@ import { passwordHash } from '../../Password-Hash/password-hash.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { validate } from 'email-validator';
+import { generateAndSaveKeyPair, loadPrivateKey } from '../crypto/asymmetric-encryption.mjs';
+import { setUserPrivateKey } from '../../chat-client/chat-client.mjs';
 
 export async function connect(ws: WebSocket): Promise<Error | void> {
   console.log('\n\x1b[1m%s\x1b[0m', 'Welcome to the team 07 chatapp!');
@@ -32,6 +34,15 @@ async function ask(ws: WebSocket): Promise<Error | void> {
       password: password,
     };
     rl.close();
+
+    const privateKey = await loadPrivateKey(username);
+    if (privateKey === undefined) {
+      console.log('Error loading private key');
+      return await ask(ws);
+    } else {
+      setUserPrivateKey(privateKey);
+    }
+
     sendData(JSON.stringify(login), 'Login', ws);
   } else if (input === 'register' || input === 'r') {
     const accepted = await rl.question(
@@ -69,10 +80,20 @@ async function ask(ws: WebSocket): Promise<Error | void> {
       return await ask(ws);
     }
     const password = passwordHash(passwordString);
+
+    const userId = username; 
+    const keys = await generateAndSaveKeyPair(userId);
+    if (keys === undefined) {
+      console.log('Error generating keys');
+      return await ask(ws);
+    }
+    setUserPrivateKey(keys.privateKey);
+
     const register: Register = {
       username: username,
       password: password,
       nickname: nickname,
+      publicKey: keys.publicKey,
     };
     sendData(JSON.stringify(register), 'Register', ws);
   } else if (input === 'exit') {
@@ -178,6 +199,7 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
       friend_requests: [],
       invites: [],
       last_seen: time,
+      public_key: register.publicKey,
     };
   } else {
     user = {
@@ -189,13 +211,14 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
       friend_requests: [],
       invites: [],
       last_seen: time,
+      public_key: register.publicKey,
     };
   }
   db.addUser(user);
   db.saveUsersAndChannels();
   loginResponse.success = 'true';
   if (!chatServer.userOnline(register.username, ws)) {
-    loginResponse.message = 'Registration succesfull but login failed, returning to login page.'; // should never happen
+    loginResponse.message = 'Registration successful but login failed, returning to login page.'; // should never happen
   } else {
     loginResponse.message = 'Registration successful, you are logged in.';
   }

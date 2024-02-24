@@ -13,7 +13,8 @@ import {
   InviteInfo,
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
-import { getUserOpenChannel } from './chat-client.mjs';
+import { getPublicKeys, getUserOpenChannel, isEncryptedChannel } from './chat-client.mjs';
+import { encryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
 
 interface Command {
   description: string;
@@ -59,6 +60,38 @@ class CreateChannelCommand implements Command {
   }
   getHelpMessage() {
     return 'Usage: create_channel <channelname>';
+  }
+}
+
+/**
+ * Creates a new encrypted channel.
+ */
+class CreateEncryptedChannelCommand implements Command {
+  description = 'Create a new encrypted channel.';
+  useIn = UseIn.main;
+  expectedArgs = 1;
+  execute(params: string[], ws: WebSocket) {
+    if (params[0] === 'help') {
+      const commandHandler = commandRegistry['help'];
+      if (commandHandler) {
+        commandHandler.execute(['create_encrypted_channel'], ws);
+      }
+      return;
+    }
+    if (!checkValidity('create_encrypted_channel', this.expectedArgs, params.length)) {
+      return;
+    }
+    const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
+      channelName: params[0],
+      channelID: params[0],
+      user: '',
+      action: 'create_encrypted',
+    });
+    const channelString = JSON.stringify(channel, null);
+    sendData(channelString, 'ChannelInfoSchema', ws);
+  }
+  getHelpMessage() {
+    return 'Usage: create_encrypted_channel <channelname>';
   }
 }
 
@@ -264,11 +297,26 @@ class SendCommand implements Command {
     if (!checkValidity('send', this.expectedArgs, params.length)) {
       return;
     }
+    const inputMsg = params.splice(1).join(' ');
+    let msg: string | [string, string][] = inputMsg;
+
+    if (isEncryptedChannel()) {
+      const inputData = Buffer.from(inputMsg);
+      const encrypted = new Map<string, string>();
+      const publicKeys = getPublicKeys();
+      for (const [userId, publicKey] of publicKeys) {
+        const encryptedData = encryptData(publicKey, inputData);
+        const encryptedMsg = encryptedData.toString('base64');
+        encrypted.set(userId, encryptedMsg);
+      }
+      msg = Array.from(encrypted.entries());
+    }
+    
     const message: MessageInfo = MessageInfo.parse({
       M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
       time: new Date(Date.now()).toUTCString(),
       sender: '',
-      msg: params.splice(1).join(' '),
+      msg: msg,
       channel: params[0],
       to: '',
       action: 'send',
@@ -787,6 +835,7 @@ function checkValidity(command: string, expectedArgs: number, paramsLength: numb
 
 export const commandRegistry: Record<string, Command> = {
   create_channel: new CreateChannelCommand(),
+  create_encrypted_channel: new CreateEncryptedChannelCommand(),
   join: new JoinChannelCommand(),
   leave: new LeaveChannelCommand(),
   open_channel: new OpenChannelCommand(),

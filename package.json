@@ -14,7 +14,8 @@
     "prettier-check": "prettier --check src/",
     "prettier": "prettier --write src/",
     "client": "npx tsx src/chat-client/chat-client-script.mts",
-    "server": "npx tsx src/chat-server/chat-server-script.mts"
+    "server": "npx tsx src/chat-server/chat-server-script.mts",
+    "server-debug": "DEBUG=* npx tsx src/chat-server/chat-server-script.mts"
   },
   "author": "Dirk Nuyens, P&O CW 2023-2024",
   "license": "ISC",

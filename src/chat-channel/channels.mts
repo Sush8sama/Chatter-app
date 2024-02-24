@@ -110,8 +110,21 @@ export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
     if (channel.users.indexOf(channelRequest.user) > -1) {
       response = {
         goal: 'open',
-        message: `You openened channel '` + channelRequest.channelName + `'.`,
+        message: `You opened channel '` + channelRequest.channelName + `'.`,
       };
+      if (channel.isEncrypted) {
+        const publicKeys = db.getPublicKeysFromUsers(channel.users);
+        if (publicKeys !== undefined && publicKeys.size > 0) {
+          const data = JSON.stringify(Array.from(publicKeys.entries()));
+          response.data = data;
+          response.message = `You opened encrypted channel '` + channelRequest.channelName + `'.`;
+        } else {
+          response = {
+            goal: 'open',
+            message: `Failed to open channel '` + channelRequest.channelName + `'. Reason: failed to load public keys.`,
+          };
+        }
+      }
       state = true;
       showAllChannelMessages(channelRequest.user, channel, db, chatServer);
     } else {
@@ -171,10 +184,18 @@ function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer
   } else if (channelRequest.action === 'leave') {
     message = `'${channelRequest.user}' left channel '${channelRequest.channelName}'.`;
   }
-  const response = {
+
+  const response: ChannelResponse = {
     goal: 'channel',
     message: message,
   };
+
+  const publicKeys = db.getPublicKeysFromUsers([channelRequest.user]);
+  if (publicKeys !== undefined) {
+    const data = JSON.stringify(Array.from(publicKeys.entries()));
+    response.data = data;
+  }
+
   const channel = db.getChannel(channelRequest.channelID);
   if (channel !== undefined) {
     const channelUsers = channel.users;
@@ -247,8 +268,21 @@ function sendOpenChannelMessages(user: string, message: MessageInfo, db: Query, 
     action: 'open',
     sender: currSender,
     channel: message.channel,
-    message: message.msg,
+    message: '',
   };
+  if (typeof message.msg === 'string') {
+    // not encrypted
+    response.message = message.msg;
+  } else {
+    // encrypted
+    const encryptedMsg = message.msg.find((element) => element[0] === user)?.[1];
+    if (encryptedMsg === undefined) {
+      return;
+    }
+    response.message = encryptedMsg;
+    response.isEncrypted = true;
+  }
+
   const client_ws = chatServer.getUserById(user);
   if (client_ws !== undefined) {
     sendData(JSON.stringify(response), 'MessageResponse', client_ws);

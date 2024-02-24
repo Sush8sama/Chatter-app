@@ -249,6 +249,7 @@ export class Query {
           users: channel.users.filter((user) => user !== userID),
           messages: channel.messages,
           files: channel.files,
+          isEncrypted: channel.isEncrypted,
         };
         //don't add empty channel
         if (new_channel.users.length !== 0) filtered_channels.push(new_channel);
@@ -438,6 +439,26 @@ export class Query {
     }
     debug('Channel was not found');
     return undefined;
+  }
+
+  /**
+   * get all public keys from users in a channel in a map with user id as key and the public key as value
+   * @param users
+   * @returns Map<string, string>
+   */
+  getPublicKeysFromUsers(users: string[]): Map<string, string> | undefined {
+    if (users === undefined) {
+      return undefined;
+    }
+    const publicKeys = new Map<string, string>();
+    for (const user of users) {
+      const client = this.getUser(user);
+      if (client === undefined) {
+        return undefined;
+      }
+      publicKeys.set(client.user, client.public_key);
+    }
+    return publicKeys;
   }
 
   /**

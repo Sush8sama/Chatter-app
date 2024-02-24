@@ -50,6 +50,7 @@ const user: User = {
   friend_requests: [],
   invites: [],
   last_seen: 'test',
+  public_key: "",
 };
 
 // channel
@@ -60,6 +61,7 @@ const channel: Channel = {
   users: [userId],
   messages: [],
   files: [],
+  isEncrypted: false,
 };
 
 // file
