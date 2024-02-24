@@ -33,6 +33,7 @@ describe('Friends test', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
+    public_key: '',
   };
   const user2: User = {
     user: 'user2',
@@ -42,6 +43,7 @@ describe('Friends test', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
+    public_key: '',
   };
   const user3: User = {
     user: 'user3',
@@ -51,6 +53,7 @@ describe('Friends test', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
+    public_key: '',
   };
   db.addUser(user1);
   db.addUser(user2);

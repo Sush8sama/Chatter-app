@@ -441,7 +441,8 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       }
       let message = parsed.message;
 
-      if (parsed.isEncrypted && message !== '') { // TODO: message should never be able to be empty
+      if (parsed.isEncrypted && message !== '') {
+        // TODO: message should never be able to be empty
         const privateKey = getUserPrivateKey();
         if (privateKey !== undefined) {
           const messageData = Buffer.from(message, 'base64');

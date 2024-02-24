@@ -33,6 +33,7 @@ describe('the database manages the clients, channels and messages', () => {
       friend_requests: [],
       invites: [],
       last_seen: '0828',
+      public_key: '',
     };
 
     const user1_correct: User = {
@@ -44,6 +45,7 @@ describe('the database manages the clients, channels and messages', () => {
       friend_requests: [],
       invites: [],
       last_seen: '0828',
+      public_key: '',
     };
 
     const user1_not_present: User = {
@@ -55,6 +57,7 @@ describe('the database manages the clients, channels and messages', () => {
       friend_requests: [],
       invites: [],
       last_seen: '0828',
+      public_key: '',
     };
 
     // ADD_USER
@@ -116,6 +119,7 @@ describe('the database manages the clients, channels and messages', () => {
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
+      public_key: '',
     };
 
     db.loadUsersAndChannels();
@@ -130,6 +134,7 @@ describe('the database manages the clients, channels and messages', () => {
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
+      public_key: '',
     };
 
     db.loadUsersAndChannels();
@@ -145,6 +150,7 @@ describe('the database manages the clients, channels and messages', () => {
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
+      public_key: '',
     };
 
     // user not present test
@@ -176,6 +182,7 @@ describe('the database manages the clients, channels and messages', () => {
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
+      public_key: '',
     };
 
     db.loadUsersAndChannels();

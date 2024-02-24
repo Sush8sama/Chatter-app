@@ -32,6 +32,7 @@ describe('the database deletes inactive users and channels', () => {
     friend_requests: [],
     invites: [],
     last_seen: new Date('06-11-2021').toUTCString(),
+    public_key: '',
   };
   const purgingTestChannel1: Channel = {
     name: 'channelTest',
@@ -39,6 +40,7 @@ describe('the database deletes inactive users and channels', () => {
     users: ['user-1@kuleuven.be'],
     messages: [],
     files: [],
+    isEncrypted: false,
   };
   const purgingTestChannel2: Channel = {
     name: 'channelTest',
@@ -46,6 +48,7 @@ describe('the database deletes inactive users and channels', () => {
     users: ['user-1@kuleuven.be'],
     messages: [],
     files: [],
+    isEncrypted: false,
   };
   const inactiveChannel: Channel = {
     name: 'channelTest',
@@ -53,6 +56,7 @@ describe('the database deletes inactive users and channels', () => {
     users: [],
     messages: [],
     files: [],
+    isEncrypted: false,
   };
   const message1: Message = {
     M_id: 'message1',

@@ -91,6 +91,7 @@ describe('message lookup', () => {
     users: [],
     messages: [],
     files: [],
+    isEncrypted: false,
   });
   const ws: MockIWebSocket = new MockIWebSocket('https://test');
   // const user1: User = {

@@ -311,7 +311,7 @@ class SendCommand implements Command {
       }
       msg = Array.from(encrypted.entries());
     }
-    
+
     const message: MessageInfo = MessageInfo.parse({
       M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
       time: new Date(Date.now()).toUTCString(),

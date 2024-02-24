@@ -155,7 +155,7 @@ export function messageLookupWithDB(
 
   const result = binarySearch(messageIds, timeAsked.getTime(), db, channelId);
   const resultArray = result.flatMap((x) => db.getMessage(x as string, channelId));
-  const resultstrArray = resultArray.flatMap((x) => x?.sender + ' ~ ' + x?.time + ' > ' + x?.msg);
+  const resultstrArray = resultArray.flatMap((x) => x?.sender + ' ~ ' + x?.time + ' > ' + (x?.msg as string)); // TODO: message lookup in encrypted channel?
 
   const response: MessageLookupResponse = MessageLookupResponse.parse(resultstrArray);
   const responsestr = JSON.stringify(response, null);

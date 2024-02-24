@@ -32,6 +32,7 @@ describe('handleMessage tests', () => {
     users: [],
     messages: [],
     files: [],
+    isEncrypted: false,
   };
   const newUser1: User = {
     user: 'user1',
@@ -41,6 +42,7 @@ describe('handleMessage tests', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
+    public_key: '',
   };
   const newUser2: User = {
     user: 'user2',
@@ -50,6 +52,7 @@ describe('handleMessage tests', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
+    public_key: '',
   };
 
   it(`doesn't works if sender and channel are in database and receiver is not`, () => {
@@ -158,6 +161,7 @@ describe('handleMessage tests', () => {
       friend_requests: [],
       invites: [],
       last_seen: 'today',
+      public_key: '',
     };
     db.addUser(newUser5);
     const testMessage3: MessageInfo = {

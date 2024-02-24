@@ -81,7 +81,7 @@ async function ask(ws: WebSocket): Promise<Error | void> {
     }
     const password = passwordHash(passwordString);
 
-    const userId = username; 
+    const userId = username;
     const keys = await generateAndSaveKeyPair(userId);
     if (keys === undefined) {
       console.log('Error generating keys');

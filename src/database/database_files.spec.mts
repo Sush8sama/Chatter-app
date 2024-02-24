@@ -28,8 +28,16 @@ describe('we can give, get and remove files from the database', () => {
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
+      public_key: '',
     };
-    const channelTest: Channel = { name: 'testChannel', id: 'channel1', users: ['user1'], messages: [], files: [] };
+    const channelTest: Channel = {
+      name: 'testChannel',
+      id: 'channel1',
+      users: ['user1'],
+      messages: [],
+      files: [],
+      isEncrypted: false,
+    };
     const shared_file = Buffer.from([1, 2, 3, 4, 5]);
     db.addUser(user1);
     db.addChannel(channelTest);

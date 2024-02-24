@@ -34,6 +34,7 @@ describe('JoinChannel test', () => {
     users: [],
     messages: [],
     files: [],
+    isEncrypted: false,
   };
   const newUser: User = {
     user: 'user1',
@@ -43,6 +44,7 @@ describe('JoinChannel test', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
+    public_key: '',
   };
   it('adds a user and a channel to the database', () => {
     db.loadUsersAndChannels();
@@ -94,6 +96,7 @@ describe('JoinChannel test', () => {
       users: [],
       messages: [],
       files: [],
+      isEncrypted: false,
     };
     const newUser: User = {
       user: 'user1',
@@ -103,6 +106,7 @@ describe('JoinChannel test', () => {
       friend_requests: [],
       invites: [],
       last_seen: 'today',
+      public_key: '',
     };
     const secondUser: User = {
       user: 'user2',
@@ -112,6 +116,7 @@ describe('JoinChannel test', () => {
       friend_requests: [],
       invites: [],
       last_seen: 'today',
+      public_key: '',
     };
     db.addUser(newUser);
     db.addUser(secondUser);
@@ -150,6 +155,7 @@ describe('LeaveChannel test', () => {
       users: [],
       messages: [],
       files: [],
+      isEncrypted: false,
     };
     db.loadUsersAndChannels();
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
@@ -188,6 +194,7 @@ describe('OpenChannel Test', () => {
     users: [],
     messages: [],
     files: [],
+    isEncrypted: false,
   };
   const newUser: User = {
     user: 'user1',
@@ -197,6 +204,7 @@ describe('OpenChannel Test', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
+    public_key: '',
   };
   const newUser2: User = {
     user: 'user2',
@@ -206,6 +214,7 @@ describe('OpenChannel Test', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
+    public_key: '',
   };
   const newMessge: Message = {
     M_id: 'message1',
@@ -268,6 +277,7 @@ describe('CloseChannel Test', () => {
     users: [],
     messages: [],
     files: [],
+    isEncrypted: false,
   };
   const newUser: User = {
     user: 'user1',
@@ -277,6 +287,7 @@ describe('CloseChannel Test', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
+    public_key: '',
   };
   const newUser2: User = {
     user: 'user2',
@@ -286,6 +297,7 @@ describe('CloseChannel Test', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
+    public_key: '',
   };
   db.addUser(newUser);
   db.addChannel(newChannel);

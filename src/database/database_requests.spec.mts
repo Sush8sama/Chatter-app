@@ -26,6 +26,7 @@ describe('we can give requests to the database', () => {
       friend_requests: [],
       invites: [],
       last_seen: 'yesterday',
+      public_key: '',
     };
     db.addUser(new_user);
     expect(db.getUsersWithUsername('bert')).toEqual(new Array(new_user));
@@ -39,6 +40,7 @@ describe('we can give requests to the database', () => {
       users: [],
       messages: [],
       files: [],
+      isEncrypted: false,
     };
     db.addChannel(new_channel);
     expect(db.getChannelsWithName('poCW')).toEqual(new Array(new_channel));
@@ -52,6 +54,7 @@ describe('we can give requests to the database', () => {
       users: ['bert', 'frank'],
       messages: [],
       files: [],
+      isEncrypted: false,
     };
     const user1: User = {
       user: 'bert',
@@ -62,6 +65,7 @@ describe('we can give requests to the database', () => {
       friend_requests: [],
       invites: [],
       last_seen: 'yesterday',
+      public_key: '',
     };
     const user2: User = {
       user: 'frank',
@@ -72,6 +76,7 @@ describe('we can give requests to the database', () => {
       friend_requests: [],
       invites: [],
       last_seen: 'yesterday',
+      public_key: '',
     };
     db.addUser(user1);
     db.addUser(user2);

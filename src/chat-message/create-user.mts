@@ -10,6 +10,7 @@ import type { Query } from '../database/queries.mjs';
  * Takes a string (userID) and the database as input.
  */
 export function createUser(newUser: string, db: Query) {
+  // TODO: remove?
   const userToAdd: User = {
     user: newUser,
     hashed_pass: 'passwoord',
@@ -18,6 +19,7 @@ export function createUser(newUser: string, db: Query) {
     friend_requests: [],
     invites: [],
     last_seen: new Date(Date.now()).toUTCString(),
+    public_key: '',
   };
   db.loadUsersAndChannels();
   db.addUser(userToAdd);

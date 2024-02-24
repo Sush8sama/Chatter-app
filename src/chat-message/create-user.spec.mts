@@ -30,6 +30,7 @@ describe('CreateUser test', () => {
       friend_requests: [],
       invites: [],
       last_seen: 'today',
+      public_key: '',
     };
     createUser(newUser.user, db);
     expect(db.getUser(newUser.user) !== undefined).toEqual(true);

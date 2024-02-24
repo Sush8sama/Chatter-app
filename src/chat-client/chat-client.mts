@@ -15,7 +15,7 @@ export function getUserOpenChannel(): string | undefined {
 }
 
 /**
- * Add (UserId, PublicKey) pairs to the map. 
+ * Add (UserId, PublicKey) pairs to the map.
  * Called when a user opens an encrypted channel, and when a new user joins.
  * @param map with (UserId, PublicKey) pairs
  */
@@ -55,7 +55,7 @@ export function getPublicKeys(): Map<string, string> {
 
 /**
  * Initialize the user's private key when logging in or registering.
- * @param key 
+ * @param key
  */
 export function setUserPrivateKey(key: string) {
   userPrivateKey = key;
