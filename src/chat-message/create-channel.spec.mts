@@ -18,13 +18,13 @@ if (__filename.endsWith('.mjs')) {
     './database-files/database-test/database-channels-test/database-clients-channels-createChannelTest-mts.json';
 }
 
-describe('CreateChannel test', () => {
+describe('CreateChannel test', async () => {
   const db: Query = new Query(
     file_name,
     './database-files/database-test/database-messages-test-js',
     './database-files/database-test/database-files-shared-js',
   );
-  db.loadUsersAndChannels();
+  await db.loadUsersAndChannels();
   const testpersoon: User = {
     user: 'testpersoon',
     hashed_pass: '123',
@@ -41,13 +41,13 @@ describe('CreateChannel test', () => {
     action: '',
   };
   const ws: MockIWebSocket = new MockIWebSocket('https://test');
-  it('adds a user and a channel to the database', () => {
-    db.loadUsersAndChannels();
+  it('adds a user and a channel to the database', async () => {
+    await db.loadUsersAndChannels();
     db.addUser(testpersoon);
-    db.saveUsersAndChannels();
-    db.loadUsersAndChannels();
-    createChannel(newChannel, db, ws);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
+    await db.loadUsersAndChannels();
+    await createChannel(newChannel, db, ws);
+    await db.saveUsersAndChannels();
     expect(db.getChannel(newChannel.channelID) !== undefined).toEqual(true);
     const channel = db.getChannel(newChannel.channelID);
     if (channel !== undefined) {
@@ -55,18 +55,18 @@ describe('CreateChannel test', () => {
       expect(['testpersoon']).toEqual(currChannelUsers);
     }
   });
-  it(`doesn't creates a channel twice`, () => {
-    db.loadUsersAndChannels();
-    createChannel(newChannel, db, ws);
-    db.saveUsersAndChannels();
+  it(`doesn't creates a channel twice`, async () => {
+    await db.loadUsersAndChannels();
+    await createChannel(newChannel, db, ws);
+    await db.saveUsersAndChannels();
     expect(db.channels.length).toEqual(1);
   });
-  it(`doesn't creates a channel when channelname is too long`, () => {
-    db.loadUsersAndChannels();
+  it(`doesn't creates a channel when channelname is too long`, async () => {
+    await db.loadUsersAndChannels();
     newChannel.channelID = 'sdkghcvjhbzldkbhclzkjbdclkzjbdclkzbdc';
     newChannel.channelName = 'sdkghcvjhbzldkbhclzkjbdclkzjbdclkzbdc';
-    createChannel(newChannel, db, ws);
-    db.saveUsersAndChannels();
+    await createChannel(newChannel, db, ws);
+    await db.saveUsersAndChannels();
     expect(db.channels.length).toEqual(1);
   });
 });

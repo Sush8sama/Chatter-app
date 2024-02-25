@@ -12,8 +12,8 @@ import type { IWebSocket } from '../protocol/ws-interface.mjs';
  * Creates a new channel.
  * Takes ChannelInfo, database and IWebSocket of user who creates channel as input.
  */
-export function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
-  db.loadUsersAndChannels();
+export async function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
+  await db.loadUsersAndChannels();
   const response: ChannelResponse = {
     goal: 'channel',
     message: '',
@@ -40,5 +40,5 @@ export function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
     response.message = `Failed to create channel '` + channel.channelName + `'. Reason: channel already exists.`;
   }
   sendData(JSON.stringify(response), 'ChannelResponse', ws);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
 }

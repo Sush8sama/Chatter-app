@@ -18,7 +18,7 @@ describe('we can give, get and remove files from the database', () => {
     db = new Query('', './database-files/database-test/database-messages-test', file_name);
   });
 
-  it('can add, get and remove a file to the database', () => {
+  it('can add, get and remove a file to the database', async () => {
     const user1: User = {
       user: 'user1',
       username: 'Kobe',
@@ -33,7 +33,7 @@ describe('we can give, get and remove files from the database', () => {
     const shared_file = Buffer.from([1, 2, 3, 4, 5]);
     db.addUser(user1);
     db.addChannel(channelTest);
-    db.addFile('testFile', 'channel1', shared_file);
+    await db.addFile('testFile', 'channel1', shared_file);
     expect(existsSync(file_name)).toEqual(true);
     const file = readFileSync(file_name + '/testFile.bin');
     expect(file).toEqual(shared_file);
@@ -41,7 +41,7 @@ describe('we can give, get and remove files from the database', () => {
     expect(db.getFile('testFile')).toEqual(shared_file);
     expect(db.removeFile('random')).toEqual(false);
     expect(existsSync(file_name + '/testFile.bin')).toEqual(true);
-    db.removeFile('testFile');
+    await db.removeFile('testFile');
     expect(existsSync(file_name + '/testFile.bin')).toEqual(false);
   });
 });

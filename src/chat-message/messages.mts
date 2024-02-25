@@ -21,12 +21,12 @@ export const availableColors: string[] = [
 export const white: string = '\x1b[37m';
 
 //handles message of type Messageinfo
-export function handleSendMessage(message: MessageInfo, db: Query, chatServer: ChatServer) {
-  db.loadUsersAndChannels();
+export async function handleSendMessage(message: MessageInfo, db: Query, chatServer: ChatServer) {
+  await db.loadUsersAndChannels();
   const channel_of_message = db.getChannel(message.channel);
   //if the person who it's send to doesn't exist, to-field is empty
   const getSender = db.getUser(message.sender);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
   if (channel_of_message === undefined) {
     //if channel doesn't exist, message doesn't get added to database
     console.log('Channel === undefined');
@@ -45,13 +45,18 @@ export function handleSendMessage(message: MessageInfo, db: Query, chatServer: C
       time: message.time,
       channel: channel_of_message.id,
     };
-    fixChannels(newMessage, db, channel_of_message);
-    sendToAllUsersInChannel(message, db, chatServer);
+    await fixChannels(newMessage, db, channel_of_message);
+    await sendToAllUsersInChannel(message, db, chatServer);
   }
 }
 
-export function handleSendPrivateMessage(message: MessageInfo, db: Query, chatServer: ChatServer, ws: IWebSocket) {
-  db.loadUsersAndChannels();
+export async function handleSendPrivateMessage(
+  message: MessageInfo,
+  db: Query,
+  chatServer: ChatServer,
+  ws: IWebSocket,
+) {
+  await db.loadUsersAndChannels();
   const channel_of_message = db.getChannel(message.channel);
   //if the person who it's send to doesn't exist, to-field is empty
   const target_person = message.to;
@@ -59,7 +64,7 @@ export function handleSendPrivateMessage(message: MessageInfo, db: Query, chatSe
   const getReceiver = db.getUser(message.to);
   const getSender = db.getUser(message.sender);
 
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
   if (channel_of_message === undefined) {
     //if channel doesn't exist, message doesn't get added to database
     console.log('Channel === undefined');
@@ -100,26 +105,26 @@ export function handleSendPrivateMessage(message: MessageInfo, db: Query, chatSe
           channel: channel_of_message.id,
           to: target_person,
         };
-        fixChannels(newMessage, db, channel_of_message);
-        sendToPrivateUserInChannel(message, db, chatServer);
+        await fixChannels(newMessage, db, channel_of_message);
+        await sendToPrivateUserInChannel(message, db, chatServer);
       }
     }
   }
 }
 
-function fixChannels(newMessage: Message, db: Query, channel_of_message: Channel) {
-  db.loadUsersAndChannels();
-  db.addMessage(newMessage);
+async function fixChannels(newMessage: Message, db: Query, channel_of_message: Channel) {
+  await db.loadUsersAndChannels();
+  await db.addMessage(newMessage);
   if (channel_of_message !== undefined) {
     channel_of_message.messages.push(newMessage.M_id);
     db.updateChannel(channel_of_message);
   }
-  db.storeAllMessages();
-  db.saveUsersAndChannels();
+  await db.storeAllMessages();
+  await db.saveUsersAndChannels();
 }
 
-function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
-  db.loadUsersAndChannels();
+async function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
+  await db.loadUsersAndChannels();
   let nickname = '';
   const currUser = db.getUser(message.sender);
   if (currUser !== undefined && currUser.username !== undefined) {
@@ -154,8 +159,8 @@ function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: Ch
   }
 }
 
-export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
-  db.loadUsersAndChannels();
+export async function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
+  await db.loadUsersAndChannels();
   let nickname = '';
   const currUser = db.getUser(message.sender);
   if (currUser !== undefined && currUser.username !== undefined) {

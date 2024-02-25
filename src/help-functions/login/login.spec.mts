@@ -71,12 +71,12 @@ const user2: User = {
 //also, this code is not very complex and can be evaluated by inspection
 //and these functions are not used in the chatserver, so any errors would only cause local (clientside) problems
 
-afterAll(() => {
+afterAll(async () => {
   chatServer.userOffline(user1.user);
   chatServer.userOffline(user2.user);
   db.removeUser(user1.user);
   db.removeUser(user2.user);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
 });
 
 describe('serverRegister', () => {
@@ -101,9 +101,9 @@ describe('serverRegister', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    expect(async () => {
       db.removeUser(user1.user);
-      serverRegister(register1, chatServer, ws, db);
+      await serverRegister(register1, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
@@ -117,9 +117,9 @@ describe('serverRegister', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    expect(async () => {
       db.removeUser(user2.user);
-      serverRegister(register2, chatServer, ws, db);
+      await serverRegister(register2, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
@@ -133,9 +133,9 @@ describe('serverRegister', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    expect(async () => {
       db.addUser(user1);
-      serverRegister(register1, chatServer, ws, db);
+      await serverRegister(register1, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
@@ -165,12 +165,12 @@ describe('serverLogin', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    expect(async () => {
       const login3: Login = {
         username: 'nonexistentuser',
         password: Number(user1.hashed_pass),
       };
-      serverLogin(login3, chatServer, ws, db);
+      await serverLogin(login3, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
@@ -188,10 +188,10 @@ describe('serverLogin', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    expect(async () => {
       db.addUser(user1);
       chatServer.userOffline(user1.user);
-      serverLogin(login1, chatServer, ws, db);
+      await serverLogin(login1, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
     expect(db.getUser(user1.user)?.last_seen).not.toEqual(user1.last_seen);
@@ -210,10 +210,10 @@ describe('serverLogin', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    expect(async () => {
       db.addUser(user1);
       chatServer.userOnline(user1.user, ws);
-      serverLogin(login1, chatServer, ws, db);
+      await serverLogin(login1, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
@@ -232,8 +232,8 @@ describe('serverLogin', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
-      serverLogin(login2, chatServer, ws, db);
+    expect(async () => {
+      await serverLogin(login2, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });

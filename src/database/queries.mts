@@ -1,9 +1,19 @@
 //@authors Kobe Raspoet, Abtin Mojarad, Yusuf Taskiran
 
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
+//import lockfile from 'proper-lockfile';
 import type { ChannelId, UserId, MessageId, UserNick, ChannelName, FileId } from '../protocol/proto.mjs';
-import { unlink, existsSync, readFileSync, readFile, writeFileSync, unlinkSync, writeFile } from 'fs';
-import { debug } from 'console';
+import {
+  unlink,
+  existsSync,
+  readFileSync,
+  readFile,
+  writeFileSync,
+  unlinkSync,
+  writeFile,
+  promises as fsPromises,
+} from 'fs';
+import { debug, error } from 'console';
 import { commandRegistry } from '../chat-client/user-commands.mjs';
 import { resolve } from 'path';
 
@@ -28,6 +38,9 @@ export class Query {
   channels: Channel[];
   //messages
   messsages = new Map<ChannelId, Message[]>();
+  //lock
+  private users_channelsLockPath: string;
+  private messages_p_channelLockPath: string[];
 
   constructor(database_clients_channels: string, database_messages: string, database_files: string) {
     this.database_clients_channels = database_clients_channels;
@@ -35,6 +48,8 @@ export class Query {
     this.database_files = database_files;
     this.users = [];
     this.channels = [];
+    this.users_channelsLockPath = '/team-07/database-files/database-clients-channels.json';
+    this.messages_p_channelLockPath = [];
   }
 
   /**
@@ -55,6 +70,30 @@ export class Query {
     });
   }
 
+  // async loadUsersAndChannels(): Promise<boolean> {
+  //   let users_channelsRelease: (() => Promise<void>) | undefined;
+
+  //   try {
+  //     // Acquire locks
+  //     users_channelsRelease = await lockfile.lock(this.users_channelsLockPath);
+
+  //     // Read users and channels
+  //     const usersData = await fsPromises.readFile(this.database_clients_channels + '/users.json', 'utf8');
+  //     const parsedUserData = JSON.parse(usersData) as DatabaseClientsChannels;
+  //     this.users = parsedUserData.clients;
+
+  //     return true;
+  //   } catch (error) {
+  //     console.error('Error parsing or reading files:', error);
+  //     throw new Error('Error loading users and channels');
+  //   } finally {
+  //     // Release the locks in the finally block to ensure they happen even if there's an error
+  //     if (users_channelsRelease) {
+  //       await users_channelsRelease();
+  //     }
+  //   }
+  // }
+
   /**
    * stores Users and Channels to database files
    */
@@ -63,6 +102,7 @@ export class Query {
   //   writeFileSync(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf-8');
   // }
 
+  // LOCK;
   async saveUsersAndChannels(): Promise<boolean> {
     return new Promise((resolve, reject) => {
       const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
@@ -74,6 +114,43 @@ export class Query {
       });
     });
   }
+
+  // async saveUsersAndChannels() {
+  //   const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
+  //   await fsPromises.writeFile(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8').catch((error) => {
+  //     console.error('Error writing file:', error);
+  //     throw new Error('Error saving users and channels');
+  //   });
+  //   return true;
+  // }
+
+  // async saveUsersAndChannels(): Promise<boolean> {
+  //   let users_channelsRelease: (() => Promise<void>) | undefined;
+
+  //   try {
+  //     // Acquire locks
+  //     users_channelsRelease = await lockfile.lock(this.users_channelsLockPath);
+
+  //     // Write users and channels
+  //     const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
+  //     await fsPromises
+  //       .writeFile(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8')
+  //       .catch((error) => {
+  //         console.error('Error writing file:', error);
+  //         throw new Error('Error saving users and channels');
+  //       });
+
+  //     return true;
+  //   } catch (error) {
+  //     console.error('Error parsing or reading files:', error);
+  //     throw new Error('Error loading users and channels');
+  //   } finally {
+  //     // Release the locks in the finally block to ensure they happen even if there's an error
+  //     if (users_channelsRelease) {
+  //       await users_channelsRelease();
+  //     }
+  //   }
+  // }
 
   /**
    * loads (maximum) count most recent messages from a channel out of the database file and returns them
@@ -98,6 +175,7 @@ export class Query {
   //   return parsedData.messages.slice(count < parsedData.messages.length ? -count : 0);
   // }
 
+  // LOCK
   async loadMessagesFrom(channel: ChannelId, count: number): Promise<Message[] | undefined> {
     return new Promise((resolve, reject) => {
       this.storeMessages(channel, 0)
@@ -106,7 +184,7 @@ export class Query {
             resolve(undefined);
           }
           if (!this.channels.some((c) => c.id === channel)) {
-            debug('channel does not exits');
+            debug('channel does not exist');
             resolve(undefined);
           }
           readFile(this.database_messages + '/' + channel + '.json', 'utf-8', (err, data) => {
@@ -178,6 +256,7 @@ export class Query {
   //   }
   // }
 
+  // LOCK
   async storeMessages(channel: ChannelId, count: number): Promise<boolean> {
     return new Promise((resolve, reject) => {
       if (!this.channels.some((c) => c.id === channel)) {
@@ -638,7 +717,7 @@ export class Query {
   async getMessage(message: MessageId, channel: ChannelId): Promise<Message | undefined> {
     return new Promise((resolve, reject) => {
       if (!this.channels.some((c) => c.id === channel)) {
-        debug('channel does not exits');
+        debug('channel does not exist');
         resolve(undefined);
       }
       //check if in recent messages
@@ -836,6 +915,56 @@ export class Query {
    * deletes inactive users and channels from the database
    * @param online_users: id's off users that are currently online
    */
+  //   async databasePurge(online_users: UserId[]) {
+  //     const parsedData: DatabaseClientsChannels = { channels: this.channels, clients: this.users };
+  //     for (const client of parsedData.clients) {
+  //       //check if currently online
+  //       if (online_users.includes(client.user)) {
+  //         break;
+  //       }
+  //       const last_seen_date = new Date(client.last_seen);
+  //       const last_seen_time = last_seen_date.getTime();
+  //       const currTime = new Date().getTime();
+  //       if (currTime - last_seen_time >= PURGE_TIME) {
+  //         for (const channelID of client.channels) {
+  //           this.deleteInactiveUserFromChannel(parsedData, channelID, client.user);
+  //         }
+  //         // use the removeUser function
+  //         const indexOfClient = parsedData.clients.indexOf(client);
+  //         parsedData.clients.splice(indexOfClient);
+  //         for (const user of parsedData.clients) {
+  //           user.friends = user.friends.filter((id) => id !== client.user);
+  //           user.invites = user.invites.filter((inv) => inv.user !== client.user);
+  //           user.friend_requests = user.friend_requests.filter((id) => id !== client.user);
+  //         }
+  //       }
+  //     }
+  //     // delete inactive channel (i.e channels without any users)
+  //     for (const channel of parsedData.channels) {
+  //       if (channel.users.length === 0) {
+  //         if (existsSync(this.database_messages + '/' + channel.id + '.json'))
+  //           unlinkSync(this.database_messages + '/' + channel.id + '.json');
+  //         for (const file of channel.files) {
+  //           await this.removeFile(file);
+  //         }
+  //         // remove the inactive channel
+  //         const indexOfChannel = parsedData.channels.indexOf(channel);
+  //         parsedData.channels.splice(indexOfChannel);
+  //         for (const user of parsedData.clients) {
+  //           user.channels = user.channels.filter((c) => c !== channel.id);
+  //           user.invites = user.invites.filter((inv) => inv.channel !== channel.id);
+  //         }
+  //       }
+  //     }
+  //     writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
+  //     await this.loadUsersAndChannels()
+  //       .then(() => {})
+  //       .catch((error) => {
+  //         console.log(error);
+  //       });
+  //     return;
+  //   }
+
   async databasePurge(online_users: UserId[]) {
     const parsedData: DatabaseClientsChannels = { channels: this.channels, clients: this.users };
     for (const client of parsedData.clients) {
@@ -878,11 +1007,7 @@ export class Query {
       }
     }
     writeFileSync(this.database_clients_channels, JSON.stringify(parsedData, null, 2), 'utf-8');
-    this.loadUsersAndChannels()
-      .then(() => {})
-      .catch((error) => {
-        console.log(error);
-      });
+    await this.loadUsersAndChannels();
     return;
   }
 }

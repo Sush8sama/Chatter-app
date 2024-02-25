@@ -70,24 +70,24 @@ describe('ChatServer', () => {
     expect(parsed).toEqual(test);
     expect(receivedData).toEqual(['data', 'data']);
   });
-  it('loads the database', () => {
+  it('loads the database', async () => {
     const spy = vitest.spyOn(db, 'loadUsersAndChannels');
-    chatServer.onServerStart();
+    await chatServer.onServerStart();
     expect(spy).toHaveBeenCalled();
   });
-  it('saves the database', () => {
+  it('saves the database', async () => {
     const spy = vitest.spyOn(db, 'saveUsersAndChannels');
-    chatServer.onServerClose();
+    await chatServer.onServerClose();
     expect(spy).toHaveBeenCalled();
   });
-  it('purges the database', () => {
+  it('purges the database', async () => {
     const spy = vitest.spyOn(db, 'databasePurge');
-    chatServer.onServerStart();
+    await chatServer.onServerStart();
     expect(spy).toHaveBeenCalled();
   });
-  it('purges the database every day', () => {
+  it('purges the database every day', async () => {
     const spy = vitest.spyOn(global, 'setInterval');
-    chatServer.onServerStart();
+    await chatServer.onServerStart();
     expect(spy).toHaveBeenCalled();
   });
   //placeholder test
@@ -97,15 +97,15 @@ describe('ChatServer', () => {
     expect(spy).toHaveBeenCalled();
   });
   // placeholder test
-  it('debugs on server start', () => {
+  it('debugs on server start', async () => {
     const spy = vitest.spyOn(chatServer, 'onServerStart');
-    chatServer.onServerStart();
+    await chatServer.onServerStart();
     expect(spy).toHaveBeenCalled();
   });
   // placeholder test
-  it('debugs on server close', () => {
+  it('debugs on server close', async () => {
     const spy = vitest.spyOn(chatServer, 'onServerClose');
-    chatServer.onServerClose();
+    await chatServer.onServerClose();
     expect(spy).toHaveBeenCalled();
   });
   // placeholder test

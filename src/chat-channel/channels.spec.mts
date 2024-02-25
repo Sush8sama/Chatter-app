@@ -44,11 +44,11 @@ describe('JoinChannel test', () => {
     invites: [],
     last_seen: 'today',
   };
-  it('adds a user and a channel to the database', () => {
-    db.loadUsersAndChannels();
+  it('adds a user and a channel to the database', async () => {
+    await db.loadUsersAndChannels();
     db.addUser(newUser);
     db.addChannel(newChannel);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     const channel: ChannelInfo = {
       channelName: newChannel.name,
       channelID: newChannel.id,
@@ -57,7 +57,7 @@ describe('JoinChannel test', () => {
     };
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://qhdfgjhskdbv'));
-    joinChannel(channel, db, ws, cs);
+    await joinChannel(channel, db, ws, cs);
     expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
@@ -68,10 +68,10 @@ describe('JoinChannel test', () => {
       const currUserChannels = db.getUser(newUser.user)!.channels;
       expect(['channelID']).toEqual(currUserChannels);
     }
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
   });
-  it(`doesn't add a user twice`, () => {
-    db.loadUsersAndChannels();
+  it(`doesn't add a user twice`, async () => {
+    await db.loadUsersAndChannels();
     const channel: ChannelInfo = {
       channelName: newChannel.name,
       channelID: newChannel.id,
@@ -80,14 +80,14 @@ describe('JoinChannel test', () => {
     };
     const ws: MockIWebSocket = new MockIWebSocket('https://tesdft');
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://qhddffgjhskdbv'));
-    joinChannel(channel, db, ws, cs);
+    await joinChannel(channel, db, ws, cs);
     const channelTest = db.channels[0];
     if (channelTest !== undefined) {
       expect(channelTest.users.length).toEqual(1);
     }
   });
-  it('adds a second user to the same channel', () => {
-    db.loadUsersAndChannels();
+  it('adds a second user to the same channel', async () => {
+    await db.loadUsersAndChannels();
     const newChannel: Channel = {
       name: 'channel',
       id: 'channelID',
@@ -116,14 +116,14 @@ describe('JoinChannel test', () => {
     db.addUser(newUser);
     db.addUser(secondUser);
     db.addChannel(newChannel);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user2', action: 'join' };
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://shdgvc'));
-    joinChannel(channel, db, ws, cs);
-    joinChannel(channel2, db, ws, cs);
-    db.saveUsersAndChannels();
+    await joinChannel(channel, db, ws, cs);
+    await joinChannel(channel2, db, ws, cs);
+    await db.saveUsersAndChannels();
     expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
@@ -137,13 +137,13 @@ describe('JoinChannel test', () => {
   });
 });
 
-describe('LeaveChannel test', () => {
+describe('LeaveChannel test', async () => {
   const db: Query = new Query(
     file_name_join,
     './database-files/database-test/database-clients-channels',
     './database-files/database-test/database-files-shared-js',
   );
-  it('removes user1 from the channel', () => {
+  it('removes user1 from the channel', async () => {
     const newChannel: Channel = {
       name: 'channel',
       id: 'channelID',
@@ -151,11 +151,11 @@ describe('LeaveChannel test', () => {
       messages: [],
       files: [],
     };
-    db.loadUsersAndChannels();
+    await db.loadUsersAndChannels();
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://dsxfcgh'));
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'leave' };
-    leaveChannel(channel2, db, ws, cs);
+    await leaveChannel(channel2, db, ws, cs);
     expect(db.getChannel(newChannel.id) !== undefined).toEqual(true);
     const currChannel = db.getChannel(newChannel.id);
     if (currChannel !== undefined) {
@@ -168,20 +168,20 @@ describe('LeaveChannel test', () => {
       const currUserChannels = currUser.channels;
       expect(currUserChannels).toEqual([]);
     }
-    leaveChannel(channel2, db, ws, cs);
+    await leaveChannel(channel2, db, ws, cs);
     const channel3: ChannelInfo = { channelName: 'channel2', channelID: 'channel2ID', user: 'user1', action: 'leave' };
-    leaveChannel(channel3, db, ws, cs);
+    await leaveChannel(channel3, db, ws, cs);
   });
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
 });
 
-describe('OpenChannel Test', () => {
+describe('OpenChannel Test', async () => {
   const db: Query = new Query(
     file_name_open,
     './database-files/database-test/database-channels-test/messages',
     './database-files/database-test/database-files-shared-js',
   );
-  db.loadUsersAndChannels();
+  await db.loadUsersAndChannels();
   const newChannel: Channel = {
     name: 'channel',
     id: 'channelID',
@@ -224,15 +224,15 @@ describe('OpenChannel Test', () => {
   };
   db.addUser(newUser);
   db.addChannel(newChannel);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
   const ws: MockIWebSocket = new MockIWebSocket('https://gfchvjbjn');
   const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://ddxtcfvghjbkn'));
   db.joinChannel(newUser.user, newChannel.id);
-  db.addMessage(newMessge);
-  db.addMessage(newPMessage);
-  db.storeAllMessages();
-  it(`doesn't throw an error when open channel is used`, () => {
-    db.saveUsersAndChannels();
+  await db.addMessage(newMessge);
+  await db.addMessage(newPMessage);
+  await db.storeAllMessages();
+  it(`doesn't throw an error when open channel is used`, async () => {
+    await db.saveUsersAndChannels();
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'open' };
     const channel3: ChannelInfo = {
       channelName: 'channel',
@@ -246,22 +246,22 @@ describe('OpenChannel Test', () => {
       user: 'user1',
       action: 'open',
     };
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     expect(openChannel(channel2, db, ws, cs)).toEqual(true);
     expect(openChannel(channel3, db, ws, cs)).toEqual(false);
     expect(openChannel(channel4, db, ws, cs)).toEqual(false);
-    db.removeMessage(newPMessage.M_id, newChannel.id);
-    db.removeMessage(newMessge.M_id, newChannel.id);
+    await db.removeMessage(newPMessage.M_id, newChannel.id);
+    await db.removeMessage(newMessge.M_id, newChannel.id);
   });
 });
 
-describe('CloseChannel Test', () => {
+describe('CloseChannel Test', async () => {
   const db: Query = new Query(
     file_name_open,
     './database-files/database-test/database-clients-channels',
     './database-files/database-test/database-files-shared-js',
   );
-  db.loadUsersAndChannels();
+  await db.loadUsersAndChannels();
   const newChannel: Channel = {
     name: 'channel',
     id: 'channelID',
@@ -289,13 +289,13 @@ describe('CloseChannel Test', () => {
   };
   db.addUser(newUser);
   db.addChannel(newChannel);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
   const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
   const ws: MockIWebSocket = new MockIWebSocket('https://gfchvbjn');
   const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://ddxtcfghjbkn'));
-  joinChannel(channel, db, ws, cs);
-  it(`doesn't throw an error when user opens channel is used`, () => {
-    db.saveUsersAndChannels();
+  await joinChannel(channel, db, ws, cs);
+  it(`doesn't throw an error when user opens channel is used`, async () => {
+    await db.saveUsersAndChannels();
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'open' };
     const channel3: ChannelInfo = {
       channelName: 'channel',

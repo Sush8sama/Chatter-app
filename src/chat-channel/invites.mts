@@ -8,8 +8,8 @@ import type { InviteInfo, InviteResponse } from '../help-functions/type-parsing/
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 import { joinChannel, type ChannelInfo } from './channels.mjs';
 
-export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
-  db.loadUsersAndChannels();
+export async function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+  await db.loadUsersAndChannels();
   let response: InviteResponse;
   const sender = db.getUser(request.sender);
   const receiver = db.getUser(request.receiver);
@@ -47,18 +47,18 @@ export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: C
     receiver.invites = [];
     receiver.invites.push(invite);
     db.updateUser(receiver);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     response = {
       goal: 'inviteFriend',
       message: `Succesfully sent invite to '${request.receiver}'.`,
     };
-    sendInviteToFriend(request, db, cs);
+    await sendInviteToFriend(request, db, cs);
     sendData(JSON.stringify(response), 'InviteResponse', ws);
   }
 }
 
-export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
-  db.loadUsersAndChannels();
+export async function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+  await db.loadUsersAndChannels();
   let response: InviteResponse;
   const sender = db.getUser(request.sender);
   if (sender !== undefined) {
@@ -92,27 +92,27 @@ export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs:
     } else if (wasInvited[0] !== undefined) {
       sender.invites.splice(sender.invites.indexOf(wasInvited[0], 0), 1);
       db.updateUser(sender);
-      db.saveUsersAndChannels();
+      await db.saveUsersAndChannels();
       response = {
         goal: 'acceptInvite',
         message: `You accepted the invite for channel '${request.channel}'.`,
       };
       sendData(JSON.stringify(response), 'InviteResponse', ws);
-      sendInviteToFriend(request, db, cs);
+      await sendInviteToFriend(request, db, cs);
       const channelInfo: ChannelInfo = {
         channelName: channel.name,
         channelID: channel.id,
         user: sender.user,
         action: 'join',
       };
-      joinChannel(channelInfo, db, ws, cs);
+      await joinChannel(channelInfo, db, ws, cs);
       return;
     }
   }
 }
 
-function sendInviteToFriend(request: InviteInfo, db: Query, chatServer: ChatServer) {
-  db.loadUsersAndChannels();
+async function sendInviteToFriend(request: InviteInfo, db: Query, chatServer: ChatServer) {
+  await db.loadUsersAndChannels();
   let message = '';
   if (request.action === 'invite') {
     message = `'${request.sender}' sent you an invite to join channel '${request.channel}'. Type 'accept_invite ${request.channel}' to accept the invite.`;

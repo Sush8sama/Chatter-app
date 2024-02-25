@@ -73,7 +73,7 @@ export function preParseMessage(data: RawData): [string, Uint8Array] {
  * Calls the correct function to handle the data.
  * A ChatServer and IWebSocket can be used if needed.
  */
-export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
+export async function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
   const db = chatServer.db;
   const preParsed = preParseMessage(data);
   const [type, bytes] = preParsed;
@@ -106,7 +106,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     case 'RequestFile': {
       const parsed = RequestFile.parse(JSON.parse(string));
-      handleFileRequest(parsed, chatServer, ws);
+      await handleFileRequest(parsed, chatServer, ws);
       return;
     }
     case 'ChannelInfoSchema': {
@@ -117,19 +117,19 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       }
       switch (channel.action) {
         case 'join':
-          joinChannel(channel, db, ws, chatServer);
+          await joinChannel(channel, db, ws, chatServer);
           break;
         case 'leave':
-          leaveChannel(channel, db, ws, chatServer);
+          await leaveChannel(channel, db, ws, chatServer);
           break;
         case 'create':
           createChannel(channel, db, ws);
           break;
         case 'open':
-          openChannel(channel, db, ws, chatServer);
+          await openChannel(channel, db, ws, chatServer);
           break;
         case 'close':
-          closeChannel(channel, db, ws);
+          await closeChannel(channel, db, ws);
           break;
       }
       return;
@@ -192,12 +192,12 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
     }
     case 'Login': {
       const parsed = Login.parse(JSON.parse(string));
-      serverLogin(parsed, chatServer, ws, db);
+      await serverLogin(parsed, chatServer, ws, db);
       return;
     }
     case 'Register': {
       const parsed = Register.parse(JSON.parse(string));
-      serverRegister(parsed, chatServer, ws, db);
+      await serverRegister(parsed, chatServer, ws, db);
       return;
     }
     case 'LogoutInfo': {
@@ -212,7 +212,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       const parsed = MessageLookup.parse(JSON.parse(string));
       const currUser = chatServer.getUserByWs(ws);
       if (currUser === undefined) return;
-      messageLookupWithDB(parsed.time, parsed.channel, currUser, db, ws);
+      await messageLookupWithDB(parsed.time, parsed.channel, currUser, db, ws);
       return;
     }
     case 'FriendInfo': {
@@ -223,13 +223,13 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       }
       switch (friend.action) {
         case 'add':
-          addFriend(friend, db, ws, chatServer);
+          await addFriend(friend, db, ws, chatServer);
           break;
         case 'accept':
-          acceptFriend(friend, db, ws, chatServer);
+          await acceptFriend(friend, db, ws, chatServer);
           break;
         case 'remove':
-          removeFriend(friend, db, ws, chatServer);
+          await removeFriend(friend, db, ws, chatServer);
           break;
       }
       return;

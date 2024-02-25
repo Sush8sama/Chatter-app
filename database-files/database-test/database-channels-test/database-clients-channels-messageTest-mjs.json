@@ -1,4 +1,58 @@
 {
-  "clients": [],
-  "channels": []
+  "clients": [
+    {
+      "user": "user1",
+      "hashed_pass": "paswoord",
+      "channels": [],
+      "friends": [
+        "user2"
+      ],
+      "friend_requests": [],
+      "invites": [],
+      "last_seen": "today"
+    },
+    {
+      "user": "user2",
+      "hashed_pass": "paswoord2",
+      "channels": [
+        "channelID"
+      ],
+      "friends": [
+        "user1"
+      ],
+      "friend_requests": [],
+      "invites": [],
+      "last_seen": "today"
+    },
+    {
+      "user": "user5",
+      "hashed_pass": "paswoord",
+      "channels": [],
+      "friends": [],
+      "friend_requests": [],
+      "invites": [],
+      "last_seen": "today"
+    }
+  ],
+  "channels": [
+    {
+      "name": "channel",
+      "id": "channelID",
+      "users": [
+        "user2"
+      ],
+      "messages": [
+        "TestId2",
+        "TestId2",
+        "TestId100",
+        "TestId100"
+      ],
+      "files": []
+    }
+  ]
+}d100"
+      ],
+      "files": []
+    }
+  ]
 }
