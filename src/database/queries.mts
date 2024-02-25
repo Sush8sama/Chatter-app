@@ -176,26 +176,67 @@ export class Query {
   // }
 
   // LOCK
+  // async loadMessagesFrom(channel: ChannelId, count: number): Promise<Message[] | undefined> {
+  //   return new Promise((resolve, reject) => {
+  //     this.storeMessages(channel, 0)
+  //       .then(() => {
+  //         if (!existsSync(this.database_messages + '/' + channel + '.json')) {
+  //           resolve(undefined);
+  //         }
+  //         if (!this.channels.some((c) => c.id === channel)) {
+  //           debug('channel does not exist');
+  //           resolve(undefined);
+  //         }
+  //         readFile(this.database_messages + '/' + channel + '.json', 'utf-8', (err, data) => {
+  //           if (err) {
+  //             reject(err);
+  //           }
+  //           const parsedData = JSON.parse(data) as DatabaseMessages;
+  //           if (count === -1) {
+  //             resolve(parsedData.messages);
+  //           }
+  //           resolve(parsedData.messages.slice(count < parsedData.messages.length ? -count : 0));
+  //         });
+  //       })
+  //       .catch((error) => {
+  //         reject(error);
+  //       });
+  //   });
+  // }
+
   async loadMessagesFrom(channel: ChannelId, count: number): Promise<Message[] | undefined> {
     return new Promise((resolve, reject) => {
       this.storeMessages(channel, 0)
         .then(() => {
-          if (!existsSync(this.database_messages + '/' + channel + '.json')) {
+          const filePath = this.database_messages + '/' + channel + '.json';
+
+          if (!existsSync(filePath)) {
             resolve(undefined);
+            return;
           }
+
           if (!this.channels.some((c) => c.id === channel)) {
             debug('channel does not exist');
             resolve(undefined);
+            return;
           }
-          readFile(this.database_messages + '/' + channel + '.json', 'utf-8', (err, data) => {
+
+          readFile(filePath, 'utf-8', (err, data) => {
             if (err) {
               reject(err);
+              return;
             }
-            const parsedData = JSON.parse(data) as DatabaseMessages;
-            if (count === -1) {
-              resolve(parsedData.messages);
+
+            try {
+              const parsedData = JSON.parse(data) as DatabaseMessages;
+              if (count === -1) {
+                resolve(parsedData.messages);
+              } else {
+                resolve(parsedData.messages.slice(count < parsedData.messages.length ? -count : 0));
+              }
+            } catch (error) {
+              reject(error);
             }
-            resolve(parsedData.messages.slice(count < parsedData.messages.length ? -count : 0));
           });
         })
         .catch((error) => {
@@ -502,42 +543,90 @@ export class Query {
   //   return false;
   // }
 
+  // async removeMessage(message: MessageId, channel: ChannelId): Promise<boolean> {
+  //   return new Promise((resolve, reject) => {
+  //     if (!this.channels.some((c) => c.id === channel)) {
+  //       debug('channel does not exits');
+  //       resolve(false);
+  //     }
+  //     //check if in recent messages
+  //     if (this.messsages.get(channel)?.some((m) => m.M_id === message)) {
+  //       this.messsages.get(channel)?.filter((m) => m.M_id !== message);
+  //       resolve(true);
+  //     } else if (existsSync(this.database_messages + '/' + channel + '.json')) {
+  //       readFile(this.database_messages + '/' + channel + '.json', 'utf8', (err, current_file) => {
+  //         if (err) {
+  //           reject(err);
+  //         }
+  //         const current_database = JSON.parse(current_file) as DatabaseMessages;
+  //         const len = current_database.messages.length;
+  //         //filter out messages with the same id as input
+  //         current_database.messages = current_database.messages.filter((msg) => msg.M_id !== message);
+  //         //if there were messages with the same id, write the filtered result to the file
+  //         if (len !== current_database.messages.length) {
+  //           writeFile(
+  //             this.database_messages + '/' + channel + '.json',
+  //             JSON.stringify(current_database, undefined, 2),
+  //             (err) => {
+  //               if (err) {
+  //                 reject(err);
+  //               }
+  //               resolve(true);
+  //             },
+  //           );
+  //         }
+  //         resolve(false);
+  //       });
+  //     }
+  //     resolve(false);
+  //   });
+  // }
+
   async removeMessage(message: MessageId, channel: ChannelId): Promise<boolean> {
     return new Promise((resolve, reject) => {
       if (!this.channels.some((c) => c.id === channel)) {
-        debug('channel does not exits');
+        debug('channel does not exist');
         resolve(false);
-      }
-      //check if in recent messages
-      if (this.messsages.get(channel)?.some((m) => m.M_id === message)) {
-        this.messsages.get(channel)?.filter((m) => m.M_id !== message);
-        resolve(true);
-      } else if (existsSync(this.database_messages + '/' + channel + '.json')) {
-        readFile(this.database_messages + '/' + channel + '.json', 'utf8', (err, current_file) => {
-          if (err) {
-            reject(err);
-          }
-          const current_database = JSON.parse(current_file) as DatabaseMessages;
-          const len = current_database.messages.length;
-          //filter out messages with the same id as input
-          current_database.messages = current_database.messages.filter((msg) => msg.M_id !== message);
-          //if there were messages with the same id, write the filtered result to the file
-          if (len !== current_database.messages.length) {
-            writeFile(
-              this.database_messages + '/' + channel + '.json',
-              JSON.stringify(current_database, undefined, 2),
-              (err) => {
-                if (err) {
-                  reject(err);
+      } else {
+        // Check if in recent messages
+        const recentMessages = this.messsages.get(channel);
+        if (recentMessages && recentMessages.some((m) => m.M_id === message)) {
+          this.messsages.set(
+            channel,
+            recentMessages.filter((m) => m.M_id !== message),
+          );
+          resolve(true);
+        } else {
+          // Check if in file
+          const filePath = this.database_messages + '/' + channel + '.json';
+          if (existsSync(filePath)) {
+            readFile(filePath, 'utf8', (err, current_file) => {
+              if (err) {
+                reject(err);
+              } else {
+                const current_database = JSON.parse(current_file) as DatabaseMessages;
+                const len = current_database.messages.length;
+                // Filter out messages with the same id as input
+                current_database.messages = current_database.messages.filter((msg) => msg.M_id !== message);
+                // If there were messages with the same id, write the filtered result to the file
+                if (len !== current_database.messages.length) {
+                  writeFile(filePath, JSON.stringify(current_database, undefined, 2), (err) => {
+                    if (err) {
+                      reject(err);
+                    } else {
+                      resolve(true);
+                    }
+                  });
+                } else {
+                  resolve(false);
                 }
-                resolve(true);
-              },
-            );
+              }
+            });
+          } else {
+            resolve(false);
           }
-          resolve(false);
-        });
+        }
       }
-      resolve(false);
     });
   }
 
@@ -645,20 +734,45 @@ export class Query {
   //   return true;
   // }
 
+  // async removeFile(id: FileId): Promise<boolean> {
+  //   return new Promise((resolve, reject) => {
+  //     if (!existsSync(this.database_files + '/' + id + '.bin')) resolve(false);
+  //     //remove file from channels
+  //     for (const channel of this.channels) {
+  //       channel.files = channel.files.filter((f) => f !== id);
+  //     }
+  //     //remove file itself
+  //     unlink(this.database_files + '/' + id + '.bin', (err) => {
+  //       if (err) {
+  //         reject(err);
+  //       }
+  //     });
+  //     resolve(true);
+  //   });
+  // }
+
   async removeFile(id: FileId): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      if (!existsSync(this.database_files + '/' + id + '.bin')) resolve(false);
-      //remove file from channels
+      const filePath = this.database_files + '/' + id + '.bin';
+
+      if (!existsSync(filePath)) {
+        resolve(false);
+        return;
+      }
+
+      // Remove file from channels
       for (const channel of this.channels) {
         channel.files = channel.files.filter((f) => f !== id);
       }
-      //remove file itself
-      unlink(this.database_files + '/' + id + '.bin', (err) => {
+
+      // Remove file itself
+      unlink(filePath, (err) => {
         if (err) {
           reject(err);
+        } else {
+          resolve(true);
         }
       });
-      resolve(true);
     });
   }
 
@@ -714,26 +828,58 @@ export class Query {
   //   return undefined;
   // }
 
+  // async getMessage(message: MessageId, channel: ChannelId): Promise<Message | undefined> {
+  //   return new Promise((resolve, reject) => {
+  //     if (!this.channels.some((c) => c.id === channel)) {
+  //       debug('channel does not exist');
+  //       resolve(undefined);
+  //     }
+  //     //check if in recent messages
+  //     if (this.messsages.get(channel)?.some((m) => m.M_id === message)) {
+  //       resolve(this.messsages.get(channel)?.filter((m) => m.M_id === message)[0]);
+  //     } else if (existsSync(this.database_messages + '/' + channel + '.json')) {
+  //       readFile(this.database_messages + '/' + channel + '.json', 'utf8', (err, current_file) => {
+  //         if (err) {
+  //           reject(err);
+  //         }
+  //         const current_database = JSON.parse(current_file) as DatabaseMessages;
+  //         //filter out messages with the same id as input
+  //         resolve(current_database.messages.filter((msg) => msg.M_id === message)[0]);
+  //       });
+  //     }
+  //     resolve(undefined);
+  //   });
+  // }
+
   async getMessage(message: MessageId, channel: ChannelId): Promise<Message | undefined> {
     return new Promise((resolve, reject) => {
       if (!this.channels.some((c) => c.id === channel)) {
         debug('channel does not exist');
         resolve(undefined);
-      }
-      //check if in recent messages
-      if (this.messsages.get(channel)?.some((m) => m.M_id === message)) {
-        resolve(this.messsages.get(channel)?.filter((m) => m.M_id === message)[0]);
-      } else if (existsSync(this.database_messages + '/' + channel + '.json')) {
-        readFile(this.database_messages + '/' + channel + '.json', 'utf8', (err, current_file) => {
-          if (err) {
-            reject(err);
+      } else {
+        // Check if in recent messages
+        const recentMessages = this.messsages.get(channel);
+        if (recentMessages && recentMessages.some((m) => m.M_id === message)) {
+          resolve(recentMessages.filter((m) => m.M_id === message)[0]);
+        } else {
+          // Check if in file
+          const filePath = this.database_messages + '/' + channel + '.json';
+          if (existsSync(filePath)) {
+            readFile(filePath, 'utf8', (err, current_file) => {
+              if (err) {
+                reject(err);
+              } else {
+                const current_database = JSON.parse(current_file) as DatabaseMessages;
+                // Filter out messages with the same id as input
+                const foundMessage = current_database.messages.find((msg) => msg.M_id === message);
+                resolve(foundMessage);
+              }
+            });
+          } else {
+            resolve(undefined);
           }
-          const current_database = JSON.parse(current_file) as DatabaseMessages;
-          //filter out messages with the same id as input
-          resolve(current_database.messages.filter((msg) => msg.M_id === message)[0]);
-        });
+        }
       }
-      resolve(undefined);
     });
   }
 
@@ -783,17 +929,33 @@ export class Query {
   //   return undefined;
   // }
 
+  // async getFile(id: FileId): Promise<Buffer | undefined> {
+  //   return new Promise((resolve, reject) => {
+  //     if (existsSync(this.database_files + '/' + id + '.bin')) {
+  //       readFile(this.database_files + '/' + id + '.bin', (err, data) => {
+  //         if (err) {
+  //           reject(err);
+  //         }
+  //         resolve(data);
+  //       });
+  //     }
+  //     resolve(undefined);
+  //   });
+  // }
+
   async getFile(id: FileId): Promise<Buffer | undefined> {
     return new Promise((resolve, reject) => {
       if (existsSync(this.database_files + '/' + id + '.bin')) {
         readFile(this.database_files + '/' + id + '.bin', (err, data) => {
           if (err) {
             reject(err);
+          } else {
+            resolve(Buffer.from(data));
           }
-          resolve(data);
         });
+      } else {
+        resolve(undefined);
       }
-      resolve(undefined);
     });
   }
 

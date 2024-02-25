@@ -4,7 +4,7 @@
 import { expect, describe, it, beforeEach } from 'vitest';
 import type { User, Channel } from './interfaces.mjs';
 import { Query } from './queries.mjs';
-import { readFileSync, existsSync } from 'fs';
+import { readFileSync, existsSync, readFile } from 'fs';
 
 let db: Query;
 let file_name: string;
@@ -35,11 +35,21 @@ describe('we can give, get and remove files from the database', () => {
     db.addChannel(channelTest);
     await db.addFile('testFile', 'channel1', shared_file);
     expect(existsSync(file_name)).toEqual(true);
-    const file = readFileSync(file_name + '/testFile.bin');
+    // const file = readFileSync(file_name + '/testFile.bin');
+    // Use a promise to await the result of readFile
+    const file = await new Promise<Buffer | undefined>((resolve, reject) => {
+      readFile(file_name + '/testFile.bin', (err, data) => {
+        if (err) {
+          console.error(err);
+          reject(err);
+        }
+        resolve(data);
+      });
+    });
     expect(file).toEqual(shared_file);
-    expect(db.getFile('random')).toEqual(undefined);
-    expect(db.getFile('testFile')).toEqual(shared_file);
-    expect(db.removeFile('random')).toEqual(false);
+    expect(await db.getFile('random')).toEqual(undefined);
+    expect(await db.getFile('testFile')).toEqual(shared_file);
+    expect(await db.removeFile('random')).toEqual(false);
     expect(existsSync(file_name + '/testFile.bin')).toEqual(true);
     await db.removeFile('testFile');
     expect(existsSync(file_name + '/testFile.bin')).toEqual(false);
