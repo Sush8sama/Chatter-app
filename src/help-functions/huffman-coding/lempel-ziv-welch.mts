@@ -36,6 +36,11 @@ function readableToString(readable: Readable, callback: CallbackType): void {
   });
 }
 
+/**
+ * Encodes the text using LZW encoding algorithm
+ * @param text : Readable of text (ASCII) you want to compress
+ * @returns a Promise of the compressed veresion of the data
+ */
 export function encode(text: Readable): Promise<encoded_lzw_type> {
   return new Promise((resolve, reject) => {
     readableToString(text, (err, data) => {
@@ -46,13 +51,17 @@ export function encode(text: Readable): Promise<encoded_lzw_type> {
         if (data === null) {
           reject('data null');
         }
+        //create initial dictionnary
         const dict = initialize_encoding_dict();
+        //current code length
         let nBits = 8;
         let next = 256; // next code
         const encoded: number[] = []; // result
         let current_sequence = '';
         let next_sequence = '';
+        // boolean to indicate increase of code length is required
         let size_increase_next_step = false;
+        // loop over characters, apply LZW
         for (const char of String(data).split('')) {
           next_sequence = current_sequence + char;
           if (dict.has(next_sequence)) {
@@ -65,29 +74,35 @@ export function encode(text: Readable): Promise<encoded_lzw_type> {
               // -1 represents a code size increase
               encoded.push(-1);
             }
+            // check if code length would exceed the MAX_CODE_SIZE or not
             if (next >= 2 ** nBits && nBits < MAX_CODE_SIZE) {
               nBits += 1;
+              // put a -1 next iteration to indicate this increase
               size_increase_next_step = true;
             }
             //only add new code to dict if it can be represented with max MAX_CODE_SIZE bits
             if (next < nBits ** MAX_CODE_SIZE) {
               dict.set(next_sequence, next++);
-            } // add new substring to dict
-
+            }
             current_sequence = char;
           }
         }
-        // check if there is still data left over
+        // check if there is still data left over, add it to result
         if (current_sequence !== '') {
           encoded.push(Number(dict.get(current_sequence)));
         }
-
+        // return the compressed data in byte format (Uint8Array)
         resolve(convert_to_bytes(encoded));
       }
     });
   });
 }
 
+/**
+ * converts number array to byte array
+ * @param encoded : array with (positive) numbers with bit-length starting at 8 (number -1 indicates rest of the array has increased bit-length per number)
+ * @returns a byte array containing the numbers
+ */
 export function convert_to_bytes(encoded: number[]): Uint8Array {
   const writer = new BitWriter();
   let size = 8;
@@ -109,6 +124,12 @@ export function convert_to_bytes(encoded: number[]): Uint8Array {
   return result;
 }
 
+/**
+ * converts a number to a binary representation of a given length
+ * @param code : the number
+ * @param nBits : the length of the binary representation
+ * @returns a string of the bit sequence
+ */
 export function convert_to_binary(code: number, nBits: number): string {
   let result = (code >>> 0).toString(2);
   if (result.length < nBits) {
@@ -117,8 +138,14 @@ export function convert_to_binary(code: number, nBits: number): string {
   return result;
 }
 
-export function decode(encoded_data: encoded_lzw_type) {
+/**
+ * decodes compressed data using LZW
+ * @param encoded_data : the compressed data resulting from the encode function
+ * @returns a string containing the original text
+ */
+export function decode(encoded_data: encoded_lzw_type): string {
   const result = [];
+  // initialize starting dictionnary
   const dict = initialize_decoding_dict();
   let bits: number[] = [];
   //iterate over data to recombine all bytes to one long bit array
@@ -132,36 +159,60 @@ export function decode(encoded_data: encoded_lzw_type) {
     }
   }
   // start decode iteration
+  //index starts at second character, first is initialized before while loop
   let index = 8;
+  // code size starts at 8, will increase following same rules as in encoding algorithm
   let code_size = 8;
   let next = 256;
+  // the last sequence (before current char)
   let last = '';
-  // add first char to result
+  // add first char to result (first one is initialized before while loop)
   result.push(dict.get(bits_to_number(bits.slice(0, 8))));
   last = String(dict.get(bits_to_number(bits.slice(0, 8))));
+  //iteration over entire bitstream
   while (index < bits.length) {
+    // get the next character out of the stream
     const code = bits_to_number(bits.slice(index, index + code_size));
+    // check dictionnary
     if (dict.has(code)) {
+      // get the string linked to this code
       const word = String(dict.get(code));
+      // add the string to the result
       result.push(word);
+      // add new entry to the dictionnary
       dict.set(next++, last + word[0]);
+      // update last sequence
       last = word;
     } else {
+      // should not occur!
       console.log(code);
+      console.error('code not found in dictionnary');
     }
+    // jump to next character
     index += code_size;
+    // check if code_size should be increased or not
     if (next > 2 ** code_size && code_size < MAX_CODE_SIZE) {
       code_size += 1;
     }
   }
+  // join all decoded strings into one text
   return result.join('');
 }
 
+/**
+ * converts a binary representation to a number
+ * @param bits : number array with ones and zeros
+ * @returns the number represented by the bits
+ */
 function bits_to_number(bits: number[]) {
   return parseInt(bits.join(''), 2);
 }
 
-function initialize_encoding_dict() {
+/**
+ * creates a Map object functioning as a dictionnary for the LZW compression algorithm (encoding version)
+ * @returns Map<string, number> mapping all ASCII to a number (1 byte)
+ */
+function initialize_encoding_dict(): Map<string, number> {
   const dict: Map<string, number> = new Map();
   for (let i = 0; i < 256; i++) {
     dict.set(String.fromCharCode(i), i);
@@ -169,6 +220,10 @@ function initialize_encoding_dict() {
   return dict;
 }
 
+/**
+ * creates a Map object functioning as a dictionnary for the LZW compression algorithm (decoding version)
+ * @returns Map<number, string> mapping all bytes to their ASCII values
+ */
 function initialize_decoding_dict() {
   const dict: Map<number, string> = new Map();
   for (let i = 0; i < 256; i++) {
