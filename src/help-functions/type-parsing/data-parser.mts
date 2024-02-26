@@ -123,7 +123,7 @@ export async function parseMessageFromClient(data: RawData, chatServer: ChatServ
           await leaveChannel(channel, db, ws, chatServer);
           break;
         case 'create':
-          createChannel(channel, db, ws);
+          await createChannel(channel, db, ws);
           break;
         case 'open':
           await openChannel(channel, db, ws, chatServer);
@@ -142,23 +142,23 @@ export async function parseMessageFromClient(data: RawData, chatServer: ChatServ
       }
       switch (view.view) {
         case 'users': {
-          viewUsers(view, db, ws);
+          await viewUsers(view, db, ws);
           break;
         }
         case 'channels': {
-          viewChannels(view, db, ws);
+          await viewChannels(view, db, ws);
           break;
         }
         case 'friends': {
-          viewFriends(view, db, ws);
+          await viewFriends(view, db, ws);
           break;
         }
         case 'friend_requests': {
-          viewFriendRequests(view, db, ws);
+          await viewFriendRequests(view, db, ws);
           break;
         }
         case 'invites': {
-          viewInvites(view, db, ws);
+          await viewInvites(view, db, ws);
           break;
         }
       }
@@ -171,9 +171,9 @@ export async function parseMessageFromClient(data: RawData, chatServer: ChatServ
         invite.sender = currUser;
       }
       if (invite.action === 'invite') {
-        inviteUser(invite, db, ws, chatServer);
+        await inviteUser(invite, db, ws, chatServer);
       } else if (invite.action === 'accept') {
-        acceptInvite(invite, db, ws, chatServer);
+        await acceptInvite(invite, db, ws, chatServer);
       }
       return;
     }
@@ -184,9 +184,9 @@ export async function parseMessageFromClient(data: RawData, chatServer: ChatServ
         message.sender = currUser;
       }
       if (message.action === 'send') {
-        handleSendMessage(message, db, chatServer);
+        await handleSendMessage(message, db, chatServer);
       } else if (message.action === 'send_private') {
-        handleSendPrivateMessage(message, db, chatServer, ws);
+        await handleSendPrivateMessage(message, db, chatServer, ws);
       }
       return;
     }
@@ -203,7 +203,7 @@ export async function parseMessageFromClient(data: RawData, chatServer: ChatServ
     case 'LogoutInfo': {
       const user = chatServer.getUserByWs(ws);
       if (user !== undefined) {
-        clientLogout(user, db);
+        await clientLogout(user, db);
         chatServer.userOffline(user);
       }
       return;

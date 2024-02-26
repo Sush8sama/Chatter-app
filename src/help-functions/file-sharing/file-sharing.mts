@@ -183,7 +183,7 @@ export async function handleFileUpload(
   });
   await db.saveUsersAndChannels();
   console.log('file saved with id: ' + fileId);
-  if (sendMessage) handleSendMessage(message, db, chatServer);
+  if (sendMessage) await handleSendMessage(message, db, chatServer);
 }
 
 /**
