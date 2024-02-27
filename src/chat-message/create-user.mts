@@ -19,7 +19,7 @@ export async function createUser(newUser: string, db: Query) {
     invites: [],
     last_seen: new Date(Date.now()).toUTCString(),
   };
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   db.addUser(userToAdd);
   await db.saveUsersAndChannels();
 }

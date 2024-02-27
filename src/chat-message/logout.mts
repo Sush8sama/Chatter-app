@@ -9,7 +9,7 @@ import type { LogoutInfo } from '../help-functions/type-parsing/protocol-types.m
  * Takes LogoutInfo and the database as input.
  */
 export async function clientLogout(user: LogoutInfo, db: Query) {
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   const currUser = db.getUser(user);
   if (currUser !== undefined) {
     currUser.last_seen = new Date(Date.now()).toUTCString();

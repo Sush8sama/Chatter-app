@@ -28,7 +28,7 @@ describe('the database manages the channels', () => {
       files: [],
     };
 
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     db.addChannel(channelTest1);
     await db.saveUsersAndChannels();
     const database = fs.readFileSync(file_name, 'utf-8');
@@ -44,7 +44,7 @@ describe('the database manages the channels', () => {
       messages: [],
       files: [],
     };
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     db.updateChannel(channelTest2);
     await db.saveUsersAndChannels();
     const database = fs.readFileSync(file_name, 'utf-8');
@@ -54,7 +54,7 @@ describe('the database manages the channels', () => {
   });
 
   it('can remove a channel from the database', async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     await db.removeChannel('123');
     await db.saveUsersAndChannels();
     const database = fs.readFileSync(file_name, 'utf-8');

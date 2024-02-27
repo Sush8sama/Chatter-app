@@ -22,7 +22,7 @@ describe('ViewChannel test', async () => {
     './database-files/database-test/database-messages-test-js',
     './database-files/database-test/database-files-shared-js',
   );
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   const newChannel: Channel = {
     name: 'channel',
     id: 'channel',

@@ -14,13 +14,13 @@ if (__filename.endsWith('.mjs')) {
   file_name = './database-files/database-test/database-channels-test/database-clients-channels-createUserTest-mts.json';
 }
 
-describe('CreateUser test', async () => {
+describe('CreateUser test', () => {
   const db: Query = new Query(
     file_name,
     './database-files/database-test/database-messages-test-js',
     './database-files/database-test/database-files-shared-js',
   );
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   it('adds a user and a channel to the database', async () => {
     const newUser: User = {
       user: 'user1',

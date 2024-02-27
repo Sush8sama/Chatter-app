@@ -45,7 +45,7 @@ describe('JoinChannel test', () => {
     last_seen: 'today',
   };
   it('adds a user and a channel to the database', async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     db.addUser(newUser);
     db.addChannel(newChannel);
     await db.saveUsersAndChannels();
@@ -71,7 +71,7 @@ describe('JoinChannel test', () => {
     await db.saveUsersAndChannels();
   });
   it(`doesn't add a user twice`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const channel: ChannelInfo = {
       channelName: newChannel.name,
       channelID: newChannel.id,
@@ -87,7 +87,7 @@ describe('JoinChannel test', () => {
     }
   });
   it('adds a second user to the same channel', async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const newChannel: Channel = {
       name: 'channel',
       id: 'channelID',
@@ -151,7 +151,7 @@ describe('LeaveChannel test', async () => {
       messages: [],
       files: [],
     };
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://dsxfcgh'));
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'leave' };
@@ -181,7 +181,7 @@ describe('OpenChannel Test', async () => {
     './database-files/database-test/database-channels-test/messages',
     './database-files/database-test/database-files-shared-js',
   );
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   const newChannel: Channel = {
     name: 'channel',
     id: 'channelID',
@@ -247,9 +247,9 @@ describe('OpenChannel Test', async () => {
       action: 'open',
     };
     await db.saveUsersAndChannels();
-    expect(openChannel(channel2, db, ws, cs)).toEqual(true);
-    expect(openChannel(channel3, db, ws, cs)).toEqual(false);
-    expect(openChannel(channel4, db, ws, cs)).toEqual(false);
+    expect(await openChannel(channel2, db, ws, cs)).toEqual(true);
+    expect(await openChannel(channel3, db, ws, cs)).toEqual(false);
+    expect(await openChannel(channel4, db, ws, cs)).toEqual(false);
     await db.removeMessage(newPMessage.M_id, newChannel.id);
     await db.removeMessage(newMessge.M_id, newChannel.id);
   });
@@ -261,7 +261,7 @@ describe('CloseChannel Test', async () => {
     './database-files/database-test/database-clients-channels',
     './database-files/database-test/database-files-shared-js',
   );
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   const newChannel: Channel = {
     name: 'channel',
     id: 'channelID',

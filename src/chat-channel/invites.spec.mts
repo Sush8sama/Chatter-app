@@ -63,7 +63,7 @@ describe('Friends test', async () => {
   db.addChannel(channel2);
   await db.saveUsersAndChannels();
   it(`doesn't send an invite to another user if they don't exist`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const invite: InviteInfo = {
       sender: user1.user,
       receiver: 'user4',
@@ -79,7 +79,7 @@ describe('Friends test', async () => {
   });
 
   it(`doesn't send an invite to another user if they're not friends'`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const invite: InviteInfo = {
       sender: user1.user,
       receiver: user2.user,
@@ -95,7 +95,7 @@ describe('Friends test', async () => {
   });
 
   it(`doesn't send an invite if they're already in the channel'`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     user1.friends.push(user2.user);
     user2.friends.push(user1.user);
     db.updateUser(user1);
@@ -112,7 +112,7 @@ describe('Friends test', async () => {
     await inviteUser(invite, db, ws, cs);
     await db.leaveChannel(user2.user, channel.id);
     await db.saveUsersAndChannels();
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const updatedUser2 = db.getUser(user2.user);
     if (updatedUser2 !== undefined) {
       expect(updatedUser2.invites).toEqual([]);
@@ -120,7 +120,7 @@ describe('Friends test', async () => {
   });
 
   it(`doesn't send an invite to another user if they already sent one`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const invite: InviteInfo = {
       sender: user1.user,
       receiver: user2.user,
@@ -138,7 +138,7 @@ describe('Friends test', async () => {
   });
 
   it(`doesn't accept a friend request when the user does not exist`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const invite: InviteInfo = {
       sender: user2.user,
       receiver: 'user4',
@@ -154,7 +154,7 @@ describe('Friends test', async () => {
   });
 
   it(`doesn't accept an invite for a channel that does not exist`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const invite: InviteInfo = {
       sender: user2.user,
       receiver: '',
@@ -172,7 +172,7 @@ describe('Friends test', async () => {
   });
 
   it(`doesn't accept an invite when it was not sent`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const invite: InviteInfo = {
       sender: user2.user,
       receiver: '',
@@ -190,7 +190,7 @@ describe('Friends test', async () => {
   });
 
   it(`accepts a friend request when the user exists and a friend request has been sent`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const invite: InviteInfo = {
       sender: user2.user,
       receiver: '',

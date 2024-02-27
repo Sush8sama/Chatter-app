@@ -21,7 +21,7 @@ const fakeURL = 'ws://fake-url-1';
 const wss = new MockWebSocketServer(fakeURL);
 const testDbPath = 'chat-server-test' + createSeparateFiles(__filename);
 const db = createTestDb(testDbPath);
-const chatServer = new ChatServer(wss, db);
+const chatServer = new ChatServer(wss, db, true);
 const serverSpy = vi.spyOn(chatServer, 'onClientRawMessage');
 const serverStartSpy = vi.spyOn(chatServer, 'onServerStart');
 const receivedData = new Array<string>();
@@ -66,13 +66,13 @@ describe('ChatServer', () => {
     sendData(JSON.stringify(test), 'Test', ws1);
     await Promise.all([p1, p2]);
     expect(serverSpy).toHaveBeenCalled();
-    const parsed = parseMessageFromClient(wss.data[0] as Buffer, chatServer, ws1);
+    const parsed = await parseMessageFromClient(wss.data[0] as Buffer, chatServer, ws1);
     expect(parsed).toEqual(test);
     expect(receivedData).toEqual(['data', 'data']);
   });
-  it('loads the database', async () => {
+  it('loads the database', () => {
     const spy = vitest.spyOn(db, 'loadUsersAndChannels');
-    await chatServer.onServerStart();
+    chatServer.onServerStart();
     expect(spy).toHaveBeenCalled();
   });
   it('saves the database', async () => {
@@ -80,14 +80,14 @@ describe('ChatServer', () => {
     await chatServer.onServerClose();
     expect(spy).toHaveBeenCalled();
   });
-  it('purges the database', async () => {
+  it('purges the database', () => {
     const spy = vitest.spyOn(db, 'databasePurge');
-    await chatServer.onServerStart();
+    chatServer.onServerStart();
     expect(spy).toHaveBeenCalled();
   });
-  it('purges the database every day', async () => {
+  it('purges the database every day', () => {
     const spy = vitest.spyOn(global, 'setInterval');
-    await chatServer.onServerStart();
+    chatServer.onServerStart();
     expect(spy).toHaveBeenCalled();
   });
   //placeholder test
@@ -97,9 +97,9 @@ describe('ChatServer', () => {
     expect(spy).toHaveBeenCalled();
   });
   // placeholder test
-  it('debugs on server start', async () => {
+  it('debugs on server start', () => {
     const spy = vitest.spyOn(chatServer, 'onServerStart');
-    await chatServer.onServerStart();
+    chatServer.onServerStart();
     expect(spy).toHaveBeenCalled();
   });
   // placeholder test

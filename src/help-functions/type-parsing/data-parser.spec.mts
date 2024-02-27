@@ -1,7 +1,7 @@
 // @author Wouter Lambrecht, Luna Mei Baeyens
 // @date 2023-11-07
 
-import { expect, describe, it, afterAll } from 'vitest';
+import { expect, describe, it, afterAll, vi } from 'vitest';
 
 import { MockWebSocketServer, MockIWebSocket, DummyWebSocket } from '../../protocol/__mock__/ws-mock.mjs';
 import {
@@ -48,6 +48,8 @@ const wss = new MockWebSocketServer(fakeURL);
 const chatServer = new ChatServer(wss, testDb);
 const ws = new DummyWebSocket(fakeURL);
 
+const consoleSpy = vi.spyOn(console, 'log');
+
 afterAll(() => {
   deleteTestDb(dbPath);
 });
@@ -90,7 +92,7 @@ describe('Case tests', () => {
   it('login request from client', () => {
     const login: Login = {
       username: username,
-      password: 123,
+      password: 'test',
     };
     const loginCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Login')));
     const loginBytes = Buffer.concat([loginCommandByte, Buffer.from(JSON.stringify(login))]);
@@ -101,7 +103,7 @@ describe('Case tests', () => {
   it('register request from client', () => {
     const register: Register = {
       username: username,
-      password: 123,
+      password: 'test',
       nickname: 'haha',
     };
     const registerCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Register')));
@@ -113,7 +115,7 @@ describe('Case tests', () => {
   it('login response from server', () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'true',
+      success: 'false',
       message: 'test',
     };
     const loginResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('LoginResponse')));
@@ -121,14 +123,13 @@ describe('Case tests', () => {
     expect(() => {
       parseMessageFromServer(loginResponseBytes, ws);
     }).not.toThrow();
-    const result = parseMessageFromServer(loginResponseBytes, ws);
-    const expected = loginResponse.goal + '$$' + loginResponse.success + '$$' + loginResponse.message;
-    expect(result).toEqual(expected);
+    parseMessageFromServer(loginResponseBytes, ws);
+    expect(consoleSpy).toHaveBeenCalledWith('Failed to log in. Reason: ' + loginResponse.message + '\n');
   });
   it('channel response from server', () => {
     const channelResponse: ChannelResponse = {
       message: 'test',
-      goal: 'test',
+      goal: 'channel',
     };
     const channelResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ChannelResponse')));
     const channelResponseBytes = Buffer.concat([
@@ -138,9 +139,8 @@ describe('Case tests', () => {
     expect(() => {
       parseMessageFromServer(channelResponseBytes, ws);
     }).not.toThrow();
-    const result = parseMessageFromServer(channelResponseBytes, ws);
-    const expected = channelResponse.goal + '$$' + channelResponse.message;
-    expect(result).toEqual(expected);
+    parseMessageFromServer(channelResponseBytes, ws);
+    expect(consoleSpy).toHaveBeenCalledWith('\rtest\n');
   });
   it('viewchannel response from server', () => {
     const viewchannelResponse: ViewResponse = {
@@ -155,30 +155,13 @@ describe('Case tests', () => {
     expect(() => {
       parseMessageFromServer(viewchannelResponseBytes, ws);
     }).not.toThrow();
-    const result = parseMessageFromServer(viewchannelResponseBytes, ws);
-    const expected = 'ViewResponse$$channels$$test$$';
-    expect(result).toEqual(expected);
-  });
-  it('viewchannel response from server', () => {
-    const viewchannelResponse: ViewResponse = {
-      view: 'channels',
-      list: ['test'],
-    };
-    const viewchannelResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewResponse')));
-    const viewchannelResponseBytes = Buffer.concat([
-      viewchannelResponseCommandByte,
-      Buffer.from(JSON.stringify(viewchannelResponse)),
-    ]);
-    expect(() => {
-      parseMessageFromServer(viewchannelResponseBytes, ws);
-    }).not.toThrow();
-    const result = parseMessageFromServer(viewchannelResponseBytes, ws);
-    const expected = 'ViewResponse$$channels$$test$$';
-    expect(result).toEqual(expected);
+    parseMessageFromServer(viewchannelResponseBytes, ws);
+    expect(consoleSpy).toHaveBeenCalledWith('\rYou have joined the following channels:');
+    expect(consoleSpy).toHaveBeenCalledWith(' - test');
   });
   it('viewuser response from server', () => {
     const viewuserResponse: ViewResponse = {
-      view: 'channels',
+      view: 'users',
       list: ['test'],
     };
     const viewuserResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewResponse')));
@@ -189,14 +172,13 @@ describe('Case tests', () => {
     expect(() => {
       parseMessageFromServer(viewuserResponseBytes, ws);
     }).not.toThrow();
-    const result = parseMessageFromServer(viewuserResponseBytes, ws);
-    const expected = 'ViewResponse$$channels$$test$$';
-    expect(result).toEqual(expected);
+    parseMessageFromServer(viewuserResponseBytes, ws);
+    expect(consoleSpy).toHaveBeenCalledWith('\rThis channel has the following users:');
   });
   it('messageResponse response from server', () => {
     const messageResponse: MessageResponse = {
       message: 'test',
-      action: 'test',
+      action: 'all',
       sender: 'test',
       channel: 'test',
     };
@@ -208,9 +190,11 @@ describe('Case tests', () => {
     expect(() => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
-    const result = parseMessageFromServer(messageResponseBytes, ws);
-    const expected = 'MessageResponse$$test$$test$$test$$test';
-    expect(result).toEqual(expected);
+    parseMessageFromServer(messageResponseBytes, ws);
+    expect(consoleSpy).toHaveBeenCalledWith(
+      '\rYou have a new message in channel \x1b[1m%s\x1b[0m.',
+      messageResponse.channel,
+    );
   });
   it('throws error when no case is found', () => {
     expect(async () => {
@@ -495,10 +479,8 @@ describe('Data parser test for MessageLookup', () => {
     expect(() => {
       parseMessageFromServer(MessageLookupResponseBytes, ws);
     }).not.toThrow();
-
-    const result = parseMessageFromServer(MessageLookupResponseBytes, ws);
-    const expected = 'MessageLookupResponse$$String1$$String2';
-    expect(result).toEqual(expected);
+    parseMessageFromServer(MessageLookupResponseBytes, ws);
+    expect(consoleSpy).toHaveBeenCalledWith('String1\n');
   });
 });
 
@@ -509,7 +491,7 @@ afterAll(async () => {
     './database-files/database-shared-files',
   );
 
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   db.removeUser(username);
   await db.saveUsersAndChannels();
 });

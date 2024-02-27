@@ -25,7 +25,7 @@ import {
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { closeChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
-import { serverLogin, serverRegister } from '../login/login.mjs';
+import { serverLogin, serverRegister } from '../login/server-login.mjs';
 import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
@@ -34,6 +34,13 @@ import { acceptFriend, addFriend, removeFriend } from '../friends/friends.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
 import { acceptInvite, inviteUser } from '../../chat-channel/invites.mjs';
+import {
+  enableMessaging,
+  getUserOpenChannel,
+  loginScreen,
+  setUserOpenChannel,
+} from '../../chat-client/chat-client.mjs';
+import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
 
 /**
  * Send data to the server or client.
@@ -73,10 +80,19 @@ export function preParseMessage(data: RawData): [string, Uint8Array] {
  * Calls the correct function to handle the data.
  * A ChatServer and IWebSocket can be used if needed.
  */
-export async function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
+export async function parseMessageFromClient(
+  data: RawData,
+  chatServer: ChatServer,
+  ws: IWebSocket | WebSocket,
+  isAuthenticated: boolean = true,
+) {
   const db = chatServer.db;
   const preParsed = preParseMessage(data);
   const [type, bytes] = preParsed;
+  if (!isAuthenticated && type !== 'Login' && type !== 'Register') {
+    console.log('User is not authenticated');
+    return;
+  }
   const string = bytes.toString();
   switch (type) {
     /**
@@ -129,7 +145,7 @@ export async function parseMessageFromClient(data: RawData, chatServer: ChatServ
           await openChannel(channel, db, ws, chatServer);
           break;
         case 'close':
-          await closeChannel(channel, db, ws);
+          closeChannel(channel, db, ws);
           break;
       }
       return;
@@ -142,23 +158,23 @@ export async function parseMessageFromClient(data: RawData, chatServer: ChatServ
       }
       switch (view.view) {
         case 'users': {
-          await viewUsers(view, db, ws);
+          viewUsers(view, db, ws);
           break;
         }
         case 'channels': {
-          await viewChannels(view, db, ws);
+          viewChannels(view, db, ws);
           break;
         }
         case 'friends': {
-          await viewFriends(view, db, ws);
+          viewFriends(view, db, ws);
           break;
         }
         case 'friend_requests': {
-          await viewFriendRequests(view, db, ws);
+          viewFriendRequests(view, db, ws);
           break;
         }
         case 'invites': {
-          await viewInvites(view, db, ws);
+          viewInvites(view, db, ws);
           break;
         }
       }
@@ -273,46 +289,181 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'LoginResponse': {
       const parsed: LoginResponse = LoginResponse.parse(JSON.parse(string));
-      const tmp = parsed.goal + '$$' + parsed.success + '$$' + parsed.message;
-      return tmp;
+      switch (parsed.goal) {
+        case 'login':
+          if (parsed.success === 'true') {
+            console.log(`Login succeeded. You are now in main. Type 'help' to see all available commands.\n`);
+            enableMessaging(ws);
+          } else {
+            console.log('Failed to log in. Reason: ' + parsed.message + '\n');
+            loginScreen(ws);
+          }
+          return;
+        case 'register':
+          if (parsed.success === 'true') {
+            console.log(`Registration succeeded. You are now in main. Type 'help' to see all available commands.\n`);
+            enableMessaging(ws);
+          } else {
+            console.log('Failed to register. Reason: ' + parsed.message + '\n');
+            loginScreen(ws);
+          }
+          return;
+      }
+      return;
     }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
-      const tmp: string = parsed.goal + '$$' + parsed.message;
-      return tmp;
+      switch (parsed.goal) {
+        case 'send_private':
+          console.log('\r' + parsed.message + '\n');
+          process.stdout.write(printUserOpenChannel());
+          return;
+        case 'channel':
+          console.log('\r' + parsed.message + '\n');
+          process.stdout.write(printUserOpenChannel());
+          return;
+        case 'open':
+          console.log('\r' + parsed.message + '\n');
+          if (parsed.message !== undefined) {
+            const tmp = parsed.message.split(' ').pop();
+            if (tmp !== undefined && parsed.message.split(' ')[0] !== 'Failed') {
+              // userOpenChannel = tmp.slice(1, tmp.length - 2);
+              setUserOpenChannel(tmp.slice(1, tmp.length - 2));
+            }
+          }
+          process.stdout.write(printUserOpenChannel());
+          return;
+        case 'close':
+          console.log('\r' + parsed.message + '\n');
+          setUserOpenChannel(undefined);
+          process.stdout.write(printUserOpenChannel());
+          return;
+      }
+      return;
     }
     case 'ViewResponse': {
       const parsed: ViewResponse = ViewResponse.parse(JSON.parse(string));
-      let tmp: string = `ViewResponse$$${parsed.view}$$`;
-      for (const obj of parsed.list) {
-        tmp += obj + '$$';
+      const list = parsed.list;
+      switch (parsed.view) {
+        case 'channels': {
+          if (list.length === 0) {
+            console.log('\rYou have not joined any channels.');
+          } else {
+            console.log('\rYou have joined the following channels:');
+            for (const channel of list) {
+              console.log(' - ' + channel);
+            }
+          }
+          console.log('');
+          process.stdout.write(printUserOpenChannel());
+          break;
+        }
+        case 'users': {
+          console.log('\rThis channel has the following users:');
+          for (const user of list) {
+            console.log(' - ' + user);
+          }
+          console.log('');
+          process.stdout.write(printUserOpenChannel());
+          break;
+        }
+        case 'friends': {
+          if (list.length === 0) {
+            console.log('\rYou have no friends.');
+          } else {
+            console.log('\rYou are friends with the following users:');
+            for (const channel of list) {
+              console.log(' - ' + channel);
+            }
+          }
+          console.log('');
+          process.stdout.write(printUserOpenChannel());
+          break;
+        }
+        case 'friend_requests': {
+          if (list.length === 0) {
+            console.log('\rYou have no friend requests.');
+          } else {
+            console.log('\rYou have friend requests from the following users:');
+            for (const channel of list) {
+              console.log(' - ' + channel);
+            }
+          }
+          console.log('');
+          process.stdout.write(printUserOpenChannel());
+          break;
+        }
+        case 'invites': {
+          if (list.length === 0) {
+            console.log('\rYou have no invites.');
+          } else {
+            console.log('\rYou have invites from the following users for the following channels:');
+            for (const invite of list) {
+              console.log(' - ' + invite);
+            }
+          }
+          console.log('');
+          process.stdout.write(printUserOpenChannel());
+          break;
+        }
       }
-      return tmp;
+      return;
     }
     case 'MessageResponse': {
       const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
-      const tmp: string =
-        'MessageResponse$$' + parsed.action + '$$' + parsed.sender + '$$' + parsed.channel + '$$' + parsed.message;
-      return tmp;
+      let padding: string = '';
+      if (
+        parsed.sender !== undefined &&
+        parsed.message !== undefined &&
+        parsed.sender.length + parsed.message.length + 2 < 22
+      ) {
+        padding = ' '.repeat(22 - parsed.sender.length - parsed.message.length - 2);
+      }
+      if (parsed.action === 'all') {
+        if (parsed.channel === getUserOpenChannel()) {
+          console.log('\r\x1b[1m%s\x1b[0m', parsed.sender, parsed.message, padding);
+        } else {
+          console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m.', parsed.channel);
+        }
+        console.log('');
+        process.stdout.write(printUserOpenChannel());
+      } else if (parsed.action === 'private') {
+        if (parsed.channel === getUserOpenChannel()) {
+          console.log(`\r\x1b[1m%s\x1b[0m`, parsed.sender, parsed.message, padding);
+        } else {
+          console.log('\rYou have a new private message in channel \x1b[1m%s\x1b[0m', parsed.channel);
+        }
+        console.log('');
+        process.stdout.write(printUserOpenChannel());
+      } else if (parsed.action === 'open') {
+        console.log('\r\x1b[1m%s\x1b[0m', parsed.sender, parsed.message, padding);
+        console.log('');
+        process.stdout.write(printUserOpenChannel());
+      }
+      return;
     }
     case 'MessageLookupResponse': {
       const parsed: MessageLookupResponse = MessageLookupResponse.parse(JSON.parse(string));
-      let parsedStr = '';
-      for (const str of parsed) {
-        parsedStr += '$$' + str;
+      console.log('\x1b[36m', '\rThe message closest to the given time:', '\x1b[0m');
+      console.log(parsed[0] + '\n');
+      console.log('\x1b[36m', '\rOther messages close to the given time:', '\x1b[0m');
+      for (const str of parsed.slice(1)) {
+        console.log(str);
       }
-
-      return 'MessageLookupResponse' + parsedStr;
+      process.stdout.write(printUserOpenChannel());
+      return;
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));
-      const tmp: string = 'FriendResponse$$' + parsed.message;
-      return tmp;
+      console.log('\r' + parsed.message + '\n');
+      process.stdout.write(printUserOpenChannel());
+      return;
     }
     case 'InviteResponse': {
       const parsed: InviteResponse = InviteResponse.parse(JSON.parse(string));
-      const tmp: string = 'InviteResponse$$' + parsed.message;
-      return tmp;
+      console.log('\r' + parsed.message + '\n');
+      process.stdout.write(printUserOpenChannel());
+      return;
     }
     default: {
       throw new Error('No case implemented for case: ' + type);

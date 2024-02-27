@@ -27,7 +27,7 @@ const userOpenedChannel: OpenedChannel = {};
  * Takes ChannelInfo, database and websocket of joining user as input.
  */
 export async function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket, chatServer: ChatServer) {
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   let response: ChannelResponse;
   const oldChannel = db.getChannel(channelRequest.channelID);
   const oldUser = db.getUser(channelRequest.user);
@@ -48,7 +48,7 @@ export async function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IW
         goal: 'channel',
         message: `You joined channel '` + channelRequest.channelName + `'.`,
       };
-      await sendToAllJoinedUsers(channelRequest, db, chatServer);
+      sendToAllJoinedUsers(channelRequest, db, chatServer);
     } else {
       response = {
         goal: 'channel',
@@ -69,7 +69,7 @@ export async function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IW
  * Takes ChannelInfo, database and websocket of leaving user as input.
  */
 export async function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket, chatServer: ChatServer) {
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   const oldChannel = db.getChannel(channelRequest.channelID);
   const oldUser = db.getUser(channelRequest.user);
   const response = {
@@ -91,7 +91,7 @@ export async function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: I
           await db.saveUsersAndChannels();
         }
       }
-      await sendToAllJoinedUsers(channelRequest, db, chatServer);
+      sendToAllJoinedUsers(channelRequest, db, chatServer);
       response.message = `You left channel '` + channelRequest.channelName + `'.`;
     }
   } else {
@@ -108,7 +108,7 @@ export async function openChannel(
   chatServer: ChatServer,
 ): Promise<boolean> {
   let state: boolean = false;
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   let response: ChannelResponse;
   const channel = db.getChannel(channelRequest.channelID);
   if (channel !== undefined) {
@@ -135,8 +135,8 @@ export async function openChannel(
   return state;
 }
 
-export async function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket): Promise<boolean> {
-  await db.loadUsersAndChannels();
+export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSocket): boolean {
+  db.loadUsersAndChannels();
   let state: boolean = false;
   let response: ChannelResponse;
   const channel = db.getChannel(channelRequest.channelID);
@@ -168,8 +168,8 @@ export async function closeChannel(channelRequest: ChannelInfo, db: Query, ws: I
  * Sends to all active users (except this user) that this user joined the channel.
  * Takes ChannelInfo and database as input.
  */
-async function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer: ChatServer) {
-  await db.loadUsersAndChannels();
+function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer: ChatServer) {
+  db.loadUsersAndChannels();
   let message = '';
   if (channelRequest.action === 'join') {
     message = `'${channelRequest.user}' joined channel '${channelRequest.channelName}'.`;
@@ -208,7 +208,7 @@ async function showAllChannelMessages(user: string, channel: Channel, db: Query,
           channel: message.channel,
           action: 'show',
         });
-        await sendOpenChannelMessages(user, currMessage, db, chatServer);
+        sendOpenChannelMessages(user, currMessage, db, chatServer);
       } else if (message.to === user || message.sender === user) {
         const currMessage: MessageInfo = MessageInfo.parse({
           M_id: message.M_id,
@@ -219,14 +219,14 @@ async function showAllChannelMessages(user: string, channel: Channel, db: Query,
           channel: message.channel,
           action: 'show_private',
         });
-        await sendOpenChannelMessages(user, currMessage, db, chatServer);
+        sendOpenChannelMessages(user, currMessage, db, chatServer);
       }
     }
   }
 }
 
-async function sendOpenChannelMessages(user: string, message: MessageInfo, db: Query, chatServer: ChatServer) {
-  await db.loadUsersAndChannels();
+function sendOpenChannelMessages(user: string, message: MessageInfo, db: Query, chatServer: ChatServer) {
+  db.loadUsersAndChannels();
   let nickname = '';
   const currUser = db.getUser(message.sender);
   if (currUser !== undefined && currUser.username !== undefined) {

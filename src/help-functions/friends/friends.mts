@@ -8,7 +8,7 @@ import { sendData } from '../type-parsing/data-parser.mjs';
 import type { FriendInfo, FriendResponse } from '../type-parsing/protocol-types.mjs';
 
 export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
   const receiver = db.getUser(request.receiver);
@@ -42,14 +42,14 @@ export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, 
         goal: 'addFriend',
         message: `Succesfully sent friend request to '${request.receiver}'.`,
       };
-      await sendToFriend(request, db, cs);
+      sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
 }
 
 export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
   const receiver = db.getUser(request.receiver);
@@ -75,14 +75,14 @@ export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocke
         goal: 'acceptFriend',
         message: `You and '${request.receiver}' are now friends.`,
       };
-      await sendToFriend(request, db, cs);
+      sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
 }
 
 export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
   const receiver = db.getUser(request.receiver);
@@ -107,14 +107,14 @@ export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocke
         goal: 'removeFriend',
         message: `You and '${request.receiver}' are no longer friends.`,
       };
-      await sendToFriend(request, db, cs);
+      sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
 }
 
-async function sendToFriend(request: FriendInfo, db: Query, chatServer: ChatServer) {
-  await db.loadUsersAndChannels();
+function sendToFriend(request: FriendInfo, db: Query, chatServer: ChatServer) {
+  db.loadUsersAndChannels();
   let message = '';
   if (request.action === 'add') {
     message = `'${request.sender}' sent you a friend request. Type 'accept_friend ${request.sender}' to be friends.`;

@@ -57,7 +57,7 @@ describe('Friends test', async () => {
   db.addUser(user3);
   await db.saveUsersAndChannels();
   it(`doesn't send a friend request to another user if they don't exist`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const friendRequest: FriendInfo = {
       sender: user1.user,
       receiver: 'user4',
@@ -69,7 +69,7 @@ describe('Friends test', async () => {
   });
 
   it(`Sends a friend request to another user if they exist`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const friendRequest: FriendInfo = {
       sender: user1.user,
       receiver: user2.user,
@@ -85,7 +85,7 @@ describe('Friends test', async () => {
   });
 
   it(`doesn't send a friend request to another user if they already sent one`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const friendRequest: FriendInfo = {
       sender: user2.user,
       receiver: user1.user,
@@ -101,7 +101,7 @@ describe('Friends test', async () => {
   });
 
   it(`doesn't send a friend request twice to same user`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const friendRequest: FriendInfo = {
       sender: user1.user,
       receiver: user2.user,
@@ -117,7 +117,7 @@ describe('Friends test', async () => {
   });
 
   it(`doesn't accept a friend request when the user does not exist`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const friendRequest: FriendInfo = {
       sender: user1.user,
       receiver: 'user4',
@@ -137,7 +137,7 @@ describe('Friends test', async () => {
   });
 
   it(`doesn't accept a friend request when it was not sent`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const friendRequest: FriendInfo = {
       sender: user1.user,
       receiver: user3.user,
@@ -158,7 +158,7 @@ describe('Friends test', async () => {
   });
 
   it(`accepts a friend request when the user exists and a friend request has been sent`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const friendRequest: FriendInfo = {
       sender: user2.user,
       receiver: user1.user,
@@ -180,7 +180,7 @@ describe('Friends test', async () => {
   });
 
   it(`doesn't remove a friend when user does not exist`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const friendRequest: FriendInfo = {
       sender: user1.user,
       receiver: 'user4',
@@ -202,7 +202,7 @@ describe('Friends test', async () => {
   });
 
   it(`doesn't remove a friend when they were not friends in the first place`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const friendRequest: FriendInfo = {
       sender: user1.user,
       receiver: user3.user,
@@ -224,7 +224,7 @@ describe('Friends test', async () => {
   });
 
   it(`removes a friend when when they both exist and are friends`, async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const friendRequest: FriendInfo = {
       sender: user1.user,
       receiver: user2.user,

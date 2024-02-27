@@ -87,13 +87,13 @@ export type MessageInfo = z.infer<typeof MessageInfo>;
 
 export const Login = z.object({
   username: z.string(),
-  password: z.number(),
+  password: z.string(),
 });
 export type Login = z.infer<typeof Login>;
 
 export const Register = z.object({
   username: z.string(),
-  password: z.number(),
+  password: z.string(),
   nickname: z.string().optional(),
 });
 export type Register = z.infer<typeof Register>;

@@ -19,6 +19,7 @@ export class ChatServer {
   channels = new Map<ChannelId, ChannelName>();
   users = new Map<string, IWebSocket>(); // email -> ws
   db: Query;
+  isTest: boolean;
 
   /**
    * Create a new chat server.
@@ -26,7 +27,7 @@ export class ChatServer {
    * @param server
    * @param db
    */
-  constructor(server: IWebSocketServer, db: Query = getProductionDb()) {
+  constructor(server: IWebSocketServer, db: Query = getProductionDb(), isTest: boolean = false) {
     this.server = server;
     this.db = db;
     this.ended = new Promise<void>((resolve, _reject) => {
@@ -36,30 +37,30 @@ export class ChatServer {
     this.server.on('connection', (ws: IWebSocket, request: IncomingMessage | string | undefined) =>
       this.onConnection(ws, request),
     );
+    this.onServerStart();
+    this.isTest = isTest;
     this.server.on('close', () => {
       this.onServerClose().catch((error) => console.log(error));
     });
-    this.onServerStart().catch((error) => console.log(error));
+    this.onServerStart();
   }
 
   onServerError(error: Error) {
     debug('WebSocketServer error: %o', error);
   }
 
-  async onServerStart() {
+  onServerStart() {
     debug('WebSocketServer started');
 
     // load the database
 
-    await this.db.loadUsersAndChannels();
+    this.db.loadUsersAndChannels();
 
     // purge the database every day
-    await this.db.databasePurge(Array.from(this.users.keys()));
+    this.db.databasePurge(Array.from(this.users.keys()));
     const everyDay = 1000 * 60 * 60 * 24;
     setInterval(() => {
-      this.db.databasePurge(Array.from(this.users.keys())).catch((error) => {
-        console.log(error);
-      });
+      this.db.databasePurge(Array.from(this.users.keys()));
     }, everyDay);
   }
 
@@ -91,6 +92,8 @@ export class ChatServer {
   async onClientRawMessage(ws: IWebSocket, data: RawData, _isBinary: boolean) {
     debug('Received raw message %o', data);
     // Now do something (parse the message and act accordingly).
+    const isAuthenticated = Array.from(this.users.values()).includes(ws);
+    await parseMessageFromClient(data, this, ws, isAuthenticated || this.isTest);
     await parseMessageFromClient(data, this, ws);
   }
 

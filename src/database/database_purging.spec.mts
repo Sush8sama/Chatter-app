@@ -81,7 +81,7 @@ describe('the database deletes inactive users and channels', () => {
     db.addChannel(purgingTestChannel1);
     db.addChannel(purgingTestChannel2);
     await db.saveUsersAndChannels();
-    await db.databasePurge([]);
+    db.databasePurge([]);
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients.length).toEqual(0);
@@ -102,7 +102,7 @@ describe('the database deletes inactive users and channels', () => {
     await db.addMessage(message2);
     await db.saveUsersAndChannels();
     await db.storeAllMessages();
-    await db.databasePurge([]);
+    db.databasePurge([]);
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
 

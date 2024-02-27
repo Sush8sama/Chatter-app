@@ -21,7 +21,7 @@ describe('Logout test', () => {
     './database-files/database-test/database-files-shared-js',
   );
   it('logs user out and updates database', async () => {
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     const newUser: User = {
       user: 'user1',
       hashed_pass: 'paswoord',

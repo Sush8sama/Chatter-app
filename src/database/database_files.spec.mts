@@ -49,9 +49,9 @@ describe('we can give, get and remove files from the database', () => {
     expect(file).toEqual(shared_file);
     expect(await db.getFile('random')).toEqual(undefined);
     expect(await db.getFile('testFile')).toEqual(shared_file);
-    expect(await db.removeFile('random')).toEqual(false);
+    expect(db.removeFile('random')).toEqual(false);
     expect(existsSync(file_name + '/testFile.bin')).toEqual(true);
-    await db.removeFile('testFile');
+    db.removeFile('testFile');
     expect(existsSync(file_name + '/testFile.bin')).toEqual(false);
   });
 });

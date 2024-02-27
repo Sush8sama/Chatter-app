@@ -9,7 +9,7 @@ import type { IWebSocket } from '../protocol/ws-interface.mjs';
 import { joinChannel, type ChannelInfo } from './channels.mjs';
 
 export async function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   let response: InviteResponse;
   const sender = db.getUser(request.sender);
   const receiver = db.getUser(request.receiver);
@@ -52,13 +52,13 @@ export async function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket,
       goal: 'inviteFriend',
       message: `Succesfully sent invite to '${request.receiver}'.`,
     };
-    await sendInviteToFriend(request, db, cs);
+    sendInviteToFriend(request, db, cs);
     sendData(JSON.stringify(response), 'InviteResponse', ws);
   }
 }
 
 export async function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   let response: InviteResponse;
   const sender = db.getUser(request.sender);
   if (sender !== undefined) {
@@ -98,7 +98,7 @@ export async function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocke
         message: `You accepted the invite for channel '${request.channel}'.`,
       };
       sendData(JSON.stringify(response), 'InviteResponse', ws);
-      await sendInviteToFriend(request, db, cs);
+      sendInviteToFriend(request, db, cs);
       const channelInfo: ChannelInfo = {
         channelName: channel.name,
         channelID: channel.id,
@@ -111,8 +111,8 @@ export async function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocke
   }
 }
 
-async function sendInviteToFriend(request: InviteInfo, db: Query, chatServer: ChatServer) {
-  await db.loadUsersAndChannels();
+function sendInviteToFriend(request: InviteInfo, db: Query, chatServer: ChatServer) {
+  db.loadUsersAndChannels();
   let message = '';
   if (request.action === 'invite') {
     message = `'${request.sender}' sent you an invite to join channel '${request.channel}'. Type 'accept_invite ${request.channel}' to accept the invite.`;

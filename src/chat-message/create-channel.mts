@@ -13,7 +13,7 @@ import type { IWebSocket } from '../protocol/ws-interface.mjs';
  * Takes ChannelInfo, database and IWebSocket of user who creates channel as input.
  */
 export async function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   const response: ChannelResponse = {
     goal: 'channel',
     message: '',

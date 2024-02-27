@@ -22,7 +22,7 @@ export const white: string = '\x1b[37m';
 
 //handles message of type Messageinfo
 export async function handleSendMessage(message: MessageInfo, db: Query, chatServer: ChatServer) {
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   const channel_of_message = db.getChannel(message.channel);
   //if the person who it's send to doesn't exist, to-field is empty
   const getSender = db.getUser(message.sender);
@@ -46,7 +46,7 @@ export async function handleSendMessage(message: MessageInfo, db: Query, chatSer
       channel: channel_of_message.id,
     };
     await fixChannels(newMessage, db, channel_of_message);
-    await sendToAllUsersInChannel(message, db, chatServer);
+    sendToAllUsersInChannel(message, db, chatServer);
   }
 }
 
@@ -56,7 +56,7 @@ export async function handleSendPrivateMessage(
   chatServer: ChatServer,
   ws: IWebSocket,
 ) {
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   const channel_of_message = db.getChannel(message.channel);
   //if the person who it's send to doesn't exist, to-field is empty
   const target_person = message.to;
@@ -106,14 +106,14 @@ export async function handleSendPrivateMessage(
           to: target_person,
         };
         await fixChannels(newMessage, db, channel_of_message);
-        await sendToPrivateUserInChannel(message, db, chatServer);
+        sendToPrivateUserInChannel(message, db, chatServer);
       }
     }
   }
 }
 
 async function fixChannels(newMessage: Message, db: Query, channel_of_message: Channel) {
-  await db.loadUsersAndChannels();
+  db.loadUsersAndChannels();
   await db.addMessage(newMessage);
   if (channel_of_message !== undefined) {
     channel_of_message.messages.push(newMessage.M_id);
@@ -123,8 +123,8 @@ async function fixChannels(newMessage: Message, db: Query, channel_of_message: C
   await db.saveUsersAndChannels();
 }
 
-async function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
-  await db.loadUsersAndChannels();
+function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
+  db.loadUsersAndChannels();
   let nickname = '';
   const currUser = db.getUser(message.sender);
   if (currUser !== undefined && currUser.username !== undefined) {
@@ -159,8 +159,8 @@ async function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServ
   }
 }
 
-export async function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
-  await db.loadUsersAndChannels();
+export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
+  db.loadUsersAndChannels();
   let nickname = '';
   const currUser = db.getUser(message.sender);
   if (currUser !== undefined && currUser.username !== undefined) {

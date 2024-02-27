@@ -59,7 +59,7 @@ describe('the database manages the clients, channels and messages', () => {
 
     // ADD_USER
     // user with wrong input test
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     db.addUser(user1_wrong);
     await db.saveUsersAndChannels();
     let database = fs.readFileSync(file_name, 'utf-8');
@@ -67,7 +67,7 @@ describe('the database manages the clients, channels and messages', () => {
     expect(databaseParsed.clients).toEqual([]);
 
     // user already present test
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     db.addUser(user1_correct);
     await db.saveUsersAndChannels();
     database = fs.readFileSync(file_name, 'utf-8');
@@ -75,7 +75,7 @@ describe('the database manages the clients, channels and messages', () => {
     expect(databaseParsed.clients).toEqual(new Array(user1_correct));
 
     // user added test
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     db.addUser(user1_correct);
     await db.saveUsersAndChannels();
     database = fs.readFileSync(file_name, 'utf-8');
@@ -118,7 +118,7 @@ describe('the database manages the clients, channels and messages', () => {
       last_seen: '0811128',
     };
 
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     db.addUser(old_user2);
 
     const new_user2_wrong: User = {
@@ -132,7 +132,7 @@ describe('the database manages the clients, channels and messages', () => {
       last_seen: '0811128',
     };
 
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     db.addUser(old_user2);
 
     // new_user2
@@ -178,7 +178,7 @@ describe('the database manages the clients, channels and messages', () => {
       last_seen: '0811128',
     };
 
-    await db.loadUsersAndChannels();
+    db.loadUsersAndChannels();
     db.addUser(user3);
 
     // user not present test

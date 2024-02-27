@@ -11,8 +11,8 @@ import type { IWebSocket } from '../protocol/ws-interface.mjs';
  * Sends all the channels back a user joined.
  * Takes View, db & ws as input.
  */
-export async function viewChannels(viewChannel: View, db: Query, ws: IWebSocket): Promise<string[]> {
-  await db.loadUsersAndChannels();
+export function viewChannels(viewChannel: View, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
   const user: User | undefined = db.getUser(viewChannel.user);
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
@@ -30,8 +30,8 @@ export async function viewChannels(viewChannel: View, db: Query, ws: IWebSocket)
  * Sends all the users back who join the channel given in input.
  * Takes View, db & ws as input.
  */
-export async function viewUsers(viewChannel: View, db: Query, ws: IWebSocket): Promise<string[]> {
-  await db.loadUsersAndChannels();
+export function viewUsers(viewChannel: View, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
   const channel = db.getChannel(viewChannel.channel);
   if (channel !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
@@ -49,8 +49,8 @@ export async function viewUsers(viewChannel: View, db: Query, ws: IWebSocket): P
  * Sends all the friends back a user has.
  * Takes View, db & ws as input.
  */
-export async function viewFriends(viewFriends: View, db: Query, ws: IWebSocket): Promise<string[]> {
-  await db.loadUsersAndChannels();
+export function viewFriends(viewFriends: View, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
   const user = db.getUser(viewFriends.user);
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
@@ -68,8 +68,8 @@ export async function viewFriends(viewFriends: View, db: Query, ws: IWebSocket):
  * Sends all the friend requests back a user has.
  * Takes View, db & ws as input.
  */
-export async function viewFriendRequests(viewFriendRequests: View, db: Query, ws: IWebSocket): Promise<string[]> {
-  await db.loadUsersAndChannels();
+export function viewFriendRequests(viewFriendRequests: View, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
   const user = db.getUser(viewFriendRequests.user);
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
@@ -87,8 +87,8 @@ export async function viewFriendRequests(viewFriendRequests: View, db: Query, ws
  * Sends all the channel invites back a user has.
  * Takes View, db & ws as input.
  */
-export async function viewInvites(viewInvites: View, db: Query, ws: IWebSocket): Promise<string[]> {
-  await db.loadUsersAndChannels();
+export function viewInvites(viewInvites: View, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
   const user = db.getUser(viewInvites.user);
   if (user !== undefined) {
     const currInvites: string[] = [];
