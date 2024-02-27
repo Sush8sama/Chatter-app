@@ -5,6 +5,7 @@ import { connect } from '../help-functions/login/login.mjs';
 let userOpenChannel: string | undefined;
 let channelUserPublicKeys: Map<string, string> = new Map();
 let userPrivateKey: string | undefined;
+let userSymmetricKey: Buffer | undefined;
 
 export function setUserOpenChannel(channel: string | undefined) {
   userOpenChannel = channel;
@@ -67,6 +68,14 @@ export function setUserPrivateKey(key: string) {
  */
 export function getUserPrivateKey(): string | undefined {
   return userPrivateKey;
+}
+
+export function getUserSymmetricKey(): Buffer | undefined {
+  return userSymmetricKey;
+}
+
+export function setUserSymmetricKey(key: Buffer) {
+  userSymmetricKey = key;
 }
 
 /**

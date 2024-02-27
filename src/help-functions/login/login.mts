@@ -11,8 +11,9 @@ import { passwordHash } from '../../Password-Hash/password-hash.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { validate } from 'email-validator';
-import { generateAndSaveKeyPair, loadPrivateKey } from '../crypto/asymmetric-encryption.mjs';
-import { setUserPrivateKey } from '../../chat-client/chat-client.mjs';
+import { generateKeyPair } from '../crypto/asymmetric-encryption.mjs';
+import { setUserPrivateKey, setUserSymmetricKey } from '../../chat-client/chat-client.mjs';
+import { encryptDataSymmetric, generateIV, generateSymmetricKeyFromPassword } from '../crypto/symmetric-encryption.mjs';
 
 export async function connect(ws: WebSocket): Promise<Error | void> {
   console.log('\n\x1b[1m%s\x1b[0m', 'Welcome to the team 07 chatapp!');
@@ -35,13 +36,8 @@ async function ask(ws: WebSocket): Promise<Error | void> {
     };
     rl.close();
 
-    const privateKey = await loadPrivateKey(username);
-    if (privateKey === undefined) {
-      console.log('Error loading private key');
-      return await ask(ws);
-    } else {
-      setUserPrivateKey(privateKey);
-    }
+    const symmetricKey = generateSymmetricKeyFromPassword(passwordString);
+    setUserSymmetricKey(symmetricKey);
 
     sendData(JSON.stringify(login), 'Login', ws);
   } else if (input === 'register' || input === 'r') {
@@ -81,19 +77,26 @@ async function ask(ws: WebSocket): Promise<Error | void> {
     }
     const password = passwordHash(passwordString);
 
-    const userId = username;
-    const keys = await generateAndSaveKeyPair(userId);
+    // const userId = username;
+    // const keys = await generateKeyPair(userId);
+    const keys = generateKeyPair();
     if (keys === undefined) {
       console.log('Error generating keys');
       return await ask(ws);
     }
     setUserPrivateKey(keys.privateKey);
 
+    const iv = generateIV();
+    const symmetricKey = generateSymmetricKeyFromPassword(passwordString);
+    const encryptedPrivateKey = encryptDataSymmetric(symmetricKey, iv, Buffer.from(keys.privateKey));
+
     const register: Register = {
       username: username,
       password: password,
       nickname: nickname,
       publicKey: keys.publicKey,
+      privateKey: encryptedPrivateKey.toString('base64'),
+      iv: iv.toString('base64'),
     };
     sendData(JSON.stringify(register), 'Register', ws);
   } else if (input === 'exit') {
@@ -164,11 +167,20 @@ export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket
       loginResponse.success = 'false';
       loginResponse.message = 'User already logged in.';
     } else {
+      const privateKey = db.getKey(login.username, 'private');
+      const iv = db.getKey(login.username, 'iv');
+      if (privateKey === undefined || iv === undefined) {
+        loginResponse.message = 'Error getting private key and iv.';
+        sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+        return;
+      }
       user.last_seen = new Date(Date.now()).toUTCString();
       db.updateUser(user);
       db.saveUsersAndChannels();
       loginResponse.success = 'true';
       loginResponse.message = 'Login successful.';
+      loginResponse.privateKey = privateKey;
+      loginResponse.iv = iv;
     }
     sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
     return;
@@ -199,8 +211,10 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
       friend_requests: [],
       invites: [],
       last_seen: time,
-      public_key: register.publicKey,
     };
+    db.addKey(register.username, register.publicKey, 'public');
+    db.addKey(register.username, register.privateKey, 'private');
+    db.addKey(register.username, register.iv, 'iv');
   } else {
     user = {
       user: register.username,
@@ -211,8 +225,10 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
       friend_requests: [],
       invites: [],
       last_seen: time,
-      public_key: register.publicKey,
     };
+    db.addKey(register.username, register.publicKey, 'public');
+    db.addKey(register.username, register.privateKey, 'private');
+    db.addKey(register.username, register.iv, 'iv');
   }
   db.addUser(user);
   db.saveUsersAndChannels();

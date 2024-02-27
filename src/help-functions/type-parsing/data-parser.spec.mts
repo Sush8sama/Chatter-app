@@ -106,6 +106,8 @@ describe('Case tests', () => {
       password: 123,
       nickname: 'haha',
       publicKey: 'publicKey',
+      privateKey: 'privateKey',
+      iv: 'iv',
     };
     const registerCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Register')));
     const registerBytes = Buffer.concat([registerCommandByte, Buffer.from(JSON.stringify(register))]);
@@ -118,6 +120,8 @@ describe('Case tests', () => {
       goal: 'login',
       success: 'false',
       message: 'test',
+      privateKey: 'privateKey',
+      iv: 'iv',
     };
     const loginResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('LoginResponse')));
     const loginResponseBytes = Buffer.concat([loginResponseCommandByte, Buffer.from(JSON.stringify(loginResponse))]);

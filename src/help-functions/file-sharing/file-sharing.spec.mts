@@ -50,7 +50,6 @@ const user: User = {
   friend_requests: [],
   invites: [],
   last_seen: 'test',
-  public_key: '',
 };
 
 // channel

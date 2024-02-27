@@ -33,7 +33,6 @@ describe('CreateChannel test', () => {
     friends: [],
     invites: [],
     last_seen: '',
-    public_key: '',
   };
   const newChannel: ChannelInfo = {
     channelName: 'channel',

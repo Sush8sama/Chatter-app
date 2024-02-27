@@ -1,8 +1,9 @@
 //@authors Kobe Raspoet, Abtin Mojarad, Yusuf Taskiran
+import path from 'path';
 
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
 import type { ChannelId, UserId, MessageId, UserNick, ChannelName, FileId } from '../protocol/proto.mjs';
-import { existsSync, readFileSync, writeFileSync, unlinkSync } from 'fs';
+import { existsSync, readFileSync, writeFileSync, unlinkSync, mkdir, mkdirSync } from 'fs';
 import { debug } from 'console';
 
 //1 year in ms
@@ -21,6 +22,8 @@ export class Query {
   database_messages: string;
   //path to shared files folder;
   database_files: string;
+  //path to user keys folder
+  database_keys: string;
   //users and channels
   users: User[];
   channels: Channel[];
@@ -31,6 +34,14 @@ export class Query {
     this.database_clients_channels = database_clients_channels;
     this.database_messages = database_messages;
     this.database_files = database_files;
+
+    // TODO: tmp solution
+    const root = path.dirname(database_clients_channels);
+    this.database_keys = path.join(root, 'database-keys');
+    if (!existsSync(this.database_keys)) {
+      mkdirSync(this.database_keys);
+    }
+
     this.users = [];
     this.channels = [];
   }
@@ -226,11 +237,28 @@ export class Query {
   }
 
   /**
+   * Adds a key to the database. The key can not already exist.
+   * @param userId an existing user
+   * @param key
+   * @param keyType 'public', 'private' or 'iv'
+   * @returns true if the key was added, false otherwise
+   */
+  addKey(userId: UserId, key: string, keyType: string) {
+    const keyPath = path.join(this.database_keys, userId + '_' + keyType);
+    if (!['public', 'private', 'iv'].includes(keyType) || existsSync(keyPath)) {
+      return false;
+    }
+    writeFileSync(keyPath, key);
+    return true;
+  }
+
+  /**
    * removes a user from the database, also removes user from channels he/she is in
    * @param userID
    * @returns boolean indicating success
    */
   removeUser(userID: UserId): boolean {
+    // TODO: remove user keys
     //filter for user and filter for all without user
     const filtered = this.users.filter((user) => userID === user.user);
     const filtered_without_user = this.users.filter((user) => userID !== user.user);
@@ -360,6 +388,21 @@ export class Query {
   }
 
   /**
+   * Removes an existing key from the database.
+   * @param userId an existing user
+   * @param keyType 'public', 'private' or 'iv'
+   * @returns true if the key was removed, false otherwise
+   */
+  removeKey(userId: UserId, keyType: string): boolean {
+    const keyPath = path.join(this.database_keys, userId + '_' + keyType);
+    if (!['public', 'private', 'iv'].includes(keyType) || !existsSync(keyPath)) {
+      return false;
+    }
+    unlinkSync(keyPath);
+    return true;
+  }
+
+  /**
    * updates a User in the database, keeping consistency is job of the caller!
    * @param client: User with updated fields (except id)
    */
@@ -459,7 +502,11 @@ export class Query {
       if (client === undefined) {
         return undefined;
       }
-      publicKeys.set(client.user, client.public_key);
+      const publicKey = this.getKey(client.user, 'public');
+      if (publicKey === undefined) {
+        return undefined;
+      }
+      publicKeys.set(client.user, publicKey);
     }
     return publicKeys;
   }
@@ -475,6 +522,20 @@ export class Query {
       return data;
     }
     return undefined;
+  }
+
+  /**
+   * Gets an existing key from the database.
+   * @param userId an existing user
+   * @param keyType 'public', 'private' or 'iv'
+   * @returns the key if it exists, undefined otherwise
+   */
+  getKey(userId: UserId, keyType: string): string | undefined {
+    const keyPath = path.join(this.database_keys, userId + '_' + keyType);
+    if (!['public', 'private', 'iv'].includes(keyType) || !existsSync(keyPath)) {
+      return undefined;
+    }
+    return readFileSync(keyPath, 'utf-8');
   }
 
   /**

@@ -30,7 +30,6 @@ describe('Logout test', () => {
       friend_requests: [],
       invites: [],
       last_seen: 'Fri, 24 Nov 2023 07:07:53 GMT',
-      public_key: '',
     };
     db.addUser(newUser);
     db.saveUsersAndChannels();

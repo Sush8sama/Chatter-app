@@ -19,7 +19,6 @@ export function createUser(newUser: string, db: Query) {
     friend_requests: [],
     invites: [],
     last_seen: new Date(Date.now()).toUTCString(),
-    public_key: '',
   };
   db.loadUsersAndChannels();
   db.addUser(userToAdd);

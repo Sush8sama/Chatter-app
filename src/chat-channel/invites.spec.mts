@@ -33,7 +33,6 @@ describe('Friends test', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
-    public_key: '',
   };
   const user2: User = {
     user: 'user2',
@@ -43,7 +42,6 @@ describe('Friends test', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
-    public_key: '',
   };
   const channel: Channel = {
     name: 'idk',

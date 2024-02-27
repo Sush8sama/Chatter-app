@@ -26,7 +26,6 @@ describe('we can give requests to the database that do not break data consistenc
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
-      public_key: '',
     };
     const user5: User = {
       user: '5',
@@ -37,7 +36,6 @@ describe('we can give requests to the database that do not break data consistenc
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
-      public_key: '',
     };
     const channelTest: Channel = {
       name: 'channelTest',
@@ -82,7 +80,6 @@ describe('we can give requests to the database that do not break data consistenc
       friend_requests: ['6'],
       invites: [{ user: '5', channel: '123' }],
       last_seen: '0811128',
-      public_key: '',
     };
     const user5: User = {
       user: '5',
@@ -93,7 +90,6 @@ describe('we can give requests to the database that do not break data consistenc
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
-      public_key: '',
     };
     const user6: User = {
       user: '6',
@@ -104,7 +100,6 @@ describe('we can give requests to the database that do not break data consistenc
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
-      public_key: '',
     };
     const channelTest: Channel = {
       name: 'channelTest',
@@ -134,7 +129,6 @@ describe('we can give requests to the database that do not break data consistenc
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
-      public_key: '',
     };
     const channelTest: Channel = {
       name: 'channelTest',
@@ -162,7 +156,6 @@ describe('we can give requests to the database that do not break data consistenc
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
-      public_key: '',
     });
     db.removeChannel(channelTest.id);
     db.removeUser(user4.user);
@@ -178,7 +171,6 @@ describe('we can give requests to the database that do not break data consistenc
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
-      public_key: '',
     };
     const user5: User = {
       user: '5',
@@ -189,7 +181,6 @@ describe('we can give requests to the database that do not break data consistenc
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
-      public_key: '',
     };
     const channelTest: Channel = {
       name: 'channelTest',

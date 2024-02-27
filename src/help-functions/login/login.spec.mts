@@ -53,7 +53,6 @@ const user1: User = {
   friend_requests: [],
   invites: [],
   last_seen: new Date().toUTCString(),
-  public_key: '',
 };
 
 const user2: User = {
@@ -65,7 +64,6 @@ const user2: User = {
   friend_requests: [],
   invites: [],
   last_seen: new Date().toUTCString(),
-  public_key: '',
 };
 
 //connect, ask and askpassword are not tested due to the difficulty of simulating user input
@@ -79,6 +77,12 @@ afterAll(() => {
   db.removeUser(user1.user);
   db.removeUser(user2.user);
   db.saveUsersAndChannels();
+  db.removeKey(user1.user, 'public');
+  db.removeKey(user1.user, 'private');
+  db.removeKey(user1.user, 'iv');
+  db.removeKey(user2.user, 'public');
+  db.removeKey(user2.user, 'private');
+  db.removeKey(user2.user, 'iv');
 });
 
 describe('serverRegister', () => {
@@ -88,12 +92,16 @@ describe('serverRegister', () => {
     password: Number(user1.hashed_pass),
     nickname: user1.username,
     publicKey: '',
+    privateKey: '',
+    iv: '',
   };
   const register2: Register = {
     username: user2.user,
     password: Number(user2.hashed_pass),
     nickname: user2.username,
     publicKey: '',
+    privateKey: '',
+    iv: '',
   };
   it('Register without nickname', () => {
     const loginResponse: LoginResponse = {
@@ -187,6 +195,8 @@ describe('serverLogin', () => {
       goal: 'login',
       success: 'true',
       message: 'Login successful.',
+      privateKey: '',
+      iv: '',
     };
     const expected = Buffer.concat([
       Buffer.from(String.fromCharCode(typeNumber)),

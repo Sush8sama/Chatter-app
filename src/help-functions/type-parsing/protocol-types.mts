@@ -96,6 +96,8 @@ export const Register = z.object({
   password: z.number(),
   nickname: z.string().optional(),
   publicKey: z.string(),
+  privateKey: z.string(),
+  iv: z.string(),
 });
 export type Register = z.infer<typeof Register>;
 
@@ -103,6 +105,8 @@ export const LoginResponse = z.object({
   goal: z.string(),
   success: z.string(),
   message: z.string(),
+  privateKey: z.string().optional(),
+  iv: z.string().optional(),
 });
 export type LoginResponse = z.infer<typeof LoginResponse>;
 

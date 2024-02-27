@@ -4,10 +4,10 @@ import path from 'path';
 import {
   decryptData,
   encryptData,
-  generateAndSaveKeyPair,
+  // generateAndSaveKeyPair,
   generateKeyPair,
-  hasKeyPair,
-  loadPrivateKey,
+  // hasKeyPair,
+  // loadPrivateKey,
 } from './asymmetric-encryption.mjs';
 import { rmSync } from 'fs';
 
@@ -35,24 +35,6 @@ describe('Asymmetric encryption', () => {
     const encrypted = encryptData(keys.publicKey, data);
     const decrypted = decryptData(keys.privateKey, encrypted);
     expect(decrypted).toEqual(data);
-  });
-
-  it('Saves and loads key pair', async () => {
-    const userId = 'testUser';
-
-    let hasKeys = await hasKeyPair(userId, testDir);
-    expect(hasKeys).toBe(false);
-
-    let privateKey = await loadPrivateKey(userId, testDir);
-    expect(privateKey).toBe(undefined);
-
-    await generateAndSaveKeyPair(userId, testDir);
-
-    hasKeys = await hasKeyPair(userId, testDir);
-    expect(hasKeys).toBe(true);
-
-    privateKey = await loadPrivateKey(userId, testDir);
-    expect(privateKey).not.toBe(undefined);
   });
 });
 

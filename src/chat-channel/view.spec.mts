@@ -45,7 +45,6 @@ describe('ViewChannel test', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
-    public_key: '',
   };
   const newUser2: User = {
     user: 'user2',
@@ -55,7 +54,6 @@ describe('ViewChannel test', () => {
     friend_requests: [],
     invites: [],
     last_seen: 'today',
-    public_key: '',
   };
   const newUser3: User = {
     user: 'user3',
@@ -65,7 +63,6 @@ describe('ViewChannel test', () => {
     friend_requests: [],
     invites: [{ user: newUser.user, channel: 'idk' }],
     last_seen: 'today',
-    public_key: '',
   };
   newUser.friends.push(newUser2.user);
   newUser3.friend_requests.push(newUser.user);

@@ -40,12 +40,15 @@ import {
   flushPublicKeys,
   getUserOpenChannel,
   getUserPrivateKey,
+  getUserSymmetricKey,
   loginScreen,
   removePublicKeys,
   setUserOpenChannel,
+  setUserPrivateKey,
 } from '../../chat-client/chat-client.mjs';
 import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
 import { decryptData } from '../crypto/asymmetric-encryption.mjs';
+import { decryptDataSymmetric } from '../crypto/symmetric-encryption.mjs';
 
 /**
  * Send data to the server or client.
@@ -291,6 +294,24 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       switch (parsed.goal) {
         case 'login':
           if (parsed.success === 'true') {
+            const encryptedPrivateKey = parsed.privateKey;
+            const IV = parsed.iv;
+            if (encryptedPrivateKey === undefined || IV === undefined) {
+              console.log('Error: no private key or IV found.');
+              return;
+            }
+            const symmetricKey = getUserSymmetricKey();
+            if (symmetricKey === undefined) {
+              console.log('Error: no symmetric key found.');
+              return;
+            }
+            const decryptedPrivateKey = decryptDataSymmetric(
+              symmetricKey,
+              Buffer.from(IV, 'base64'),
+              Buffer.from(encryptedPrivateKey, 'base64'),
+            );
+            setUserPrivateKey(decryptedPrivateKey.toString('utf-8'));
+
             console.log(`Login succeeded. You are now in main. Type 'help' to see all available commands.\n`);
             enableMessaging(ws);
           } else {

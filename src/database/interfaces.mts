@@ -21,7 +21,6 @@ export interface User {
   friend_requests: UserId[];
   invites: { user: UserId; channel: ChannelId }[];
   last_seen: string;
-  public_key: string;
 }
 
 export interface Message {
