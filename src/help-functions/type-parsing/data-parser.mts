@@ -21,6 +21,7 @@ import {
   FriendResponse,
   InviteInfo,
   InviteResponse,
+  Salt,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -41,6 +42,7 @@ import {
   setUserOpenChannel,
 } from '../../chat-client/chat-client.mjs';
 import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
+import { continueLogin } from '../login/login.mjs';
 
 /**
  * Send data to the server or client.
@@ -89,7 +91,7 @@ export function parseMessageFromClient(
   const db = chatServer.db;
   const preParsed = preParseMessage(data);
   const [type, bytes] = preParsed;
-  if (!isAuthenticated && type !== 'Login' && type !== 'Register') {
+  if (!isAuthenticated && type !== 'Login' && type !== 'Register' && type !== 'Salt') {
     console.log('User is not authenticated');
     return;
   }
@@ -216,6 +218,20 @@ export function parseMessageFromClient(
       serverRegister(parsed, chatServer, ws, db);
       return;
     }
+    case 'Salt': {
+      const parsed: Salt = Salt.parse(JSON.parse(string));
+      const username = parsed.username;
+      db.loadUsersAndChannels();
+      const user = db.getUser(username);
+      if (user !== undefined) {
+        const s: Salt = { username: username, salt: user.salt };
+        sendData(JSON.stringify(s), 'Salt', ws);
+      } else {
+        const s: Salt = { username: username };
+        sendData(JSON.stringify(s), 'Salt', ws);
+      }
+      return;
+    }
     case 'LogoutInfo': {
       const user = chatServer.getUserByWs(ws);
       if (user !== undefined) {
@@ -308,6 +324,16 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
             loginScreen(ws);
           }
           return;
+      }
+      return;
+    }
+    case 'Salt': {
+      const parsed: Salt = Salt.parse(JSON.parse(string));
+      if (parsed.salt !== undefined) {
+        continueLogin(parsed.username, parsed.salt, ws);
+      } else {
+        console.log('User does not exist. Please try again or register if you do not have an account yet.\n');
+        loginScreen(ws);
       }
       return;
     }

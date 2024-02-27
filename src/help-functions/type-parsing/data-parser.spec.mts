@@ -104,6 +104,7 @@ describe('Case tests', () => {
     const register: Register = {
       username: username,
       password: 'test',
+      salt: 'salt',
       nickname: 'haha',
     };
     const registerCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Register')));

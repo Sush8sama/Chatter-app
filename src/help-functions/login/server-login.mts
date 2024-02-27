@@ -12,7 +12,7 @@ export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket
   const loginResponse: LoginResponse = { goal: 'login', success: 'false', message: '' };
   if (user === undefined) {
     loginResponse.message = 'User does not exist.';
-    sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+    sendData(JSON.stringify(loginResponse), 'LoginResponse', ws); //impossible to get to since addition of salt in login
     return;
   } else if (passwordCompare(login.password, user.hashed_pass)) {
     if (!chatServer.userOnline(login.username, ws)) {

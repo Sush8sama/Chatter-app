@@ -99,6 +99,12 @@ export const Register = z.object({
 });
 export type Register = z.infer<typeof Register>;
 
+export const Salt = z.object({
+  username: z.string(),
+  salt: z.string().optional(),
+});
+export type Salt = z.infer<typeof Salt>;
+
 export const LoginResponse = z.object({
   goal: z.string(),
   success: z.string(),
@@ -150,6 +156,7 @@ export const typeList = [
   'MessageInfo',
   'Login',
   'Register',
+  'Salt',
   'LoginResponse',
   'UserInfo',
   'LogoutInfo',
