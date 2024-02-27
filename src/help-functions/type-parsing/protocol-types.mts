@@ -107,7 +107,7 @@ export type Salt = z.infer<typeof Salt>;
 
 export const LoginResponse = z.object({
   goal: z.string(),
-  success: z.string(),
+  success: z.boolean(),
   message: z.string(),
 });
 export type LoginResponse = z.infer<typeof LoginResponse>;

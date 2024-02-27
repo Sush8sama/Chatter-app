@@ -307,7 +307,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       const parsed: LoginResponse = LoginResponse.parse(JSON.parse(string));
       switch (parsed.goal) {
         case 'login':
-          if (parsed.success === 'true') {
+          if (parsed.success) {
             console.log(`Login succeeded. You are now in main. Type 'help' to see all available commands.\n`);
             enableMessaging(ws);
           } else {
@@ -316,7 +316,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
           }
           return;
         case 'register':
-          if (parsed.success === 'true') {
+          if (parsed.success) {
             console.log(`Registration succeeded. You are now in main. Type 'help' to see all available commands.\n`);
             enableMessaging(ws);
           } else {

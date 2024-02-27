@@ -116,7 +116,7 @@ describe('Case tests', () => {
   it('login response from server', () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'test',
     };
     const loginResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('LoginResponse')));

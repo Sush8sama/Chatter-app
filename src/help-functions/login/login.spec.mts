@@ -99,7 +99,7 @@ describe('serverRegister', () => {
   it('Register 1', () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
-      success: 'true',
+      success: true,
       message: 'Registration successful, you are logged in.',
     };
     const expected = Buffer.concat([
@@ -115,7 +115,7 @@ describe('serverRegister', () => {
   it('Register 2', () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
-      success: 'true',
+      success: true,
       message: 'Registration successful, you are logged in.',
     };
     const expected = Buffer.concat([
@@ -131,7 +131,7 @@ describe('serverRegister', () => {
   it('User already exists', () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
-      success: 'false',
+      success: false,
       message: 'User already exists.',
     };
     const expected = Buffer.concat([
@@ -163,7 +163,7 @@ describe('serverLogin', () => {
   it('User does not exist', () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'User does not exist.',
     };
     const expected = Buffer.concat([
@@ -186,7 +186,7 @@ describe('serverLogin', () => {
     db.addUser(user1);
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'true',
+      success: true,
       message: 'Login successful.',
     };
     const expected = Buffer.concat([
@@ -208,7 +208,7 @@ describe('serverLogin', () => {
   it('User already logged in', () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'User already logged in.',
     };
     const expected = Buffer.concat([
@@ -230,7 +230,7 @@ describe('serverLogin', () => {
     };
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'Wrong password.',
     };
     const expected = Buffer.concat([
