@@ -1,0 +1,113 @@
+// @author Lars Jacobs
+// @Date  2023-11-22
+
+import readline from 'readline/promises';
+import { sendData } from '../type-parsing/data-parser.mjs';
+import type { WebSocket } from 'ws';
+import { Login, Register } from '../type-parsing/protocol-types.mjs';
+import { validate } from 'email-validator';
+import { startScreen } from './ui-startscreen.mjs';
+
+export async function login(ws: WebSocket) {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  console.log('Please give your username and password.\n');
+  const username = await rl.question('Username (email): ');
+  const password = await rl.question('Password: ');
+  const login: Login = {
+    username: username,
+    password: password,
+  };
+  rl.close();
+  sendData(JSON.stringify(login), 'Login', ws);
+}
+
+export async function register(ws: WebSocket) {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  const accepted = await rl.question(
+    '\nFor correct functioning of our application, we store some of your data, including your email adress.\nDo you agree? (y/n): ',
+  );
+  if (accepted !== 'y') {
+    console.log('Registration aborted.');
+    rl.close();
+    return startScreen(ws);
+  }
+  rl.close();
+  const username: string = await askEmail();
+  if (username === '') {
+    console.log('');
+    return startScreen(ws);
+  }
+  const rlnick = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  let nickname = await rlnick.question('Nickname: ');
+  while (nickname.length > 20 || nickname === '') {
+    if (nickname.length > 20) {
+      console.log(`Invalid nickname. Nickname can be at most 20 characters long.`);
+    }
+    if (nickname === '') {
+      console.log(`No nickname chosen.`);
+    }
+    nickname = await rlnick.question('Nickname:\n');
+  }
+  rlnick.close();
+  const password = await askPassword();
+  if (password === '') {
+    console.log('');
+    return startScreen(ws);
+  }
+  const register: Register = {
+    username: username,
+    password: password,
+    nickname: nickname,
+  };
+  sendData(JSON.stringify(register), 'Register', ws);
+}
+
+async function askEmail(): Promise<string> {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  const email = await rl.question('Please input your email, press enter to abort: ');
+  if (email === '') {
+    rl.close();
+    return email;
+  }
+  if (!validate(email)) {
+    console.log('Invalid email!');
+    rl.close();
+    return await askEmail();
+  }
+  rl.close();
+  return email;
+}
+
+async function askPassword(): Promise<string> {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  const password = await rl.question('Please input your password, press enter to abort: ');
+  if (password === '') {
+    rl.close();
+    return password;
+  }
+  const repeat = await rl.question('Repeat password: ');
+  if (repeat !== '' && password !== repeat) {
+    console.log('Passwords do not match!');
+    rl.close();
+    return await askPassword();
+  }
+  rl.close();
+  return repeat;
+}
