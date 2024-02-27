@@ -34,7 +34,7 @@ describe('huffman encoding', () => {
   });
 
   it('works for a .txt file', async () => {
-    const file_path = './src/help-functions/huffman-coding/huffman-test.txt';
+    const file_path = './src/help-functions/comrpession/huffman-test.txt';
     const file = readFileSync(file_path);
     const encoded = await encode_huffman(Readable.from(file));
     const decoded = decode_huffman(encoded);
