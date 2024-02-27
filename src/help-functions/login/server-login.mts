@@ -49,6 +49,7 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
     user = {
       user: register.username,
       hashed_pass: passwordHash(register.password),
+      salt: register.salt,
       channels: [],
       friends: [],
       friend_requests: [],
@@ -60,6 +61,7 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
       user: register.username,
       username: register.nickname,
       hashed_pass: passwordHash(register.password),
+      salt: register.salt,
       channels: [],
       friends: [],
       friend_requests: [],

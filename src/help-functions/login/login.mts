@@ -6,6 +6,7 @@ import { sendData } from '../type-parsing/data-parser.mjs';
 import type { WebSocket } from 'ws';
 import { Login, Register } from '../type-parsing/protocol-types.mjs';
 import { validate } from 'email-validator';
+import { fastHash, fastHashSalt } from '../../password-hash/fast-password-hash.mjs';
 
 export async function connect(ws: WebSocket): Promise<Error | void> {
   console.log('\n\x1b[1m%s\x1b[0m', 'Welcome to the team 07 chatapp!');
@@ -62,10 +63,21 @@ async function ask(ws: WebSocket): Promise<Error | void> {
       console.log('');
       return await ask(ws);
     }
+    const hashSalt = fastHashSalt(password)[0];
+    let hashPass;
+    let salt;
+    if (hashSalt && hashSalt[0] && hashSalt[1]) {
+      hashPass = hashSalt[0];
+      salt = hashSalt[1];
+    } else {
+      console.log('Unexpected error, please try again.');
+      return await ask(ws);
+    }
     const register: Register = {
       username: username,
-      password: password,
+      password: hashPass,
       nickname: nickname,
+      salt: salt,
     };
     sendData(JSON.stringify(register), 'Register', ws);
   } else if (input === 'exit') {
