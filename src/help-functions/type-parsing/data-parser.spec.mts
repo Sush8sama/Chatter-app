@@ -140,7 +140,7 @@ describe('Case tests', () => {
       parseMessageFromServer(channelResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(channelResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('\rtest\n');
+    expect(consoleSpy).toHaveBeenCalledWith('test');
   });
   it('viewchannel response from server', () => {
     const viewchannelResponse: ViewResponse = {
