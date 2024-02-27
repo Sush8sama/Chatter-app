@@ -51,7 +51,6 @@ describe('Friends test', () => {
     users: [],
     messages: [],
     files: [],
-    isEncrypted: false,
   };
   const channel2: Channel = {
     name: 'hi',
@@ -59,7 +58,6 @@ describe('Friends test', () => {
     users: [],
     messages: [],
     files: [],
-    isEncrypted: false,
   };
   db.addUser(user1);
   db.addUser(user2);

@@ -45,7 +45,6 @@ describe('we can give requests to the database that do not break data consistenc
       users: ['4', '5'],
       messages: [],
       files: [],
-      isEncrypted: false,
     };
     db.addUser(user4);
     db.addUser(user5);
@@ -57,7 +56,6 @@ describe('we can give requests to the database that do not break data consistenc
       users: ['4', '5'],
       messages: [],
       files: [],
-      isEncrypted: false,
     });
     //channel was added to user
     expect(db.getUser(user4.user)?.channels).toEqual(['123']);
@@ -69,7 +67,6 @@ describe('we can give requests to the database that do not break data consistenc
       users: ['5'],
       messages: [],
       files: [],
-      isEncrypted: false,
     });
     db.removeUser(user5.user);
     //zero users => removed channel
@@ -115,7 +112,6 @@ describe('we can give requests to the database that do not break data consistenc
       users: ['6', '5'],
       messages: [],
       files: [],
-      isEncrypted: false,
     };
     db.addUser(user4);
     db.addUser(user5);
@@ -146,7 +142,6 @@ describe('we can give requests to the database that do not break data consistenc
       users: [],
       messages: [],
       files: [],
-      isEncrypted: false,
     };
     db.addUser(user4);
     db.addChannel(channelTest);
@@ -157,7 +152,6 @@ describe('we can give requests to the database that do not break data consistenc
       users: ['4'],
       messages: [],
       files: [],
-      isEncrypted: false,
     });
     expect(db.getUser(user4.user)).toEqual({
       user: '4',
@@ -203,7 +197,6 @@ describe('we can give requests to the database that do not break data consistenc
       users: ['4', '5'],
       messages: [],
       files: [],
-      isEncrypted: false,
     };
     db.addUser(user4);
     db.addUser(user5);
@@ -215,7 +208,6 @@ describe('we can give requests to the database that do not break data consistenc
       users: ['5'],
       messages: [],
       files: [],
-      isEncrypted: false,
     });
     db.removeChannel(channelTest.id);
     db.removeUser(user4.user);

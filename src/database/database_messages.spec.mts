@@ -48,7 +48,6 @@ describe('the database manages the messages', () => {
     users: [],
     messages: [],
     files: [],
-    isEncrypted: false,
   });
 
   it('addMessage + getRecentMessages: holds an added message in the buffer', () => {

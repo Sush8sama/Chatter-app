@@ -32,7 +32,6 @@ describe('handleMessage tests', () => {
     users: [],
     messages: [],
     files: [],
-    isEncrypted: false,
   };
   const newUser1: User = {
     user: 'user1',

@@ -29,7 +29,6 @@ describe('ViewChannel test', () => {
     users: [],
     messages: [],
     files: [],
-    isEncrypted: false,
   };
   const newChannel2: Channel = {
     name: 'channel2',
@@ -37,7 +36,6 @@ describe('ViewChannel test', () => {
     users: [],
     messages: [],
     files: [],
-    isEncrypted: false,
   };
   const newUser: User = {
     user: 'user1',

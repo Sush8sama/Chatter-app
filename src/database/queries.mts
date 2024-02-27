@@ -243,14 +243,17 @@ export class Query {
     for (const channel of this.channels) {
       //if user was a member of this channel
       if (filtered[0]!.channels.includes(channel.id)) {
+        const isEncrypted = channel.isEncrypted;
         const new_channel: Channel = {
           name: channel.name,
           id: channel.id,
           users: channel.users.filter((user) => user !== userID),
           messages: channel.messages,
           files: channel.files,
-          isEncrypted: channel.isEncrypted,
         };
+        if (isEncrypted) {
+          new_channel.isEncrypted = true;
+        }
         //don't add empty channel
         if (new_channel.users.length !== 0) filtered_channels.push(new_channel);
       } else {

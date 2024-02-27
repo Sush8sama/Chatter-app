@@ -39,5 +39,5 @@ export interface Channel {
   users: UserId[];
   messages: MessageId[];
   files: FileId[];
-  isEncrypted: boolean;
+  isEncrypted?: boolean;
 }

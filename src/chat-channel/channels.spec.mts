@@ -34,7 +34,6 @@ describe('JoinChannel test', () => {
     users: [],
     messages: [],
     files: [],
-    isEncrypted: false,
   };
   const newUser: User = {
     user: 'user1',
@@ -96,7 +95,6 @@ describe('JoinChannel test', () => {
       users: [],
       messages: [],
       files: [],
-      isEncrypted: false,
     };
     const newUser: User = {
       user: 'user1',
@@ -155,7 +153,6 @@ describe('LeaveChannel test', () => {
       users: [],
       messages: [],
       files: [],
-      isEncrypted: false,
     };
     db.loadUsersAndChannels();
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
@@ -194,7 +191,6 @@ describe('OpenChannel Test', () => {
     users: [],
     messages: [],
     files: [],
-    isEncrypted: false,
   };
   const newUser: User = {
     user: 'user1',
@@ -277,7 +273,6 @@ describe('CloseChannel Test', () => {
     users: [],
     messages: [],
     files: [],
-    isEncrypted: false,
   };
   const newUser: User = {
     user: 'user1',

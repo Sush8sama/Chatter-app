@@ -36,7 +36,6 @@ describe('we can give, get and remove files from the database', () => {
       users: ['user1'],
       messages: [],
       files: [],
-      isEncrypted: false,
     };
     const shared_file = Buffer.from([1, 2, 3, 4, 5]);
     db.addUser(user1);

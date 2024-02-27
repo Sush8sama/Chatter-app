@@ -61,7 +61,6 @@ const channel: Channel = {
   users: [userId],
   messages: [],
   files: [],
-  isEncrypted: false,
 };
 
 // file

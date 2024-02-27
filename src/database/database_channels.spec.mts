@@ -26,7 +26,6 @@ describe('the database manages the channels', () => {
       users: [],
       messages: [],
       files: [],
-      isEncrypted: false,
     };
 
     db.loadUsersAndChannels();
@@ -44,7 +43,6 @@ describe('the database manages the channels', () => {
       users: [],
       messages: [],
       files: [],
-      isEncrypted: false,
     };
     db.loadUsersAndChannels();
     db.updateChannel(channelTest2);
