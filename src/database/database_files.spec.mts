@@ -23,6 +23,7 @@ describe('we can give, get and remove files from the database', () => {
       user: 'user1',
       username: 'Kobe',
       hashed_pass: 'wajooo',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],

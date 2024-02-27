@@ -45,6 +45,7 @@ const user: User = {
   user: userId,
   username: 'test',
   hashed_pass: 'test',
+  salt: 'test',
   channels: [],
   friends: [],
   friend_requests: [],

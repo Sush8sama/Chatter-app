@@ -14,7 +14,7 @@ export interface DatabaseMessages {
 
 export interface User {
   user: UserId;
-  username?: UserNick;
+  username: UserNick;
   hashed_pass: string;
   salt: string;
   channels: ChannelId[];

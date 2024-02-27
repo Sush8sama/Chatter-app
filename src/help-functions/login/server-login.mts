@@ -45,17 +45,6 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
     loginResponse.message = 'User already exists.';
     sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
     return;
-  } else if (register.nickname === undefined) {
-    user = {
-      user: register.username,
-      hashed_pass: passwordHash(register.password),
-      salt: register.salt,
-      channels: [],
-      friends: [],
-      friend_requests: [],
-      invites: [],
-      last_seen: time,
-    };
   } else {
     user = {
       user: register.username,

@@ -24,7 +24,9 @@ describe('Logout test', () => {
     db.loadUsersAndChannels();
     const newUser: User = {
       user: 'user1',
+      username: 'user1',
       hashed_pass: 'paswoord',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],

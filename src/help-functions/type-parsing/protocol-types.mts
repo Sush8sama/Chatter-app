@@ -94,7 +94,7 @@ export type Login = z.infer<typeof Login>;
 export const Register = z.object({
   username: z.string(),
   password: z.string(),
-  nickname: z.string().optional(),
+  nickname: z.string(),
   salt: z.string(),
 });
 export type Register = z.infer<typeof Register>;

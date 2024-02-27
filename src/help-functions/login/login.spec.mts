@@ -47,7 +47,9 @@ const wsSpy = vi.spyOn(ws, 'send');
 
 const user1: User = {
   user: '$test1$',
+  username: '$test1$',
   hashed_pass: '123',
+  salt: 'salt',
   channels: [],
   friends: [],
   friend_requests: [],
@@ -59,6 +61,7 @@ const user2: User = {
   user: '$test2$',
   username: '$test2$',
   hashed_pass: '123',
+  salt: 'salt',
   channels: [],
   friends: [],
   friend_requests: [],
@@ -84,14 +87,16 @@ describe('serverRegister', () => {
   const register1: Register = {
     username: user1.user,
     password: user1.hashed_pass,
+    salt: 'salt',
     nickname: user1.username,
   };
   const register2: Register = {
     username: user2.user,
     password: user2.hashed_pass,
+    salt: 'salt',
     nickname: user2.username,
   };
-  it('Register without nickname', () => {
+  it('Register 1', () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
       success: 'true',
@@ -107,7 +112,7 @@ describe('serverRegister', () => {
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
-  it('Register with nickname', () => {
+  it('Register 2', () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
       success: 'true',
