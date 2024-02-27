@@ -18,7 +18,7 @@ import {
   sendFile,
   stringToBytes,
 } from './file-sharing.mjs';
-import { encode_huffman } from '../huffman-coding/huffman-code.mjs';
+import { encode_huffman } from '../compression/huffman-code.mjs';
 import { createReadStream, existsSync, readFileSync, rmSync } from 'fs';
 import {
   createSeparateFiles,
@@ -65,7 +65,7 @@ const channel: Channel = {
 // file
 const fileName = 'huffman-test.txt';
 const fileName2 = 'huffman-test (1).txt';
-const testFile = './src/help-functions/huffman-coding/huffman-test.txt';
+const testFile = './src/help-functions/compression/huffman-test.txt';
 const huffman = await encode_huffman(createReadStream(testFile));
 const decodeBitLength = huffman.decode_information.length;
 let uploadedFileId: string;
