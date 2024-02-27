@@ -103,7 +103,7 @@ export function encode(text: Readable): Promise<encoded_lzw_type> {
  * @param encoded : array with (positive) numbers with bit-length starting at 8 (number -1 indicates rest of the array has increased bit-length per number)
  * @returns a byte array containing the numbers
  */
-export function convert_to_bytes(encoded: number[]): Uint8Array {
+function convert_to_bytes(encoded: number[]): Uint8Array {
   const writer = new BitWriter();
   let size = 8;
   for (const code of encoded) {
