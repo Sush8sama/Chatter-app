@@ -117,7 +117,7 @@ export async function parseMessageFromClient(
       return parsed;
     }
     case 'FileSharing': {
-      void handleFileUpload(bytes, chatServer, ws);
+      void (await handleFileUpload(bytes, chatServer, ws));
       return;
     }
     case 'RequestFile': {

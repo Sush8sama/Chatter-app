@@ -81,26 +81,24 @@ describe('Data parser', () => {
 });
 
 describe('Case tests', () => {
-  it('Server receives Test data from client', () => {
-    expect(async () => {
-      await parseMessageFromClient(testBytes, chatServer, ws);
-    }).not.toThrow();
+  it('Server receives Test data from client', async () => {
+    await expect(parseMessageFromClient(testBytes, chatServer, ws)).resolves.not.toThrow();
     expect(() => {
       parseMessageFromServer(testBytes, ws);
     }).not.toThrow();
   });
-  it('login request from client', () => {
+  it('login request from client', async () => {
     const login: Login = {
       username: username,
       password: 'test',
     };
     const loginCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Login')));
     const loginBytes = Buffer.concat([loginCommandByte, Buffer.from(JSON.stringify(login))]);
-    expect(async () => {
+    await expect(async () => {
       await parseMessageFromClient(loginBytes, chatServer, ws);
-    }).toThrow('Send method on mockws not implemented.'); //sufficent to test that sendData is called
+    }).rejects.toThrow('Send method on mockws not implemented.'); //sufficent to test that sendData is called
   });
-  it('register request from client', () => {
+  it('register request from client', async () => {
     const register: Register = {
       username: username,
       password: 'test',
@@ -108,9 +106,9 @@ describe('Case tests', () => {
     };
     const registerCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Register')));
     const registerBytes = Buffer.concat([registerCommandByte, Buffer.from(JSON.stringify(register))]);
-    expect(async () => {
+    await expect(async () => {
       await parseMessageFromClient(registerBytes, chatServer, ws);
-    }).toThrow('Send method on mockws not implemented.'); //sufficent to test that sendData is called
+    }).rejects.toThrow('Send method on mockws not implemented.'); //sufficent to test that sendData is called
   });
   it('login response from server', () => {
     const loginResponse: LoginResponse = {
@@ -196,14 +194,14 @@ describe('Case tests', () => {
       messageResponse.channel,
     );
   });
-  it('throws error when no case is found', () => {
-    expect(async () => {
+  it('throws error when no case is found', async () => {
+    await expect(async () => {
       const wrongBytes = Buffer.concat([
         Buffer.from(String.fromCharCode(typeList.indexOf('Not_Implemented'))),
         Buffer.from(objectString),
       ]);
       await parseMessageFromClient(wrongBytes, chatServer, ws);
-    }).toThrow('No case implemented for case: Not_Implemented');
+    }).rejects.toThrow('No case implemented for case: Not_Implemented');
     expect(() => {
       const wrongBytes = Buffer.concat([
         Buffer.from(String.fromCharCode(typeList.indexOf('Not_Implemented'))),
@@ -267,10 +265,10 @@ describe('Data parser test for ChannelInfoSchema', () => {
         '{"channelName":"channel","channelID":"channelID","user":"","action":"' + action + '"}',
       ]);
     });
-    it('Server receives ChannelInfoSchema data from client', () => {
-      expect(async () => {
+    it('Server receives ChannelInfoSchema data from client', async () => {
+      await expect(async () => {
         await parseMessageFromClient(testBytes, chatServer, ws);
-      }).toThrow('Send method on mockws not implemented.');
+      }).rejects.toThrow('Send method on mockws not implemented.');
     });
   }
 });
@@ -298,10 +296,10 @@ describe('Data parser test for ViewUsers', () => {
       '{"view":"channels","channel":"channel","user":""}',
     ]);
   });
-  it('Server receives MessageInfo data from client', () => {
-    expect(async () => {
+  it('Server receives MessageInfo data from client', async () => {
+    await expect(async () => {
       await parseMessageFromClient(testBytes, chatServer, ws);
-    }).toThrow('Send method on mockws not implemented.');
+    }).rejects.toThrow('Send method on mockws not implemented.');
   });
 });
 
@@ -328,10 +326,10 @@ describe('Data parser test for ViewChannel', () => {
       '{"view":"channels","channel":"channel","user":""}',
     ]);
   });
-  it('Server receives ViewChannel data from client', () => {
-    expect(async () => {
+  it('Server receives ViewChannel data from client', async () => {
+    await expect(async () => {
       await parseMessageFromClient(testBytes, chatServer, ws);
-    }).toThrow('Send method on mockws not implemented.');
+    }).rejects.toThrow('Send method on mockws not implemented.');
   });
 });
 
@@ -362,10 +360,8 @@ describe('Data parser test for MessageInfo', () => {
       '{"to":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test","action":"send"}',
     ]);
   });
-  it('Server receives MessageInfo data from client', () => {
-    expect(async () => {
-      await parseMessageFromClient(testBytes, chatServer, ws);
-    }).not.toThrow();
+  it('Server receives MessageInfo data from client', async () => {
+    await expect(parseMessageFromClient(testBytes, chatServer, ws)).resolves.not.toThrow();
   });
 });
 
@@ -396,10 +392,8 @@ describe('Data parser test for MessageInfo send_private', () => {
       '{"to":"receiver","channel":"channel","M_id":"messageID","time":"Fri, 24 Nov 2023 09:21:06 GMT","sender":"sender","msg":"test","action":"send_private"}',
     ]);
   });
-  it('Server receives MessageInfo data from client', () => {
-    expect(async () => {
-      await parseMessageFromClient(testBytes, chatServer, ws);
-    }).not.toThrow();
+  it('Server receives MessageInfo data from client', async () => {
+    await expect(parseMessageFromClient(testBytes, chatServer, ws)).resolves.not.toThrow();
   });
 });
 
@@ -419,10 +413,8 @@ describe('Data parser test for LogoutInfo', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual(['LogoutInfo', '""']);
   });
-  it('Server receives LogoutInfo data from client', () => {
-    expect(async () => {
-      await parseMessageFromClient(testBytes, chatServer, ws);
-    }).not.toThrow();
+  it('Server receives LogoutInfo data from client', async () => {
+    await expect(parseMessageFromClient(testBytes, chatServer, ws)).resolves.not.toThrow();
   });
 });
 
@@ -459,10 +451,8 @@ describe('Data parser test for MessageLookup', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual(['MessageLookup', '{"time":"time","channel":"channel"}']);
   });
-  it('Server receives MessageInfo data from client', () => {
-    expect(async () => {
-      await parseMessageFromClient(testBytes, chatServer, ws);
-    }).not.toThrow();
+  it('Server receives MessageInfo data from client', async () => {
+    await expect(parseMessageFromClient(testBytes, chatServer, ws)).resolves.not.toThrow();
   });
 });
 

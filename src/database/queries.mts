@@ -103,8 +103,9 @@ export class Query {
       writeFile(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8', (err) => {
         if (err) {
           reject(err);
+        } else {
+          resolve(true);
         }
-        resolve(true);
       });
     });
   }
