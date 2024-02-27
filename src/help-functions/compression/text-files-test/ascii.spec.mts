@@ -20,7 +20,7 @@ const results = new Array<[number, number, number]>();
 //   [ 5182733, 1.471597607550077, 1.6818258372000878 ]
 // ]
 describe('huffman encoding', () => {
-  it('calculates the compression ratio', async () => {
+  it('calculates the compression ratio', () => {
     const arr = [
       [3521, 1.5839974293059127, 1.8102827763496143],
       [25664, 1.4944762411819512, 1.7079728470650872],
