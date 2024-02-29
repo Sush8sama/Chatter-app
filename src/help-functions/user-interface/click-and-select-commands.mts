@@ -31,11 +31,11 @@ export function waitForUser(
     process.stdin.once('keypress', (ch, key: readline.Key) => {
       enterPressed = false;
       if (key.name === 'left') {
-        if (currChoiceUD === 0 && currChoiceLR > 0) {
+        if (currChoiceLR > 0) {
           currChoiceLR -= 1;
         }
       } else if (key.name === 'right') {
-        if (currChoiceUD === 0 && currChoiceLR < maxLR) {
+        if (currChoiceLR < maxLR) {
           currChoiceLR += 1;
         }
       } else if (key.name === 'up') {
