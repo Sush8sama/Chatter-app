@@ -46,6 +46,7 @@ export async function sendNewFriend(ws: WebSocket) {
 export function viewAllRequests(ws: WebSocket) {
   const viewFriendRequests: View = View.parse({
     view: 'friend_requests',
+    action: '',
     user: '',
     channel: '',
   });
@@ -56,6 +57,7 @@ export function viewAllRequests(ws: WebSocket) {
 export function viewAllFriends(ws: WebSocket) {
   const viewFriends: View = View.parse({
     view: 'friends',
+    action: '',
     user: '',
     channel: '',
   });

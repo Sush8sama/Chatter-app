@@ -2,7 +2,7 @@
 // @date 2024-02-24
 
 import * as readline from 'readline/promises';
-import { clearScreen, hideCursor, setCursorBottomLeft, setCursorTopLeft, showCursor } from './ui-commands.mjs';
+import { clearScreen, hideCursor, setCursorBottomLeft, setCursorTopLeft } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { createMenu, type Option, createList, type OptionList } from './ui-utils.mjs';
 
@@ -13,7 +13,7 @@ import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 export function invites(ws: WebSocket) {
   const message = 'Do you want to send an invite or view current invites?';
   const options: Option[] = [
-    { label: ' Send invite ', action: () => void sendNewInvite(ws) },
+    { label: ' Send invite ', action: () => getChannelFriend('invite', ws) },
     { label: ' View invites ', action: () => void viewAllInvites(ws) },
   ];
   const escape: Option = { label: ' Back to menu ', action: () => menu(ws) };
@@ -21,24 +21,51 @@ export function invites(ws: WebSocket) {
   void createMenu(message, options, escape, ws);
 }
 
-export async function sendNewInvite(ws: WebSocket) {
-  showCursor();
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
+function getChannelFriend(action: string, ws: WebSocket) {
+  const view: View = View.parse({
+    view: 'channels_friends',
+    action: action,
+    user: '',
+    channel: '',
   });
-  clearScreen();
-  setCursorTopLeft();
-  const inviteFriendName = await rl.question('Please enter the name of user you want to send an invite to: ');
-  const inviteChannelName = await rl.question('Please enter the name of channel: ');
-  rl.close();
+  sendData(JSON.stringify(view), 'View', ws);
+}
+
+export function inviteChannelUI(list: string[], ws: WebSocket) {
+  const message = 'Please select the channel:';
+  const options: OptionList[] = [{ label: ' Invite ', action: (channel: string) => inviteFriendUI(channel, list, ws) }];
+  const escape: Option = { label: 'Back to menu', action: () => invites(ws) };
+
+  void createList(
+    message,
+    list.filter((str) => str.startsWith('channel:')).map((str) => str.replace('channel:', '')),
+    options,
+    escape,
+    ws,
+  );
+}
+
+export function inviteFriendUI(channel: string, list: string[], ws: WebSocket) {
+  const message = 'Please select the user you want to send an invite to:';
+  const options: OptionList[] = [{ label: ' Invite ', action: (friend: string) => sendNewInvite(channel, friend, ws) }];
+  const escape: Option = { label: 'Back to menu', action: () => invites(ws) };
+
+  void createList(
+    message,
+    list.filter((str) => str.startsWith('friend:')).map((str) => str.replace('friend:', '')),
+    options,
+    escape,
+    ws,
+  );
+}
+
+export function sendNewInvite(channel: string, friend: string, ws: WebSocket) {
   clearScreen();
   setCursorBottomLeft();
   const invite: InviteInfo = InviteInfo.parse({
-    channel: inviteChannelName,
+    channel: channel,
     sender: '',
-    receiver: inviteFriendName,
+    receiver: friend,
     action: 'invite',
   });
   const inviteString = JSON.stringify(invite, null);
@@ -48,6 +75,7 @@ export async function sendNewInvite(ws: WebSocket) {
 export function viewAllInvites(ws: WebSocket) {
   const viewInvites: View = View.parse({
     view: 'invites',
+    action: '',
     user: '',
     channel: '',
   });

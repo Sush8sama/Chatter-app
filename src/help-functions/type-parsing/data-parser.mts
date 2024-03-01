@@ -29,7 +29,14 @@ import { serverLogin, serverRegister } from '../login/server-login.mjs';
 import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
-import { viewChannels, viewFriendRequests, viewFriends, viewInvites, viewUsers } from '../../chat-channel/view.mjs';
+import {
+  viewChannels,
+  viewChannelsFriends,
+  viewFriendRequests,
+  viewFriends,
+  viewInvites,
+  viewUsers,
+} from '../../chat-channel/view.mjs';
 import { acceptFriend, addFriend, removeFriend } from '../friends/friends.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
@@ -37,7 +44,7 @@ import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invit
 import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
 import { displayChannelMessage, leaveChannelUI, openChannelUI } from '../../chat-client-ui/ui-channels.mjs';
 import { displayFriendViewMessage, displayFriendMessage } from '../../chat-client-ui/ui-friends.mjs';
-import { displayInviteViewMessage, displayInviteMessage } from '../../chat-client-ui/ui-invites.mjs';
+import { displayInviteViewMessage, displayInviteMessage, inviteChannelUI } from '../../chat-client-ui/ui-invites.mjs';
 import { displayMessages } from '../../chat-client-ui/ui-messages.mjs';
 import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
 
@@ -174,6 +181,10 @@ export function parseMessageFromClient(
         }
         case 'invites': {
           viewInvites(view, db, ws);
+          break;
+        }
+        case 'channels_friends': {
+          viewChannelsFriends(view, db, ws);
           break;
         }
       }
@@ -351,6 +362,10 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       const parsed: ViewResponse = ViewResponse.parse(JSON.parse(string));
       const list = parsed.list;
       switch (parsed.view) {
+        case 'channels_friends': {
+          inviteChannelUI(parsed.list, ws);
+          break;
+        }
         case 'channels': {
           if (parsed.action === 'open_channel') {
             openChannelUI(parsed.list, ws);

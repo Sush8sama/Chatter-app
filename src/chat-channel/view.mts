@@ -31,13 +31,13 @@ export function viewChannels(viewChannel: View, db: Query, ws: IWebSocket): stri
  * Sends all the users back who join the channel given in input.
  * Takes View, db & ws as input.
  */
-export function viewUsers(viewChannel: View, db: Query, ws: IWebSocket): string[] {
+export function viewUsers(viewUsers: View, db: Query, ws: IWebSocket): string[] {
   db.loadUsersAndChannels();
-  const channel = db.getChannel(viewChannel.channel);
+  const channel = db.getChannel(viewUsers.channel);
   if (channel !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
       view: 'users',
-      action: '',
+      action: viewUsers.action,
       list: channel.users,
     });
     const responseString = JSON.stringify(response);
@@ -57,7 +57,7 @@ export function viewFriends(viewFriends: View, db: Query, ws: IWebSocket): strin
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
       view: 'friends',
-      action: '',
+      action: viewFriends.action,
       list: user.friends,
     });
     const responseString = JSON.stringify(response);
@@ -77,7 +77,7 @@ export function viewFriendRequests(viewFriendRequests: View, db: Query, ws: IWeb
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
       view: 'friend_requests',
-      action: '',
+      action: viewFriendRequests.action,
       list: user.friend_requests,
     });
     const responseString = JSON.stringify(response);
@@ -103,12 +103,30 @@ export function viewInvites(viewInvites: View, db: Query, ws: IWebSocket): strin
     }
     const response: ViewResponse = ViewResponse.parse({
       view: 'invites',
-      action: '',
+      action: viewInvites.action,
       list: currInvites,
     });
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewResponse', ws);
     return currInvites;
+  }
+  return [];
+}
+
+export function viewChannelsFriends(viewChannelsFriends: View, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
+  const user: User | undefined = db.getUser(viewChannelsFriends.user);
+  if (user !== undefined) {
+    const response: ViewResponse = ViewResponse.parse({
+      view: 'channels_friends',
+      action: viewChannelsFriends.action,
+      list: user.channels
+        .map((channel) => 'channel:' + channel)
+        .concat(user.friends.map((friend) => 'friend:' + friend)),
+    });
+    const responseString = JSON.stringify(response);
+    sendData(responseString, 'ViewResponse', ws);
+    return user.channels;
   }
   return [];
 }
