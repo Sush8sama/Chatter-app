@@ -35,11 +35,11 @@ import { createChannel } from '../../chat-message/create-channel.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
 import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
-import { displayChannelMessage } from '../user-interface/ui-channels.mjs';
-import { displayFriendViewMessage, displayFriendMessage } from '../user-interface/ui-friends.mjs';
-import { displayInviteViewMessage, displayInviteMessage } from '../user-interface/ui-invites.mjs';
-import { displayMessages } from '../user-interface/ui-messages.mjs';
-import { displayLoginMessage } from '../user-interface/ui-startscreen.mjs';
+import { displayChannelMessage } from '../../chat-client-ui/ui-channels.mjs';
+import { displayFriendViewMessage, displayFriendMessage } from '../../chat-client-ui/ui-friends.mjs';
+import { displayInviteViewMessage, displayInviteMessage } from '../../chat-client-ui/ui-invites.mjs';
+import { displayMessages } from '../../chat-client-ui/ui-messages.mjs';
+import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
 
 /**
  * Send data to the server or client.
