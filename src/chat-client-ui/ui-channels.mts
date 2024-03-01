@@ -16,20 +16,20 @@ import { ChannelInfoSchema, ChannelResponse, View } from '../help-functions/type
 export function channels(ws: WebSocket) {
   const message = 'Do you want to open, create, join or leave a channel?';
   const options: Option[] = [
-    { label: ' Open channel ', action: () => void getChannelUI(ws) },
+    { label: ' Open channel ', action: () => void getChannelUI('open_channel', ws) },
     { label: ' Create channel ', action: () => void createChannelUI(ws) },
     { label: ' Join channel ', action: () => void joinChannelUI(ws) },
-    { label: ' Leave channel ', action: () => void leaveChannelUI(ws) },
+    { label: ' Leave channel ', action: () => void getChannelUI('leave_channel', ws) },
   ];
   const escape: Option = { label: ' Back to menu ', action: () => void menu(ws) };
 
   void createMenu(message, options, escape, ws);
 }
 
-function getChannelUI(ws: WebSocket) {
+function getChannelUI(action: string, ws: WebSocket) {
   const view: View = View.parse({
     view: 'channels',
-    action: 'open_channel',
+    action: action,
     user: '',
     channel: '',
   });
@@ -92,23 +92,22 @@ async function joinChannelUI(ws: WebSocket) {
   sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
 }
 
-async function leaveChannelUI(ws: WebSocket) {
-  showCursor();
-  const rl = readlinePromise.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
-  const channelName = await rl.question('Please enter the name of the channel you want to leave: ');
-  const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
-    channelName: channelName,
-    channelID: channelName,
+export function leaveChannelUI(list: string[], ws: WebSocket) {
+  const message = 'Please select the channel you want to leave:';
+  const options: OptionList[] = [{ label: ' Channel ', action: (channel: string) => handleLeaveChannel(channel, ws) }];
+  const escape: Option = { label: 'Back to menu', action: () => channels(ws) };
+
+  void createList(message, list, options, escape, ws);
+}
+
+function handleLeaveChannel(channel: string, ws: WebSocket) {
+  const channelInfo: ChannelInfoSchema = ChannelInfoSchema.parse({
+    channelName: channel,
+    channelID: channel,
     user: '',
     action: 'leave',
   });
-  rl.close();
-  clearScreen();
-  sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
+  sendData(JSON.stringify(channelInfo), 'ChannelInfoSchema', ws);
 }
 
 export async function displayChannelMessage(response: ChannelResponse, ws: WebSocket) {
@@ -123,7 +122,7 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     console.log(response.message);
     await rlPromise.question('Press enter to go back to the menu\n');
     rlPromise.close();
-    menu(ws);
+    channels(ws);
   } else if (response.goal === 'open') {
     console.log('\r' + response.message + '\n');
     if (response.message !== undefined) {

@@ -17,7 +17,7 @@ export function viewChannels(viewChannel: View, db: Query, ws: IWebSocket): stri
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
       view: 'channels',
-      action: 'open_channel',
+      action: viewChannel.action,
       list: user.channels,
     });
     const responseString = JSON.stringify(response);
