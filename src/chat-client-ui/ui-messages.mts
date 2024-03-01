@@ -71,8 +71,13 @@ export function displayMessages(parsed: MessageResponse) {
     //process.stdout.write(printUserOpenChannel());
   } else if (parsed.action === 'you') {
     if (parsed.channel === getUserOpenChannel()) {
+      const padding = ' '.repeat(Math.max(0, printUserOpenChannel().length - parsed.sender.length + 10));
       printOnScreenCoördinate(0, process.stdout.rows, ' '.repeat(process.stdout.columns));
-      printOnScreenCoördinate(0, process.stdout.rows - 1, '\r' + getBoldMessage(parsed.sender) + ' ' + parsed.message);
+      printOnScreenCoördinate(
+        0,
+        process.stdout.rows - 1,
+        '\r' + getBoldMessage(parsed.sender) + ' ' + parsed.message + padding,
+      );
       console.log('\r\n');
       // process.stdout.write('\r' + getBoldMessage(parsed.sender) + ' ' + parsed.message + '\n');
     } // else {

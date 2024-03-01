@@ -17,6 +17,7 @@ export function viewChannels(viewChannel: View, db: Query, ws: IWebSocket): stri
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
       view: 'channels',
+      action: 'open_channel',
       list: user.channels,
     });
     const responseString = JSON.stringify(response);
@@ -36,6 +37,7 @@ export function viewUsers(viewChannel: View, db: Query, ws: IWebSocket): string[
   if (channel !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
       view: 'users',
+      action: '',
       list: channel.users,
     });
     const responseString = JSON.stringify(response);
@@ -55,6 +57,7 @@ export function viewFriends(viewFriends: View, db: Query, ws: IWebSocket): strin
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
       view: 'friends',
+      action: '',
       list: user.friends,
     });
     const responseString = JSON.stringify(response);
@@ -74,6 +77,7 @@ export function viewFriendRequests(viewFriendRequests: View, db: Query, ws: IWeb
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
       view: 'friend_requests',
+      action: '',
       list: user.friend_requests,
     });
     const responseString = JSON.stringify(response);
@@ -99,6 +103,7 @@ export function viewInvites(viewInvites: View, db: Query, ws: IWebSocket): strin
     }
     const response: ViewResponse = ViewResponse.parse({
       view: 'invites',
+      action: '',
       list: currInvites,
     });
     const responseString = JSON.stringify(response);

@@ -145,6 +145,7 @@ describe('Case tests', () => {
   it('viewchannel response from server', () => {
     const viewchannelResponse: ViewResponse = {
       view: 'channels',
+      action: '',
       list: ['test'],
     };
     const viewchannelResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewResponse')));
@@ -162,6 +163,7 @@ describe('Case tests', () => {
   it('viewuser response from server', () => {
     const viewuserResponse: ViewResponse = {
       view: 'users',
+      action: '',
       list: ['test'],
     };
     const viewuserResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewResponse')));
@@ -275,6 +277,7 @@ describe('Data parser test for ChannelInfoSchema', () => {
 describe('Data parser test for ViewUsers', () => {
   const viewUser: View = {
     view: 'channels',
+    action: '',
     channel: 'channel',
     user: '',
   };
@@ -292,7 +295,7 @@ describe('Data parser test for ViewUsers', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual([
       'View',
-      '{"view":"channels","channel":"channel","user":""}',
+      '{"view":"channels","action":"","channel":"channel","user":""}',
     ]);
   });
   it('Server receives MessageInfo data from client', () => {
@@ -305,6 +308,7 @@ describe('Data parser test for ViewUsers', () => {
 describe('Data parser test for ViewChannel', () => {
   const viewChannel: View = {
     view: 'channels',
+    action: '',
     channel: 'channel',
     user: '',
   };
@@ -322,7 +326,7 @@ describe('Data parser test for ViewChannel', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual([
       'View',
-      '{"view":"channels","channel":"channel","user":""}',
+      '{"view":"channels","action":"","channel":"channel","user":""}',
     ]);
   });
   it('Server receives ViewChannel data from client', () => {

@@ -258,22 +258,27 @@ function printList(message: string, list: string[], options: OptionList[], currC
     }
 
     const Ypos = 3 + i;
-
     const currentItemIndex = startIndex + i;
 
-    if (options.length > 1 && currChoiceUD === currentItemIndex) {
-      if (currChoiceLR === 0) {
-        accept = textWithBackgroundInColor(accept, 'grey');
-      } else {
+    let newItem = item;
+
+    if (options[0] !== undefined && options[0].label === ' Remove ') {
+      if (options.length > 1 && currChoiceUD === currentItemIndex) {
+        if (currChoiceLR === 0) {
+          accept = textWithBackgroundInColor(accept, 'grey');
+        } else {
+          remove = textWithBackgroundInColor(remove, 'grey');
+        }
+      } else if (currChoiceUD === currentItemIndex) {
         remove = textWithBackgroundInColor(remove, 'grey');
       }
-    } else if (currChoiceUD === currentItemIndex) {
-      remove = textWithBackgroundInColor(remove, 'grey');
-    }
 
-    printOnScreenCoördinate(acceptXPos, Ypos, accept);
-    printOnScreenCoördinate(removeXPos, Ypos, remove);
-    printOnScreenCoördinate(optionXPos, Ypos, item);
+      printOnScreenCoördinate(acceptXPos, Ypos, accept);
+      printOnScreenCoördinate(removeXPos, Ypos, remove);
+    } else if (options[0] !== undefined && options[0].label !== ' Remove ' && currChoiceUD === currentItemIndex) {
+      newItem = textWithBackgroundInColor(newItem, 'grey');
+    }
+    printOnScreenCoördinate(optionXPos, Ypos, ' - ' + newItem);
     i += 1;
   }
 

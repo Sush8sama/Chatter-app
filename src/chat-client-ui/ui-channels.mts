@@ -2,51 +2,59 @@
 // @date 2024-02-24
 
 import readlinePromise from 'readline/promises';
-import { clearScreen, hideCursor, setCursorBottomLeft, setCursorTopLeft, showCursor } from './ui-commands.mjs';
+import { clearScreen, hideCursor, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
 
-import { createMenu, type Option } from './ui-utils.mjs';
+import { createList, createMenu, type Option, type OptionList } from './ui-utils.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import { setUserOpenChannel } from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import { ChannelInfoSchema, ChannelResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import { ChannelInfoSchema, ChannelResponse, View } from '../help-functions/type-parsing/protocol-types.mjs';
 
 export function channels(ws: WebSocket) {
   const message = 'Do you want to open, create, join or leave a channel?';
   const options: Option[] = [
-    { label: ' Open channel ', action: () => void openNewChannel(ws) },
-    { label: ' Create channel ', action: () => void createNewChannel(ws) },
-    { label: ' Join channel ', action: () => void joinNewChannel(ws) },
-    { label: ' Leave channel ', action: () => void leaveNewChannel(ws) },
+    { label: ' Open channel ', action: () => void getChannelUI(ws) },
+    { label: ' Create channel ', action: () => void createChannelUI(ws) },
+    { label: ' Join channel ', action: () => void joinChannelUI(ws) },
+    { label: ' Leave channel ', action: () => void leaveChannelUI(ws) },
   ];
   const escape: Option = { label: ' Back to menu ', action: () => void menu(ws) };
 
   void createMenu(message, options, escape, ws);
 }
 
-export async function openNewChannel(ws: WebSocket) {
-  showCursor();
-  const rl = readlinePromise.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
+function getChannelUI(ws: WebSocket) {
+  const view: View = View.parse({
+    view: 'channels',
+    action: 'open_channel',
+    user: '',
+    channel: '',
   });
-  const channelName = await rl.question('Please enter the name of the channel you want to open: ');
-  const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
-    channelName: channelName,
-    channelID: channelName,
+  sendData(JSON.stringify(view), 'View', ws);
+}
+
+export function openChannelUI(list: string[], ws: WebSocket) {
+  const message = 'Please select the channel you want to open:';
+  const options: OptionList[] = [{ label: ' Channel ', action: (channel: string) => handleOpenChannel(channel, ws) }];
+  const escape: Option = { label: 'Back to menu', action: () => channels(ws) };
+
+  void createList(message, list, options, escape, ws);
+}
+
+function handleOpenChannel(channel: string, ws: WebSocket) {
+  const channelInfo: ChannelInfoSchema = ChannelInfoSchema.parse({
+    channelName: channel,
+    channelID: channel,
     user: '',
     action: 'open',
   });
-  rl.close();
-  clearScreen();
-  setCursorBottomLeft();
-  sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
+  sendData(JSON.stringify(channelInfo), 'ChannelInfoSchema', ws);
 }
 
-export async function createNewChannel(ws: WebSocket) {
+async function createChannelUI(ws: WebSocket) {
   showCursor();
   const rl = readlinePromise.createInterface({
     input: process.stdin,
@@ -65,7 +73,7 @@ export async function createNewChannel(ws: WebSocket) {
   sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
 }
 
-export async function joinNewChannel(ws: WebSocket) {
+async function joinChannelUI(ws: WebSocket) {
   showCursor();
   const rl = readlinePromise.createInterface({
     input: process.stdin,
@@ -84,7 +92,7 @@ export async function joinNewChannel(ws: WebSocket) {
   sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
 }
 
-export async function leaveNewChannel(ws: WebSocket) {
+async function leaveChannelUI(ws: WebSocket) {
   showCursor();
   const rl = readlinePromise.createInterface({
     input: process.stdin,

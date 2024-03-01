@@ -35,7 +35,7 @@ import { createChannel } from '../../chat-message/create-channel.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
 import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
-import { displayChannelMessage } from '../../chat-client-ui/ui-channels.mjs';
+import { displayChannelMessage, openChannelUI } from '../../chat-client-ui/ui-channels.mjs';
 import { displayFriendViewMessage, displayFriendMessage } from '../../chat-client-ui/ui-friends.mjs';
 import { displayInviteViewMessage, displayInviteMessage } from '../../chat-client-ui/ui-invites.mjs';
 import { displayMessages } from '../../chat-client-ui/ui-messages.mjs';
@@ -352,16 +352,20 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       const list = parsed.list;
       switch (parsed.view) {
         case 'channels': {
-          if (list.length === 0) {
-            console.log('\rYou have not joined any channels.');
+          if (parsed.action === 'open_channel') {
+            openChannelUI(parsed.list, ws);
           } else {
-            console.log('\rYou have joined the following channels:');
-            for (const channel of list) {
-              console.log(' - ' + channel);
+            if (list.length === 0) {
+              console.log('\rYou have not joined any channels.');
+            } else {
+              console.log('\rYou have joined the following channels:');
+              for (const channel of list) {
+                console.log(' - ' + channel);
+              }
             }
+            console.log('');
+            process.stdout.write(printUserOpenChannel());
           }
-          console.log('');
-          process.stdout.write(printUserOpenChannel());
           break;
         }
         case 'users': {
