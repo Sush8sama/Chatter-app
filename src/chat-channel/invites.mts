@@ -44,7 +44,6 @@ export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: C
       }
     }
     const invite = { user: sender.user, channel: channel.id };
-    receiver.invites = [];
     receiver.invites.push(invite);
     db.updateUser(receiver);
     db.saveUsersAndChannels();
@@ -52,7 +51,7 @@ export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: C
       goal: 'inviteFriend',
       message: `Succesfully sent invite to '${request.receiver}'.`,
     };
-    sendInviteToFriend(request, db, cs);
+    // sendInviteToFriend(request, db, cs);
     sendData(JSON.stringify(response), 'InviteResponse', ws);
   }
 }
@@ -71,13 +70,13 @@ export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs:
   const channel = db.getChannel(request.channel);
   if (receiver === undefined) {
     response = {
-      goal: 'acceptInvite',
+      goal: 'accept',
       message: `Failed to accept invite for channel '${request.channel}'. Reason: user does not exist.`,
     };
     sendData(JSON.stringify(response), 'InviteResponse', ws);
   } else if (channel === undefined) {
     response = {
-      goal: 'acceptInvite',
+      goal: 'accept',
       message: `Failed to accept invite for channel '${request.channel}'. Reason: channel does not exist.`,
     };
     sendData(JSON.stringify(response), 'InviteResponse', ws);
@@ -85,8 +84,8 @@ export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs:
     const wasInvited = sender.invites.filter((invite) => invite.channel === channel.id);
     if (wasInvited.length === 0) {
       response = {
-        goal: 'inviteFriend',
-        message: `Failed to accept invite for channel '${request.channel}'. Reason: nobody sent you an invite for channel '${receiver.user}'.`,
+        goal: 'accept',
+        message: `Failed to accept invite for channel '${request.channel}'. Reason: nobody sent you an invite for channel '${request.channel}'.`,
       };
       sendData(JSON.stringify(response), 'InviteResponse', ws);
     } else if (wasInvited[0] !== undefined) {
@@ -94,11 +93,11 @@ export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs:
       db.updateUser(sender);
       db.saveUsersAndChannels();
       response = {
-        goal: 'acceptInvite',
+        goal: 'accept',
         message: `You accepted the invite for channel '${request.channel}'.`,
       };
-      sendData(JSON.stringify(response), 'InviteResponse', ws);
-      sendInviteToFriend(request, db, cs);
+      // sendData(JSON.stringify(response), 'InviteResponse', ws);
+      // sendInviteToFriend(request, db, cs);
       const channelInfo: ChannelInfo = {
         channelName: channel.name,
         channelID: channel.id,
@@ -106,6 +105,46 @@ export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs:
         action: 'join',
       };
       joinChannel(channelInfo, db, ws, cs);
+      return;
+    }
+  }
+}
+
+export function removeInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+  db.loadUsersAndChannels();
+  let response: InviteResponse;
+  const sender = db.getUser(request.sender); // the one that wants to remove the invite
+  if (sender !== undefined) {
+    const channel = sender.invites.filter((invite) => invite.channel === request.channel)[0];
+    if (channel !== undefined) {
+      request.receiver = channel.user; // the one that sent the invite
+    }
+  }
+  const channel = db.getChannel(request.channel);
+  if (channel === undefined) {
+    response = {
+      goal: 'remove',
+      message: `Failed to remove invite for channel '${request.channel}'. Reason: channel does not exist.`,
+    };
+    sendData(JSON.stringify(response), 'InviteResponse', ws);
+  } else if (sender !== undefined) {
+    const wasInvited = sender.invites.filter((invite) => invite.channel === channel.id);
+    if (wasInvited.length === 0) {
+      response = {
+        goal: 'remove',
+        message: `Failed to remove invite for channel '${request.channel}'. Reason: nobody sent you an invite for channel '${request.channel}'.`,
+      };
+      sendData(JSON.stringify(response), 'InviteResponse', ws);
+    } else if (wasInvited[0] !== undefined) {
+      sender.invites.splice(sender.invites.indexOf(wasInvited[0], 0), 1);
+      db.updateUser(sender);
+      db.saveUsersAndChannels();
+      response = {
+        goal: 'remove',
+        message: `You removed the invite for channel '${request.channel}'.`,
+      };
+      sendData(JSON.stringify(response), 'InviteResponse', ws);
+      // sendInviteToFriend(request, db, cs);
       return;
     }
   }
@@ -119,7 +158,7 @@ function sendInviteToFriend(request: InviteInfo, db: Query, chatServer: ChatServ
   } else if (request.action === 'accept') {
     message = `'${request.sender}' accepted your invite for channel '${request.channel}'.`;
   } else if (request.action === 'remove') {
-    message = `'${request.sender}' removed you as a friend. You are no longer friends`;
+    message = `'${request.sender}' removed your invite for channel '${request.channel}'.`;
   }
   const response: InviteResponse = {
     goal: 'invite',

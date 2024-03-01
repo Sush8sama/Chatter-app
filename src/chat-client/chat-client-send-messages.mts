@@ -4,7 +4,7 @@
 import * as readline from 'readline';
 import { WebSocket } from 'ws';
 import { getUserOpenChannel } from './chat-client.mjs';
-import { handleTypedUserMessage } from '../help-functions/user-interface/type-commands.mjs';
+import { handleTypedUserMessage } from '../user-interface/type-commands.mjs';
 
 // let userInput = '';
 

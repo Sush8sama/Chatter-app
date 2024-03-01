@@ -33,14 +33,13 @@ import { viewChannels, viewFriendRequests, viewFriends, viewInvites, viewUsers }
 import { acceptFriend, addFriend, removeFriend } from '../friends/friends.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
-import { acceptInvite, inviteUser } from '../../chat-channel/invites.mjs';
-import { getUserOpenChannel } from '../../chat-client/chat-client.mjs';
+import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
 import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
-import { getCurrUserInput } from '../user-interface/click-and-select-commands.mjs';
-import { displayLoginMessage } from '../user-interface/ui-startscreen.mjs';
-import { displayChannelMessage } from '../user-interface/ui-channels.mjs';
-import { displayFriendViewMessage } from '../user-interface/ui-friends.mjs';
-import { setCursorBottomLeft } from '../user-interface/ui-commands.mjs';
+import { displayChannelMessage } from '../../user-interface/ui-channels.mjs';
+import { displayFriendViewMessage, displayFriendMessage } from '../../user-interface/ui-friends.mjs';
+import { displayInviteViewMessage, displayInviteMessage } from '../../user-interface/ui-invites.mjs';
+import { displayMessages } from '../../user-interface/ui-messages.mjs';
+import { displayLoginMessage } from '../../user-interface/ui-startscreen.mjs';
 
 /**
  * Send data to the server or client.
@@ -183,6 +182,7 @@ export function parseMessageFromClient(
     case 'InviteInfo': {
       const invite = InviteInfo.parse(JSON.parse(string));
       const currUser = chatServer.getUserByWs(ws);
+
       if (currUser !== undefined) {
         invite.sender = currUser;
       }
@@ -190,6 +190,9 @@ export function parseMessageFromClient(
         inviteUser(invite, db, ws, chatServer);
       } else if (invite.action === 'accept') {
         acceptInvite(invite, db, ws, chatServer);
+      } else if (invite.action === 'remove') {
+        console.log('test1');
+        removeInvite(invite, db, ws, chatServer);
       }
       return;
     }
@@ -399,16 +402,17 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
         //   break;
         // }
         case 'invites': {
-          if (list.length === 0) {
-            console.log('\rYou have no invites.');
-          } else {
-            console.log('\rYou have invites from the following users for the following channels:');
-            for (const invite of list) {
-              console.log(' - ' + invite);
-            }
-          }
-          console.log('');
-          process.stdout.write(printUserOpenChannel());
+          void displayInviteViewMessage(parsed, ws);
+          //   if (list.length === 0) {
+          //     console.log('\rYou have no invites.');
+          //   } else {
+          //     console.log('\rYou have invites from the following users for the following channels:');
+          //     for (const invite of list) {
+          //       console.log(' - ' + invite);
+          //     }
+          //   }
+          //   console.log('');
+          //   process.stdout.write(printUserOpenChannel());
           break;
         }
       }
@@ -416,47 +420,48 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'MessageResponse': {
       const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
-      let paddingChannelName: string = '';
-      let paddingCurrMessage: string = '';
-      if (
-        parsed.sender !== undefined &&
-        parsed.message !== undefined &&
-        parsed.sender.length + parsed.message.length + 2 < 22
-      ) {
-        paddingChannelName = ' '.repeat(20 - parsed.sender.length - parsed.message.length);
-      }
-      if (
-        parsed.sender !== undefined &&
-        parsed.message !== undefined &&
-        getCurrUserInput().length + printUserOpenChannel().length > parsed.message.length + parsed.sender.length - 8
-      ) {
-        paddingCurrMessage = ' '.repeat(
-          getCurrUserInput().length +
-            printUserOpenChannel().length -
-            (parsed.message.length + parsed.sender.length - 8),
-        );
-      }
-      if (parsed.action === 'all') {
-        if (parsed.channel === getUserOpenChannel()) {
-          console.log('\x1b[1m%s\x1b[0m', parsed.sender, parsed.message, paddingChannelName, paddingCurrMessage);
-        } else {
-          console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m.', parsed.channel);
-        }
-        setCursorBottomLeft();
-        process.stdout.write(printUserOpenChannel() + getCurrUserInput());
-      } else if (parsed.action === 'private') {
-        if (parsed.channel === getUserOpenChannel()) {
-          console.log(`\r\x1b[1m%s\x1b[0m`, parsed.sender, parsed.message, paddingChannelName);
-        } else {
-          console.log('\rYou have a new private message in channel \x1b[1m%s\x1b[0m', parsed.channel);
-        }
-        console.log('');
-        process.stdout.write(printUserOpenChannel() + getCurrUserInput());
-      } else if (parsed.action === 'open') {
-        console.log('\r\x1b[1m%s\x1b[0m', parsed.sender, parsed.message, paddingChannelName, paddingCurrMessage);
-        console.log('');
-        process.stdout.write(printUserOpenChannel());
-      }
+      displayMessages(parsed);
+      // let paddingChannelName: string = '';
+      // let paddingCurrMessage: string = '';
+      // if (
+      //   parsed.sender !== undefined &&
+      //   parsed.message !== undefined &&
+      //   parsed.sender.length + parsed.message.length + 2 < 22
+      // ) {
+      //   paddingChannelName = ' '.repeat(20 - parsed.sender.length - parsed.message.length);
+      // }
+      // if (
+      //   parsed.sender !== undefined &&
+      //   parsed.message !== undefined &&
+      //   getCurrUserInput().length + printUserOpenChannel().length > parsed.message.length + parsed.sender.length - 8
+      // ) {
+      //   paddingCurrMessage = ' '.repeat(
+      //     getCurrUserInput().length +
+      //       printUserOpenChannel().length -
+      //       (parsed.message.length + parsed.sender.length - 8),
+      //   );
+      // }
+      // if (parsed.action === 'all') {
+      //   if (parsed.channel === getUserOpenChannel()) {
+      //     console.log('\x1b[1m%s\x1b[0m', parsed.sender, parsed.message, paddingChannelName, paddingCurrMessage);
+      //   } else {
+      //     console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m.', parsed.channel);
+      //   }
+      //   setCursorBottomLeft();
+      //   process.stdout.write(printUserOpenChannel() + getCurrUserInput());
+      // } else if (parsed.action === 'private') {
+      //   if (parsed.channel === getUserOpenChannel()) {
+      //     console.log(`\r\x1b[1m%s\x1b[0m`, parsed.sender, parsed.message, paddingChannelName);
+      //   } else {
+      //     console.log('\rYou have a new private message in channel \x1b[1m%s\x1b[0m', parsed.channel);
+      //   }
+      //   console.log('');
+      //   process.stdout.write(printUserOpenChannel() + getCurrUserInput());
+      // } else if (parsed.action === 'open') {
+      //   console.log('\r\x1b[1m%s\x1b[0m', parsed.sender, parsed.message, paddingChannelName, paddingCurrMessage);
+      //   console.log('');
+      //   process.stdout.write(printUserOpenChannel());
+      // }
       return;
     }
     case 'MessageLookupResponse': {
@@ -472,14 +477,16 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));
-      console.log('\r' + parsed.message + '\n');
-      process.stdout.write(printUserOpenChannel());
+      void displayFriendMessage(parsed, ws);
+      // console.log('\r' + parsed.message + '\n');
+      // process.stdout.write(printUserOpenChannel());
       return;
     }
     case 'InviteResponse': {
       const parsed: InviteResponse = InviteResponse.parse(JSON.parse(string));
-      console.log('\r' + parsed.message + '\n');
-      process.stdout.write(printUserOpenChannel());
+      void displayInviteMessage(parsed, ws);
+      // console.log('\r' + parsed.message + '\n');
+      // process.stdout.write(printUserOpenChannel());
       return;
     }
     default: {

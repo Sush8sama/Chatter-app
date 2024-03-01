@@ -15,11 +15,12 @@ import {
 } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { waitForUser } from './click-and-select-commands.mjs';
-import { sendData } from '../type-parsing/data-parser.mjs';
-import { ChannelInfoSchema, ChannelResponse } from '../type-parsing/protocol-types.mjs';
-import { setUserOpenChannel } from '../../chat-client/chat-client.mjs';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
+import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
+import { setUserOpenChannel } from '../chat-client/chat-client.mjs';
+import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
+import { ChannelInfoSchema, ChannelResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 
 let currChoiceLR = 0;
 let currChoiceUD = 0;
@@ -213,6 +214,7 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
         setUserOpenChannel(tmp.slice(1, tmp.length - 2));
       }
     }
+    process.stdout.write(printUserOpenChannel());
     void sendMessages(ws);
   } else if (response.goal === 'close') {
     setCursorTopLeft();
@@ -226,6 +228,6 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     console.log(response.message + '\n');
     await rlPromiseTwo.question('Press enter to go back to the menu\n');
     rlPromiseTwo.close();
-    void menu(ws);
+    void channels(ws);
   }
 }

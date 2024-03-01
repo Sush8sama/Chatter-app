@@ -5,11 +5,12 @@ import * as readline from 'readline';
 import { clearScreen, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { login, register } from './login-v2.mjs';
-import { clientStop } from '../../chat-client/chat-client.mjs';
 import { channels, createNewChannel, joinNewChannel, leaveNewChannel, openNewChannel } from './ui-channels.mjs';
 import { friends, sendNewFriend, viewAllFriends, viewAllRequests } from './ui-friends.mjs';
 import { invites, sendNewInvite, viewAllInvites } from './ui-invites.mjs';
 import { menu } from './ui-menu.mjs';
+import { handleTypedMessage } from './ui-messages.mjs';
+import { clientStop } from '../chat-client/chat-client.mjs';
 
 let userInput = '';
 
@@ -31,11 +32,11 @@ export function waitForUser(
     process.stdin.once('keypress', (ch, key: readline.Key) => {
       enterPressed = false;
       if (key.name === 'left') {
-        if (currChoiceUD === 0 && currChoiceLR > 0) {
+        if (currChoiceLR > 0) {
           currChoiceLR -= 1;
         }
       } else if (key.name === 'right') {
-        if (currChoiceUD === 0 && currChoiceLR < maxLR) {
+        if (currChoiceLR < maxLR) {
           currChoiceLR += 1;
         }
       } else if (key.name === 'up') {
@@ -48,18 +49,27 @@ export function waitForUser(
         }
       } else if (key.sequence === '\r') {
         enterPressed = true;
+        if (option === 'messages') {
+          messageOptions(userInput, ws);
+        }
         userInput = '';
         rl.close();
-        if (option === 'startscreen') {
-          startOptions(currChoiceLR, currChoiceUD, ws);
-        } else if (option === 'menu') {
-          menuOptions(currChoiceLR, currChoiceUD, ws);
-        } else if (option === 'channels') {
-          channelOptions(currChoiceLR, currChoiceUD, ws);
-        } else if (option === 'friends') {
-          friendOptions(currChoiceLR, currChoiceUD, ws);
-        } else if (option === 'invites') {
-          inviteOptions(currChoiceLR, currChoiceUD, ws);
+        switch (option) {
+          case 'startscreen':
+            startOptions(currChoiceLR, currChoiceUD, ws);
+            break;
+          case 'menu':
+            menuOptions(currChoiceLR, currChoiceUD, ws);
+            break;
+          case 'channels':
+            channelOptions(currChoiceLR, currChoiceUD, ws);
+            break;
+          case 'friends':
+            friendOptions(currChoiceLR, currChoiceUD, ws);
+            break;
+          case 'invites':
+            inviteOptions(currChoiceLR, currChoiceUD, ws);
+            break;
         }
       } else if (key.sequence === '\x7F') {
         userInput = userInput.slice(0, -1);
@@ -143,6 +153,10 @@ function inviteOptions(currChoiceLR: number, currChoiceUD: number, ws: WebSocket
   } else {
     void menu(ws);
   }
+}
+
+function messageOptions(userInput: string, ws: WebSocket) {
+  handleTypedMessage(userInput, ws);
 }
 
 /**

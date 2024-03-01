@@ -48,7 +48,7 @@ export function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
         goal: 'channel',
         message: `You joined channel '` + channelRequest.channelName + `'.`,
       };
-      sendToAllJoinedUsers(channelRequest, db, chatServer);
+      // sendToAllJoinedUsers(channelRequest, db, chatServer);
     } else {
       response = {
         goal: 'channel',
@@ -91,7 +91,7 @@ export function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
           db.saveUsersAndChannels();
         }
       }
-      sendToAllJoinedUsers(channelRequest, db, chatServer);
+      // sendToAllJoinedUsers(channelRequest, db, chatServer);
       response.message = `You left channel '` + channelRequest.channelName + `'.`;
     }
   } else {
@@ -116,13 +116,13 @@ export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
       showAllChannelMessages(channelRequest.user, channel, db, chatServer);
     } else {
       response = {
-        goal: 'open',
+        goal: 'channel',
         message: `Failed to open channel '` + channelRequest.channelName + `'. Reason: not in channel.`,
       };
     }
   } else {
     response = {
-      goal: 'open',
+      goal: 'channel',
       message: `Failed to open channel '` + channelRequest.channelName + `'. Reason: channel does not exist.`,
     };
   }
@@ -145,13 +145,13 @@ export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
       state = true;
     } else {
       response = {
-        goal: 'close',
+        goal: 'channel',
         message: `Failed to close channel '` + channelRequest.channelName + `'. Reason: not in channel.`,
       };
     }
   } else {
     response = {
-      goal: 'close',
+      goal: 'channel',
       message: `Failed to close channel '` + channelRequest.channelName + `'. Reason: channel does not exist.`,
     };
   }

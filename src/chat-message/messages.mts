@@ -146,6 +146,11 @@ function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: Ch
   if (channel !== undefined) {
     const channelUsers = channel.users;
     for (const user of channelUsers) {
+      if (user === message.sender) {
+        response.action = 'you';
+      } else {
+        response.action = 'all';
+      }
       const client_ws = chatServer.getUserById(user);
       if (client_ws !== undefined) {
         sendData(JSON.stringify(response), 'MessageResponse', client_ws);
