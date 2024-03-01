@@ -16,17 +16,39 @@ import {
   setCursorBottomLeft,
 } from './ui-commands.mjs';
 
+/**
+ * keeps track of current userInput, gets resetted when user presses enter.
+ */
 let userInput = '';
+
+/**
+ * label: string
+ * action if function is not async: () => Function( <parameters> )
+ * action if function is async: () => void Function( <parameters> )
+ */
 export interface Option {
   label: string;
   action: () => void;
 }
 
+/**
+ * label: string
+ * action if function is not async: (chosenItem: string) => Function(chosenItem, <parameters> )
+ * action if function is async: (chosenItem: string) => void Function(chosenItem, <parameters> )
+ */
 export interface OptionList {
   label: string;
   action: (chosenItem: string) => void;
 }
 
+/**
+ * Will create a new menu and wait for userinput until user presses enter and then call the right function
+ *
+ * @param title Welcome message for this screen
+ * @param options The options the user can choose on this screen, together with the function that will be called when this option is chosen
+ * @param escape The option to log out/exit/go back to menu, together with the function that will be called when this option is chosen
+ * @param ws Websocket
+ */
 export async function createMenu(title: string, options: Option[], escape: Option, ws: WebSocket) {
   let currChoiceLR = 0;
   let currChoiceUD = 0;
@@ -76,6 +98,15 @@ export async function createMenu(title: string, options: Option[], escape: Optio
   }
 }
 
+/**
+ * Prints the menu on the correct way and rescales after each keypress when necessary
+ *
+ * @param welcomeMessage Welcome message for this screen
+ * @param options The options the user can choose on this screen
+ * @param escape The option to log out/exit/go back to menu
+ * @param currChoiceLR Where the user is located in terms of left and right on the screen
+ * @param currChoiceUD Where the user is located in terms of up and down on the screen
+ */
 export function print(
   welcomeMessage: string,
   options: string[],
@@ -117,6 +148,15 @@ export function print(
   setCursorBottomLeft();
 }
 
+/**
+ * Will create a list with all the and wait for userinput until user presses enter and then call the right function
+ *
+ * @param title Welcome message for this screen
+ * @param list The list that will be chosen from
+ * @param options The options the user can choose on this screen (accept and/or remove), together with the function that will be called when this option is chosen
+ * @param escape The option to log out/exit/go back to menu, together with the function that will be called when this option is chosen
+ * @param ws Websocket
+ */
 export async function createList(title: string, list: string[], options: OptionList[], escape: Option, ws: WebSocket) {
   let currChoiceLR = 0;
   let currChoiceUD = 0;
@@ -163,6 +203,16 @@ export async function createList(title: string, list: string[], options: OptionL
   }
 }
 
+/**
+ * Prints the list on the correct way and rescales after each keypress when necessary
+ *
+ * @param message Message for this screen
+ * @param list The list that will be printed out
+ * @param options The options (accept and/or remove) the user can choose on this screen
+ * @param escape The option to log out/exit/go back to menu
+ * @param currChoiceLR Where the user is located in terms of left and right on the screen
+ * @param currChoiceUD Where the user is located in terms of up and down on the screen
+ */
 function printList(message: string, list: string[], options: OptionList[], currChoiceLR: number, currChoiceUD: number) {
   let back = ' Back to menu ';
   let remove = '';
@@ -242,6 +292,15 @@ function printList(message: string, list: string[], options: OptionList[], currC
 
 /**
  * Records all keypresses and stores it in the userInput (if it's a char) and checks if arrows or enter is pressed.
+ *
+ * @param ws Websocket
+ * @param rl current readline interface
+ * @param option type undefined unless for handling messages
+ * @param currChoiceLR Where the user is located in terms of left and right on the screen
+ * @param currChoiceUD Where the user is located in terms of up and down on the screen
+ * @param maxLR Maximum value that a user can go to the right
+ * @param maxUD Maximum value that a user can go down
+ * @param enterPressed Checks if user pressed enter
  */
 export function waitForUser(
   ws: WebSocket,
