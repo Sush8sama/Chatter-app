@@ -4,7 +4,7 @@ import { clientStop, loginScreen } from './chat-client.mjs';
 import * as readline from 'readline';
 
 import { argv } from 'process';
-import { startScreen } from '../user-interface/ui-startscreen.mjs';
+import { startScreen } from '../help-functions/user-interface/ui-startscreen.mjs';
 //const ws = new WebSocket('ws://127.0.0.1:8080/');
 
 let address = 'wss://127.0.0.1:8080/';

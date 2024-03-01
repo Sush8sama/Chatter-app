@@ -15,9 +15,9 @@ import {
 } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { waitForUser } from './click-and-select-commands.mjs';
+import { FriendInfo, View, FriendResponse, ViewResponse } from '../type-parsing/protocol-types.mjs';
+import { sendData } from '../type-parsing/data-parser.mjs';
 import { menu } from './ui-menu.mjs';
-import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import { FriendInfo, View, FriendResponse, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 
 let currChoiceLR = 0;
 let currChoiceUD = 0;
@@ -113,11 +113,13 @@ export async function sendNewFriend(ws: WebSocket) {
     output: process.stdout,
     terminal: true,
   });
+  clearScreen();
+  setCursorTopLeft();
   const friendName = await rl.question('Please enter the name of user you want to send a friend request to: ');
   const friend: FriendInfo = FriendInfo.parse({
     sender: '',
     receiver: friendName,
-    action: 'send',
+    action: 'add',
   });
   rl.close();
   clearScreen();
@@ -172,21 +174,113 @@ export async function displayFriendViewMessage(response: ViewResponse, ws: WebSo
       }
     }
   } else if (response.view === 'friend_requests') {
-    if (response.list.length === 0) {
-      console.log('\rYou have no friend requests.');
-    } else {
-      console.log('\rYou have friend requests from the following users:');
-      for (const channel of response.list) {
-        console.log(' - ' + channel);
+    const optionsLRChannel = 1;
+    const optionsUDChannel = response.list.length;
+    currChoiceLR = 0;
+    currChoiceUD = 0;
+    enterPressed = false;
+    const rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      terminal: true,
+    });
+
+    print_requests(response.list);
+    hideCursor();
+
+    while (!enterPressed) {
+      const newValues = await waitForUser(
+        ws,
+        rl,
+        'friends',
+        currChoiceLR,
+        currChoiceUD,
+        optionsLRChannel,
+        optionsUDChannel,
+        enterPressed,
+      );
+      currChoiceLR = newValues[0];
+      currChoiceUD = newValues[1];
+      enterPressed = newValues[2];
+
+      if (!enterPressed) {
+        print_requests(response.list);
       }
     }
+    enterPressed = false;
   }
+}
+
+function print_requests(users: string[]) {
+  const welcomeMessage = 'You have friend requests from the following users:';
+
+  let back = ' Back to menu ';
+
+  clearScreen();
+  setCursorTopLeft();
+
+  const sixteenRow = Math.floor(process.stdout.rows / 16);
+  const middleColumn = Math.floor(process.stdout.columns / 2);
+  const fourColumns = Math.floor(process.stdout.columns / 4);
+
+  const messageXPos = Math.max(0, middleColumn - Math.floor(welcomeMessage.length / 2));
+  const senderXPos = 0;
+
+  const backXPos = Math.max(0, middleColumn - Math.floor(back.length / 2 + 1));
+
+  const messageYPos = Math.min(process.stdout.rows - 2, sixteenRow);
+  const backYPos = process.stdout.rows - 1;
+
+  printOnScreenCoördinate(messageXPos, messageYPos, getBoldMessage(welcomeMessage));
+
+  let option = 0;
+
+  for (const user of users) {
+    let accept_request = ' Accept ';
+    let remove_request = ' Remove ';
+    const acceptXPoS = Math.max(0, 2 * fourColumns - Math.floor(accept_request.length / 2));
+    const removeXPoS = Math.max(0, 3 * fourColumns - Math.floor(remove_request.length / 2));
+
+    const sendMessage = user;
+
+    const Ypos = Math.min((option + 2) * sixteenRow);
+
+    console.log(currChoiceLR);
+
+    if (currChoiceUD === option) {
+      if (currChoiceLR === 0) {
+        accept_request = textWithBackgroundInColor(accept_request, 'grey');
+      } else {
+        remove_request = textWithBackgroundInColor(remove_request, 'grey');
+      }
+    }
+
+    printOnScreenCoördinate(senderXPos, Ypos, sendMessage);
+    printOnScreenCoördinate(acceptXPoS, Ypos, accept_request);
+    printOnScreenCoördinate(removeXPoS, Ypos, remove_request);
+
+    option += 1;
+  }
+
+  if (currChoiceUD === users.length) {
+    back = textWithBackgroundInColor(back, 'grey');
+  }
+
+  printOnScreenCoördinate(backXPos, backYPos, back);
+
+  setCursorBottomLeft();
+}
+
+export async function displayRequestMessage(response: FriendResponse, ws: WebSocket) {
+  setCursorTopLeft();
+  hideCursor();
   const rlPromise = readlinePromise.createInterface({
     input: process.stdin,
     output: process.stdout,
     terminal: true,
   });
+  console.log(response.message);
   await rlPromise.question('Press enter to go back to the menu\n');
   rlPromise.close();
-  void menu(ws);
+  void friends(ws);
 }

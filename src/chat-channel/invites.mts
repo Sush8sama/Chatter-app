@@ -10,15 +10,15 @@ import { joinChannel, type ChannelInfo } from './channels.mjs';
 
 export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
-  let response: InviteResponse;
+  let response: InviteResponse = {
+    goal: 'inviteFriend',
+    message: ``,
+  };
   const sender = db.getUser(request.sender);
   const receiver = db.getUser(request.receiver);
   const channel = db.getChannel(request.channel);
   if (receiver === undefined) {
-    response = {
-      goal: 'inviteFriend',
-      message: `Failed to send invite to user '${request.receiver}'. Reason: user does not exist.`,
-    };
+    response.message = `Failed to send invite to user '${request.receiver}'. Reason: user does not exist.`;
     sendData(JSON.stringify(response), 'InviteResponse', ws);
   } else if (receiver.channels.indexOf(request.channel) > -1) {
     response = {
@@ -27,30 +27,21 @@ export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: C
     };
     sendData(JSON.stringify(response), 'InviteResponse', ws);
   } else if (sender !== undefined && receiver.friends.indexOf(sender.user) === -1) {
-    response = {
-      goal: 'inviteFriend',
-      message: `Failed to send invite to user '${request.receiver}'. Reason: you and '${request.receiver}' are not friends.`,
-    };
+    response.message = `Failed to send invite to user '${request.receiver}'. Reason: you and '${request.receiver}' are not friends.`;
     sendData(JSON.stringify(response), 'InviteResponse', ws);
   } else if (sender !== undefined && channel !== undefined) {
     if (receiver.invites !== undefined) {
-      for (const invite of receiver.invites) {
-        if (invite.channel === channel.id) {
-          response = {
-            goal: 'inviteFriend',
-            message: `Failed to send invite to user '${request.receiver}'. Reason: someone already sent an invite.`,
-          };
-        }
+      const invites = receiver.invites;
+      if (invites.filter((invite) => invite.channel === channel.name).length !== 0) {
+        response.message = `Failed to send invite to user '${request.receiver}'. Reason: someone already sent an invite.`;
+      } else {
+        const invite = { user: sender.user, channel: channel.id };
+        receiver.invites.push(invite);
+        db.updateUser(receiver);
+        db.saveUsersAndChannels();
+        response.message = `Succesfully sent invite to '${request.receiver}'.`;
       }
     }
-    const invite = { user: sender.user, channel: channel.id };
-    receiver.invites.push(invite);
-    db.updateUser(receiver);
-    db.saveUsersAndChannels();
-    response = {
-      goal: 'inviteFriend',
-      message: `Succesfully sent invite to '${request.receiver}'.`,
-    };
     // sendInviteToFriend(request, db, cs);
     sendData(JSON.stringify(response), 'InviteResponse', ws);
   }

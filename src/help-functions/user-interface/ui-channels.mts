@@ -17,10 +17,10 @@ import type { WebSocket } from 'ws';
 import { waitForUser } from './click-and-select-commands.mjs';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
-import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
-import { setUserOpenChannel } from '../chat-client/chat-client.mjs';
-import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import { ChannelInfoSchema, ChannelResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
+import { setUserOpenChannel } from '../../chat-client/chat-client.mjs';
+import { sendData } from '../type-parsing/data-parser.mjs';
+import { ChannelInfoSchema, ChannelResponse } from '../type-parsing/protocol-types.mjs';
 
 let currChoiceLR = 0;
 let currChoiceUD = 0;

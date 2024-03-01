@@ -5,10 +5,10 @@ import * as readline from 'readline';
 import type { WebSocket } from 'ws';
 import { getCurrUserInput, waitForUser } from './click-and-select-commands.mjs';
 import { getBoldMessage, printOnScreenCoördinate, setCursorBottomLeft } from './ui-commands.mjs';
-import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
-import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
-import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import { ChannelInfoSchema, MessageInfo, MessageResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
+import { getUserOpenChannel } from '../../chat-client/chat-client.mjs';
+import { sendData } from '../type-parsing/data-parser.mjs';
+import { ChannelInfoSchema, MessageInfo, MessageResponse } from '../type-parsing/protocol-types.mjs';
 
 let enterPressed = false;
 

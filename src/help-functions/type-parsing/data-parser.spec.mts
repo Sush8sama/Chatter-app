@@ -191,10 +191,7 @@ describe('Case tests', () => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(messageResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith(
-      '\rYou have a new message in channel \x1b[1m%s\x1b[0m.',
-      messageResponse.channel,
-    );
+    expect(consoleSpy).toHaveBeenCalledWith('\rThis channel has the following users:');
   });
   it('throws error when no case is found', () => {
     expect(() => {

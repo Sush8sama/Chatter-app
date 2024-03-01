@@ -5,8 +5,8 @@ import readline from 'readline/promises';
 import type { WebSocket } from 'ws';
 import { validate } from 'email-validator';
 import { startScreen } from './ui-startscreen.mjs';
-import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import type { Login, Register } from '../help-functions/type-parsing/protocol-types.mjs';
+import { sendData } from '../type-parsing/data-parser.mjs';
+import type { Login, Register } from '../type-parsing/protocol-types.mjs';
 
 export async function login(ws: WebSocket) {
   const rl = readline.createInterface({

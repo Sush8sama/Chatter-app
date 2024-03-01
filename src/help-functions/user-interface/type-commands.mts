@@ -2,8 +2,8 @@
 // @date 2024-02-21
 
 import { WebSocket } from 'ws';
-import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
-import { commandRegistry } from '../chat-client/user-commands.mjs';
+import { getUserOpenChannel } from '../../chat-client/chat-client.mjs';
+import { commandRegistry } from '../../chat-client/user-commands.mjs';
 
 /**
  * Takes message and executes the given instruction and sends it to the server.

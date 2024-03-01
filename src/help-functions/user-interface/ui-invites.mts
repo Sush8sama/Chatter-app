@@ -15,9 +15,10 @@ import {
 } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { waitForUser } from './click-and-select-commands.mjs';
-import { InviteInfo, InviteResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
-import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
+
 import { menu } from './ui-menu.mjs';
+import { sendData } from '../type-parsing/data-parser.mjs';
+import { InviteInfo, View, InviteResponse, ViewResponse } from '../type-parsing/protocol-types.mjs';
 
 let currChoiceLR = 0;
 let currChoiceUD = 0;

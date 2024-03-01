@@ -10,7 +10,7 @@ import { friends, sendNewFriend, viewAllFriends, viewAllRequests } from './ui-fr
 import { invites, sendNewInvite, viewAllInvites } from './ui-invites.mjs';
 import { menu } from './ui-menu.mjs';
 import { handleTypedMessage } from './ui-messages.mjs';
-import { clientStop } from '../chat-client/chat-client.mjs';
+import { clientStop } from '../../chat-client/chat-client.mjs';
 
 let userInput = '';
 

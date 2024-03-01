@@ -14,8 +14,8 @@ import {
 } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { waitForUser } from './click-and-select-commands.mjs';
-import { enableMessaging } from '../chat-client/chat-client.mjs';
-import type { LoginResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import { enableMessaging } from '../../chat-client/chat-client.mjs';
+import type { LoginResponse } from '../type-parsing/protocol-types.mjs';
 
 let currChoiceLR = 0;
 let currChoiceUD = 0;
