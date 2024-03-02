@@ -210,7 +210,6 @@ export function parseMessageFromClient(
       } else if (invite.action === 'accept') {
         acceptInvite(invite, db, ws, chatServer);
       } else if (invite.action === 'remove') {
-        console.log('test1');
         removeInvite(invite, db, ws, chatServer);
       }
       return;
