@@ -37,7 +37,7 @@ import {
   viewInvites,
   viewUsers,
 } from '../../chat-channel/view.mjs';
-import { acceptFriend, addFriend, removeFriend } from '../friends/friends.mjs';
+import { acceptFriend, addFriend, removeFriend, removeRequest } from '../friends/friends.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
@@ -260,6 +260,9 @@ export function parseMessageFromClient(
           break;
         case 'remove':
           removeFriend(friend, db, ws, chatServer);
+          break;
+        case 'remove_request':
+          removeRequest(friend, db, ws, chatServer);
           break;
       }
       return;

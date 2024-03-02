@@ -1,4 +1,4 @@
-// @author Luna Mei Baeyens
+// @author Luna Mei, Joran Dams
 // @date 2024-02-24
 
 import * as readline from 'readline/promises';
@@ -116,7 +116,7 @@ export async function displayFriendViewMessage(response: ViewResponse, ws: WebSo
 function friendRequests(list: string[], ws: WebSocket) {
   const message = 'You have friend requests from the following users:';
   const options: OptionList[] = [
-    { label: ' Remove ', action: (chosenItem: string) => handleFriendRequest(chosenItem, 'remove', ws) },
+    { label: ' Remove ', action: (chosenItem: string) => handleFriendRequest(chosenItem, 'remove_request', ws) },
     { label: ' Accept ', action: (chosenItem: string) => handleFriendRequest(chosenItem, 'accept', ws) },
   ];
   const escape: Option = { label: ' Back to menu ', action: () => friends(ws) };
@@ -125,7 +125,12 @@ function friendRequests(list: string[], ws: WebSocket) {
 }
 
 function handleFriendRequest(friend: string, action: string, ws: WebSocket) {
-  // TODO
+  const friendInfo: FriendInfo = FriendInfo.parse({
+    sender: '',
+    receiver: friend,
+    action: action,
+  });
+  sendData(JSON.stringify(friendInfo), 'FriendInfo', ws);
 }
 
 function friendList(list: string[], ws: WebSocket) {
@@ -139,5 +144,10 @@ function friendList(list: string[], ws: WebSocket) {
 }
 
 function handleFriend(friend: string, action: string, ws: WebSocket) {
-  // TODO
+  const friendInfo: FriendInfo = FriendInfo.parse({
+    sender: '',
+    receiver: friend,
+    action: action,
+  });
+  sendData(JSON.stringify(friendInfo), 'FriendInfo', ws);
 }
