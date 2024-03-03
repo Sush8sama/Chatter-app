@@ -77,12 +77,6 @@ afterAll(() => {
   db.removeUser(user1.user);
   db.removeUser(user2.user);
   db.saveUsersAndChannels();
-  db.removeKey(user1.user, 'public');
-  db.removeKey(user1.user, 'private');
-  db.removeKey(user1.user, 'iv');
-  db.removeKey(user2.user, 'public');
-  db.removeKey(user2.user, 'private');
-  db.removeKey(user2.user, 'iv');
 });
 
 describe('serverRegister', () => {
@@ -186,7 +180,7 @@ describe('serverLogin', () => {
     }).toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
-  it('Succesfull login', () => {
+  it('Succesfull login after keys are set', () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     user1.last_seen = yesterday.toUTCString();
@@ -202,8 +196,13 @@ describe('serverLogin', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
+
     expect(() => {
       db.addUser(user1);
+      db.addKey(user1.user, '', 'public');
+      db.addKey(user1.user, '', 'private');
+      db.addKey(user1.user, '', 'iv');
+
       chatServer.userOffline(user1.user);
       serverLogin(login1, chatServer, ws, db);
     }).toThrow('Send method on mockws not implemented.');

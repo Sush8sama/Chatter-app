@@ -13,7 +13,11 @@ import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { validate } from 'email-validator';
 import { generateKeyPair } from '../crypto/asymmetric-encryption.mjs';
 import { setUserPrivateKey, setUserSymmetricKey } from '../../chat-client/chat-client.mjs';
-import { encryptDataSymmetric, generateIV, generateSymmetricKeyFromPassword } from '../crypto/symmetric-encryption.mjs';
+import {
+  encryptDataSymmetric,
+  generateIV,
+  generateSymmetricKeyFromPasswordAndUserId,
+} from '../crypto/symmetric-encryption.mjs';
 
 export async function connect(ws: WebSocket): Promise<Error | void> {
   console.log('\n\x1b[1m%s\x1b[0m', 'Welcome to the team 07 chatapp!');
@@ -36,7 +40,7 @@ async function ask(ws: WebSocket): Promise<Error | void> {
     };
     rl.close();
 
-    const symmetricKey = generateSymmetricKeyFromPassword(passwordString);
+    const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(passwordString, username);
     setUserSymmetricKey(symmetricKey);
 
     sendData(JSON.stringify(login), 'Login', ws);
@@ -87,7 +91,7 @@ async function ask(ws: WebSocket): Promise<Error | void> {
     setUserPrivateKey(keys.privateKey);
 
     const iv = generateIV();
-    const symmetricKey = generateSymmetricKeyFromPassword(passwordString);
+    const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(passwordString, username);
     const encryptedPrivateKey = encryptDataSymmetric(symmetricKey, iv, Buffer.from(keys.privateKey));
 
     const register: Register = {

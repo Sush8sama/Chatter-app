@@ -1,24 +1,39 @@
-import { expect, describe, it, afterAll } from 'vitest';
-import { createSeparateFiles, getProjectDirectory, mkdirAdv } from '../../database/db-helper.mjs';
-import path from 'path';
+import { expect, describe, it } from 'vitest';
 
-import { generateSymmetricKeyFromPassword } from './symmetric-encryption.mjs';
-import { rmSync } from 'fs';
-
-const projectLocation = getProjectDirectory();
-const identifier = createSeparateFiles(__filename);
-const testDir = 'tmp-encr-keys' + identifier;
-const absTestDir = path.join(projectLocation, testDir);
-mkdirAdv(absTestDir);
+import {
+  decryptDataSymmetric,
+  encryptDataSymmetric,
+  generateIV,
+  generateSymmetricKeyFromPasswordAndUserId,
+} from './symmetric-encryption.mjs';
 
 describe('Symmetric encryption', () => {
   it('Generates a key based on a password', () => {
-    const key = generateSymmetricKeyFromPassword('password');
-    expect(key.length).toBeGreaterThan(0);
-    expect(key).toEqual(generateSymmetricKeyFromPassword('password'));
+    const key = generateSymmetricKeyFromPasswordAndUserId('password', 'user1');
+    expect(key.length).toBe(32);
+    expect(key).toEqual(generateSymmetricKeyFromPasswordAndUserId('password', 'user1'));
   });
-});
-
-afterAll(() => {
-  rmSync(absTestDir, { recursive: true });
+  it('Generates a different key for different passwords', () => {
+    const key1 = generateSymmetricKeyFromPasswordAndUserId('password', 'user1');
+    const key2 = generateSymmetricKeyFromPasswordAndUserId('password2', 'user1');
+    expect(key1).not.toEqual(key2);
+  });
+  it('Generates a different key for different users', () => {
+    const key1 = generateSymmetricKeyFromPasswordAndUserId('password', 'user1');
+    const key2 = generateSymmetricKeyFromPasswordAndUserId('password', 'user2');
+    expect(key1).not.toEqual(key2);
+  });
+  it('Generates a random IV', () => {
+    const iv1 = generateIV();
+    const iv2 = generateIV();
+    expect(iv1).not.toEqual(iv2);
+  });
+  it('Encrypts en decrypts data', () => {
+    const key = generateSymmetricKeyFromPasswordAndUserId('password', 'user1');
+    const iv = generateIV();
+    const data = Buffer.from('Hello World');
+    const encrypted = encryptDataSymmetric(key, iv, data);
+    const decrypted = decryptDataSymmetric(key, iv, encrypted);
+    expect(decrypted).toEqual(data);
+  });
 });

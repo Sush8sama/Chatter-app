@@ -1,21 +1,5 @@
-import { expect, describe, it, afterAll } from 'vitest';
-import { createSeparateFiles, getProjectDirectory, mkdirAdv } from '../../database/db-helper.mjs';
-import path from 'path';
-import {
-  decryptData,
-  encryptData,
-  // generateAndSaveKeyPair,
-  generateKeyPair,
-  // hasKeyPair,
-  // loadPrivateKey,
-} from './asymmetric-encryption.mjs';
-import { rmSync } from 'fs';
-
-const projectLocation = getProjectDirectory();
-const identifier = createSeparateFiles(__filename);
-const testDir = 'tmp-keys' + identifier;
-const absTestDir = path.join(projectLocation, testDir);
-mkdirAdv(absTestDir);
+import { expect, describe, it } from 'vitest';
+import { decryptData, encryptData, generateKeyPair } from './asymmetric-encryption.mjs';
 
 describe('Asymmetric encryption', () => {
   it('Generates a random key pair', () => {
@@ -36,8 +20,4 @@ describe('Asymmetric encryption', () => {
     const decrypted = decryptData(keys.privateKey, encrypted);
     expect(decrypted).toEqual(data);
   });
-});
-
-afterAll(() => {
-  rmSync(absTestDir, { recursive: true });
 });
