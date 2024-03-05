@@ -3,12 +3,13 @@
 
 import * as readline from 'readline';
 import type { WebSocket } from 'ws';
-import { getCurrUserInput, getLastUserInput, waitForUser } from './ui-utils.mjs';
+import { getCurrUserInput, waitForUser } from './ui-utils.mjs';
 import { getBoldMessage, printOnScreenCoördinate, setCursorBottomLeft, showCursor } from './ui-commands.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { ChannelInfoSchema, MessageInfo, MessageResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import * as os from 'os';
 
 let enterPressed = false;
 
@@ -62,6 +63,9 @@ export function displayMessages(parsed: MessageResponse) {
   }
   if (getUserOpenChannel() === parsed.channel || parsed.action === 'open') {
     const messagePadding = process.stdout.columns - (parsed.sender.length + parsed.message.length);
+    if ((os.platform() === 'darwin' || os.platform() === 'linux') && parsed.action !== 'open') {
+      console.log('');
+    }
     if (parsed.action === 'you') {
       printOnScreenCoördinate(0, process.stdout.rows - 1, ' '.repeat(process.stdout.columns));
     }
