@@ -63,7 +63,7 @@ export function displayMessages(parsed: MessageResponse) {
   }
   if (getUserOpenChannel() === parsed.channel || parsed.action === 'open') {
     const messagePadding = process.stdout.columns - (parsed.sender.length + parsed.message.length);
-    if ((os.platform() === 'darwin' || os.platform() === 'linux') && parsed.action !== 'open') {
+    if ((os.platform() === 'darwin' || os.platform() === 'linux') && parsed.action === 'you') {
       console.log('');
     }
     if (parsed.action === 'you') {
