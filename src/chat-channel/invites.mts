@@ -8,7 +8,7 @@ import type { InviteInfo, InviteResponse } from '../help-functions/type-parsing/
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 import { joinChannel, type ChannelInfo } from './channels.mjs';
 
-export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: InviteResponse;
   const sender = db.getUser(request.sender);
@@ -47,7 +47,7 @@ export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: C
     receiver.invites = [];
     receiver.invites.push(invite);
     db.updateUser(receiver);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     response = {
       goal: 'inviteFriend',
       message: `Succesfully sent invite to '${request.receiver}'.`,
@@ -57,7 +57,7 @@ export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: C
   }
 }
 
-export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: InviteResponse;
   const sender = db.getUser(request.sender);
@@ -92,7 +92,7 @@ export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs:
     } else if (wasInvited[0] !== undefined) {
       sender.invites.splice(sender.invites.indexOf(wasInvited[0], 0), 1);
       db.updateUser(sender);
-      db.saveUsersAndChannels();
+      await db.saveUsersAndChannels();
       response = {
         goal: 'acceptInvite',
         message: `You accepted the invite for channel '${request.channel}'.`,
@@ -105,7 +105,7 @@ export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs:
         user: sender.user,
         action: 'join',
       };
-      joinChannel(channelInfo, db, ws, cs);
+      await joinChannel(channelInfo, db, ws, cs);
       return;
     }
   }

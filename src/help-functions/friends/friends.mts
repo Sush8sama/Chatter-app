@@ -7,7 +7,7 @@ import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { sendData } from '../type-parsing/data-parser.mjs';
 import type { FriendInfo, FriendResponse } from '../type-parsing/protocol-types.mjs';
 
-export function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
@@ -37,7 +37,7 @@ export function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: Ch
     } else {
       receiver.friend_requests.push(sender.user);
       db.updateUser(receiver);
-      db.saveUsersAndChannels();
+      await db.saveUsersAndChannels();
       response = {
         goal: 'addFriend',
         message: `Succesfully sent friend request to '${request.receiver}'.`,
@@ -48,7 +48,7 @@ export function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: Ch
   }
 }
 
-export function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
@@ -70,7 +70,7 @@ export function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs:
       sender.friend_requests.splice(sender.friend_requests.indexOf(receiver.user, 0), 1);
       db.updateUser(receiver);
       db.updateUser(sender);
-      db.saveUsersAndChannels();
+      await db.saveUsersAndChannels();
       response = {
         goal: 'acceptFriend',
         message: `You and '${request.receiver}' are now friends.`,
@@ -81,7 +81,7 @@ export function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs:
   }
 }
 
-export function removeFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
@@ -102,7 +102,7 @@ export function removeFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs:
       receiver.friends.splice(receiver.friends.indexOf(sender.user, 0), 1);
       db.updateUser(receiver);
       db.updateUser(sender);
-      db.saveUsersAndChannels();
+      await db.saveUsersAndChannels();
       response = {
         goal: 'removeFriend',
         message: `You and '${request.receiver}' are no longer friends.`,

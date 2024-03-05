@@ -66,7 +66,7 @@ describe('ChatServer', () => {
     sendData(JSON.stringify(test), 'Test', ws1);
     await Promise.all([p1, p2]);
     expect(serverSpy).toHaveBeenCalled();
-    const parsed = parseMessageFromClient(wss.data[0] as Buffer, chatServer, ws1);
+    const parsed = await parseMessageFromClient(wss.data[0] as Buffer, chatServer, ws1);
     expect(parsed).toEqual(test);
     expect(receivedData).toEqual(['data', 'data']);
   });
@@ -75,9 +75,9 @@ describe('ChatServer', () => {
     chatServer.onServerStart();
     expect(spy).toHaveBeenCalled();
   });
-  it('saves the database', () => {
+  it('saves the database', async () => {
     const spy = vitest.spyOn(db, 'saveUsersAndChannels');
-    chatServer.onServerClose();
+    await chatServer.onServerClose();
     expect(spy).toHaveBeenCalled();
   });
   it('purges the database', () => {
@@ -103,9 +103,9 @@ describe('ChatServer', () => {
     expect(spy).toHaveBeenCalled();
   });
   // placeholder test
-  it('debugs on server close', () => {
+  it('debugs on server close', async () => {
     const spy = vitest.spyOn(chatServer, 'onServerClose');
-    chatServer.onServerClose();
+    await chatServer.onServerClose();
     expect(spy).toHaveBeenCalled();
   });
   // placeholder test

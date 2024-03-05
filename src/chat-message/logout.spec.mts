@@ -20,7 +20,7 @@ describe('Logout test', () => {
     './database-files/database-test/database-messages-test-js',
     './database-files/database-test/database-files-shared-js',
   );
-  it('logs user out and updates database', () => {
+  it('logs user out and updates database', async () => {
     db.loadUsersAndChannels();
     const newUser: User = {
       user: 'user1',
@@ -34,8 +34,8 @@ describe('Logout test', () => {
       last_seen: 'Fri, 24 Nov 2023 07:07:53 GMT',
     };
     db.addUser(newUser);
-    db.saveUsersAndChannels();
-    clientLogout(newUser.user, db);
+    await db.saveUsersAndChannels();
+    await clientLogout(newUser.user, db);
     expect(db.getUser(newUser.user) !== undefined).toEqual(true);
     if (db.getUser(newUser.user) !== undefined) {
       expect(

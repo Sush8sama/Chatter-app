@@ -76,12 +76,12 @@ const testDir = 'tmp-downloads' + identifier;
 const absTestDir = path.join(projectLocation, testDir);
 mkdirAdv(absTestDir);
 
-beforeAll(() => {
+beforeAll(async () => {
   testDb.addUser(user);
   chatServer.userOnline(userId, ws);
   testDb.addChannel(channel);
   testDb.joinChannel(userId, channelId);
-  testDb.saveUsersAndChannels();
+  await testDb.saveUsersAndChannels();
 });
 
 describe('File sharing', () => {
@@ -136,20 +136,20 @@ describe('File sharing', () => {
     expect(spy).toThrowError(new Error('Send method on mockws not implemented.'));
   });
 
-  it('Server handles a file upload', () => {
+  it('Server handles a file upload', async () => {
     const spy = vi.spyOn(console, 'log');
 
     const unauthorisedUser = new MockIWebSocket(fakeURL, 'unauthorised-user');
-    handleFileUpload(Uint8Array.from([]), chatServer, unauthorisedUser);
+    await handleFileUpload(Uint8Array.from([]), chatServer, unauthorisedUser);
     expect(spy).toHaveBeenCalledWith('Could not find user');
 
     const nonExistingChannelId = 'non-existing-channel-id';
     const wrongData = createByteFormat(nonExistingChannelId, fileName, huffman);
-    handleFileUpload(wrongData, chatServer, ws);
+    await handleFileUpload(wrongData, chatServer, ws);
     expect(spy).toHaveBeenCalledWith('Could not save file');
 
     const correctData = createByteFormat(channelId, fileName, huffman);
-    handleFileUpload(correctData, chatServer, ws, false);
+    await handleFileUpload(correctData, chatServer, ws, false);
     const channel = testDb.getChannel(channelId);
     expect(channel).toBeDefined();
     if (channel === undefined) {
@@ -179,7 +179,7 @@ describe('File sharing', () => {
     expect(spy).toThrowError(new Error('Send method on mockws not implemented.'));
   });
 
-  it('Server sends a file', () => {
+  it('Server sends a file', async () => {
     const clientWS = chatServer.getUserById(userId);
     expect(clientWS).toBeDefined();
     if (clientWS === undefined) {
@@ -195,9 +195,9 @@ describe('File sharing', () => {
     const req: RequestFile = {
       fileID: uploadedFileId,
     };
-    handleFileRequest(req, chatServer, clientWS);
+    await handleFileRequest(req, chatServer, clientWS);
 
-    const data = testDb.getFile(uploadedFileId);
+    const data = await testDb.getFile(uploadedFileId);
     expect(data).toBeDefined();
     if (data === undefined) {
       return;
@@ -207,8 +207,8 @@ describe('File sharing', () => {
     expect(spy).toHaveBeenCalledWith(res);
   });
 
-  it('Client decodes and saves a file', () => {
-    const data = testDb.getFile(uploadedFileId);
+  it('Client decodes and saves a file', async () => {
+    const data = await testDb.getFile(uploadedFileId);
     expect(data).toBeDefined();
     if (data === undefined) {
       return;

@@ -82,7 +82,7 @@ export function preParseMessage(data: RawData): [string, Uint8Array] {
  * Calls the correct function to handle the data.
  * A ChatServer and IWebSocket can be used if needed.
  */
-export function parseMessageFromClient(
+export async function parseMessageFromClient(
   data: RawData,
   chatServer: ChatServer,
   ws: IWebSocket | WebSocket,
@@ -119,12 +119,12 @@ export function parseMessageFromClient(
       return parsed;
     }
     case 'FileSharing': {
-      void handleFileUpload(bytes, chatServer, ws);
+      void (await handleFileUpload(bytes, chatServer, ws));
       return;
     }
     case 'RequestFile': {
       const parsed = RequestFile.parse(JSON.parse(string));
-      handleFileRequest(parsed, chatServer, ws);
+      await handleFileRequest(parsed, chatServer, ws);
       return;
     }
     case 'ChannelInfoSchema': {
@@ -135,16 +135,16 @@ export function parseMessageFromClient(
       }
       switch (channel.action) {
         case 'join':
-          joinChannel(channel, db, ws, chatServer);
+          await joinChannel(channel, db, ws, chatServer);
           break;
         case 'leave':
-          leaveChannel(channel, db, ws, chatServer);
+          await leaveChannel(channel, db, ws, chatServer);
           break;
         case 'create':
-          createChannel(channel, db, ws);
+          await createChannel(channel, db, ws);
           break;
         case 'open':
-          openChannel(channel, db, ws, chatServer);
+          await openChannel(channel, db, ws, chatServer);
           break;
         case 'close':
           closeChannel(channel, db, ws);
@@ -189,9 +189,9 @@ export function parseMessageFromClient(
         invite.sender = currUser;
       }
       if (invite.action === 'invite') {
-        inviteUser(invite, db, ws, chatServer);
+        await inviteUser(invite, db, ws, chatServer);
       } else if (invite.action === 'accept') {
-        acceptInvite(invite, db, ws, chatServer);
+        await acceptInvite(invite, db, ws, chatServer);
       }
       return;
     }
@@ -202,20 +202,20 @@ export function parseMessageFromClient(
         message.sender = currUser;
       }
       if (message.action === 'send') {
-        handleSendMessage(message, db, chatServer);
+        await handleSendMessage(message, db, chatServer);
       } else if (message.action === 'send_private') {
-        handleSendPrivateMessage(message, db, chatServer, ws);
+        await handleSendPrivateMessage(message, db, chatServer, ws);
       }
       return;
     }
     case 'Login': {
       const parsed = Login.parse(JSON.parse(string));
-      serverLogin(parsed, chatServer, ws, db);
+      await serverLogin(parsed, chatServer, ws, db);
       return;
     }
     case 'Register': {
       const parsed = Register.parse(JSON.parse(string));
-      serverRegister(parsed, chatServer, ws, db);
+      await serverRegister(parsed, chatServer, ws, db);
       return;
     }
     case 'Salt': {
@@ -235,7 +235,7 @@ export function parseMessageFromClient(
     case 'LogoutInfo': {
       const user = chatServer.getUserByWs(ws);
       if (user !== undefined) {
-        clientLogout(user, db);
+        await clientLogout(user, db);
         chatServer.userOffline(user);
       }
       return;
@@ -244,7 +244,7 @@ export function parseMessageFromClient(
       const parsed = MessageLookup.parse(JSON.parse(string));
       const currUser = chatServer.getUserByWs(ws);
       if (currUser === undefined) return;
-      messageLookupWithDB(parsed.time, parsed.channel, currUser, db, ws);
+      await messageLookupWithDB(parsed.time, parsed.channel, currUser, db, ws);
       return;
     }
     case 'FriendInfo': {
@@ -255,13 +255,13 @@ export function parseMessageFromClient(
       }
       switch (friend.action) {
         case 'add':
-          addFriend(friend, db, ws, chatServer);
+          await addFriend(friend, db, ws, chatServer);
           break;
         case 'accept':
-          acceptFriend(friend, db, ws, chatServer);
+          await acceptFriend(friend, db, ws, chatServer);
           break;
         case 'remove':
-          removeFriend(friend, db, ws, chatServer);
+          await removeFriend(friend, db, ws, chatServer);
           break;
       }
       return;

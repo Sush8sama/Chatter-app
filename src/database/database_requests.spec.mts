@@ -33,7 +33,7 @@ describe('we can give requests to the database', () => {
     db.removeUser(new_user.user);
   });
 
-  it('can give a list of channels with a name', () => {
+  it('can give a list of channels with a name', async () => {
     const new_channel: Channel = {
       name: 'poCW',
       id: '123',
@@ -43,10 +43,10 @@ describe('we can give requests to the database', () => {
     };
     db.addChannel(new_channel);
     expect(db.getChannelsWithName('poCW')).toEqual(new Array(new_channel));
-    db.removeChannel(new_channel.id);
+    await db.removeChannel(new_channel.id);
   });
 
-  it('can give a list of channels with users', () => {
+  it('can give a list of channels with users', async () => {
     const new_channel: Channel = {
       name: 'poCW',
       id: '123',
@@ -81,7 +81,7 @@ describe('we can give requests to the database', () => {
     db.addChannel(new_channel);
     expect(db.getChannelsWithUsers(['bert'])).toEqual(new Array(new_channel));
     expect(db.getChannelsWithUsers(['user-4'])).toEqual([]);
-    db.removeChannel(new_channel.id);
+    await db.removeChannel(new_channel.id);
     db.removeUser(user1.user);
     db.removeUser(user2.user);
   });

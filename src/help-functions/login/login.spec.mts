@@ -74,12 +74,12 @@ const user2: User = {
 //also, this code is not very complex and can be evaluated by inspection
 //and these functions are not used in the chatserver, so any errors would only cause local (clientside) problems
 
-afterAll(() => {
+afterAll(async () => {
   chatServer.userOffline(user1.user);
   chatServer.userOffline(user2.user);
   db.removeUser(user1.user);
   db.removeUser(user2.user);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
 });
 
 describe('serverRegister', () => {
@@ -96,7 +96,7 @@ describe('serverRegister', () => {
     salt: 'salt',
     nickname: user2.username,
   };
-  it('Register 1', () => {
+  it('Register without nickname', async () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
       success: true,
@@ -106,13 +106,13 @@ describe('serverRegister', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    await expect(async () => {
       db.removeUser(user1.user);
-      serverRegister(register1, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+      await serverRegister(register1, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
-  it('Register 2', () => {
+  it('Register with nickname', async () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
       success: true,
@@ -122,13 +122,13 @@ describe('serverRegister', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    await expect(async () => {
       db.removeUser(user2.user);
-      serverRegister(register2, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+      await serverRegister(register2, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
-  it('User already exists', () => {
+  it('User already exists', async () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
       success: false,
@@ -138,10 +138,10 @@ describe('serverRegister', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    await expect(async () => {
       db.addUser(user1);
-      serverRegister(register1, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+      await serverRegister(register1, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
 });
@@ -160,7 +160,7 @@ describe('serverLogin', () => {
     username: user1.user,
     password: user1.hashed_pass,
   };
-  it('User does not exist', () => {
+  it('User does not exist', async () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
       success: false,
@@ -170,16 +170,16 @@ describe('serverLogin', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    await expect(async () => {
       const login3: Login = {
         username: 'nonexistentuser',
         password: user1.hashed_pass,
       };
-      serverLogin(login3, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+      await serverLogin(login3, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
-  it('Succesfull login', () => {
+  it('Succesfull login', async () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     user1.last_seen = yesterday.toUTCString();
@@ -193,11 +193,11 @@ describe('serverLogin', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    await expect(async () => {
       db.addUser(user1);
       chatServer.userOffline(user1.user);
-      serverLogin(login1, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+      await serverLogin(login1, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
     expect(db.getUser(user1.user)?.last_seen).not.toEqual(user1.last_seen);
 
@@ -205,7 +205,7 @@ describe('serverLogin', () => {
       Math.abs(new Date(db.getUser(user1.user)?.last_seen ?? '').getTime() - new Date(new Date()).getTime()),
     ).toBeLessThan(2001);
   });
-  it('User already logged in', () => {
+  it('User already logged in', async () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
       success: false,
@@ -215,14 +215,14 @@ describe('serverLogin', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    await expect(async () => {
       db.addUser(user1);
       chatServer.userOnline(user1.user, ws);
-      serverLogin(login1, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+      await serverLogin(login1, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
-  it('Wrong password', () => {
+  it('Wrong password', async () => {
     db.addUser(user2);
     const login2: Login = {
       username: user2.user,
@@ -237,9 +237,9 @@ describe('serverLogin', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
-      serverLogin(login2, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+    await expect(async () => {
+      await serverLogin(login2, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
 });
