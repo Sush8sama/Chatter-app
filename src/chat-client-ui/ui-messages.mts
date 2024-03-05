@@ -3,7 +3,7 @@
 
 import * as readline from 'readline';
 import type { WebSocket } from 'ws';
-import { getCurrUserInput, waitForUser } from './ui-utils.mjs';
+import { getCurrUserInput, getLastUserInput, waitForUser } from './ui-utils.mjs';
 import { getBoldMessage, printOnScreenCoördinate, setCursorBottomLeft, showCursor } from './ui-commands.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
@@ -62,9 +62,12 @@ export function displayMessages(parsed: MessageResponse) {
   }
   if (getUserOpenChannel() === parsed.channel || parsed.action === 'open') {
     const messagePadding = process.stdout.columns - (parsed.sender.length + parsed.message.length);
+    if (parsed.action === 'you') {
+      printOnScreenCoördinate(0, process.stdout.rows - 1, ' '.repeat(process.stdout.columns));
+    }
     printOnScreenCoördinate(
       0,
-      process.stdout.rows - (parsed.action === 'you' ? 1 : parsed.action === 'open' ? 1 : 3),
+      process.stdout.rows - (parsed.action === 'you' ? 2 : parsed.action === 'open' ? 1 : 3),
       '\r' +
         (parsed.action === 'you' ? '' : '\n') +
         getBoldMessage(parsed.sender) +
