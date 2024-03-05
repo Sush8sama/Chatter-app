@@ -50,53 +50,53 @@ describe('the database manages the messages', () => {
     files: [],
   });
 
-  it('addMessage + getRecentMessages: holds an added message in the buffer', () => {
+  it('addMessage + getRecentMessages: holds an added message in the buffer', async () => {
     //adds message
-    db.addMessage(msg);
+    await db.addMessage(msg);
     //in recent messages
-    expect(db.getRecentMessages(msg.channel)).toEqual([msg]);
-    expect(db.getRecentMessages('nonExistent')).toEqual([]);
+    expect(await db.getRecentMessages(msg.channel)).toEqual([msg]);
+    expect(await db.getRecentMessages('nonExistent')).toEqual([]);
   });
-  it('storeMessage: stores messages from the buffer except count most recent messages', () => {
-    expect(db.storeMessages('nonExistent', 1)).toEqual(false);
-    db.addMessage(msg2);
-    db.storeMessages(msg.channel, 1);
-    expect(db.getRecentMessages(msg.channel)).toEqual([msg2]);
+  it('storeMessage: stores messages from the buffer except count most recent messages', async () => {
+    expect(await db.storeMessages('nonExistent', 1)).toEqual(false);
+    await db.addMessage(msg2);
+    await db.storeMessages(msg.channel, 1);
+    expect(await db.getRecentMessages(msg.channel)).toEqual([msg2]);
     const file = readFileSync(file_name, 'utf8');
     const database = JSON.parse(file) as DatabaseMessages;
     expect(database.messages).toEqual([msg]);
   });
 
-  it('getMesssage: returns message', () => {
-    expect(db.getMessage('nonExistent', msg.channel)).toEqual(undefined);
-    expect(db.getMessage(msg.M_id, 'nonExistent')).toEqual(undefined);
-    expect(db.getMessage(msg.M_id, msg.channel)).toEqual(msg);
-    expect(db.getMessage(msg2.M_id, msg2.channel)).toEqual(msg2);
+  it('getMesssage: returns message', async () => {
+    expect(await db.getMessage('nonExistent', msg.channel)).toEqual(undefined);
+    expect(await db.getMessage(msg.M_id, 'nonExistent')).toEqual(undefined);
+    expect(await db.getMessage(msg.M_id, msg.channel)).toEqual(msg);
+    expect(await db.getMessage(msg2.M_id, msg2.channel)).toEqual(msg2);
   });
 
-  it('storeAllMessages: stores all messages from the buffer', () => {
-    db.storeAllMessages();
-    expect(db.getRecentMessages(msg.channel)).toEqual([]);
+  it('storeAllMessages: stores all messages from the buffer', async () => {
+    await db.storeAllMessages();
+    expect(await db.getRecentMessages(msg.channel)).toEqual([]);
     const file = readFileSync(file_name, 'utf8');
     const database = JSON.parse(file) as DatabaseMessages;
     expect(database.messages).toEqual([msg, msg2]);
   });
 
-  it('loadMessagesFrom: returns count messages from database file', () => {
-    expect(db.loadMessagesFrom('nonExistent', 1)).toEqual(undefined);
-    expect(db.loadMessagesFrom(msg.channel, 3)).toEqual([msg, msg2]);
-    expect(db.loadMessagesFrom(msg.channel, 2)).toEqual([msg, msg2]);
-    expect(db.loadMessagesFrom(msg.channel, 1)).toEqual([msg2]);
+  it('loadMessagesFrom: returns count messages from database file', async () => {
+    expect(await db.loadMessagesFrom('nonExistent', 1)).toEqual(undefined);
+    expect(await db.loadMessagesFrom(msg.channel, 3)).toEqual([msg, msg2]);
+    expect(await db.loadMessagesFrom(msg.channel, 2)).toEqual([msg, msg2]);
+    expect(await db.loadMessagesFrom(msg.channel, 1)).toEqual([msg2]);
   });
 
-  it('removeMessage: removes message form buffer/file', () => {
-    expect(db.removeMessage(msg.M_id, 'nonExistent')).toEqual(false);
-    expect(db.removeMessage('nonExistent', msg.channel)).toEqual(false);
-    expect(db.removeMessage(msg.M_id, msg.channel)).toEqual(true);
+  it('removeMessage: removes message form buffer/file', async () => {
+    expect(await db.removeMessage(msg.M_id, 'nonExistent')).toEqual(false);
+    expect(await db.removeMessage('nonExistent', msg.channel)).toEqual(false);
+    expect(await db.removeMessage(msg.M_id, msg.channel)).toEqual(true);
     const file = readFileSync(file_name, 'utf8');
     const database = JSON.parse(file) as DatabaseMessages;
     expect(database.messages).toEqual([msg2]);
-    db.removeMessage(msg2.M_id, msg2.channel);
-    db.removeChannel('testChannel');
+    await db.removeMessage(msg2.M_id, msg2.channel);
+    await db.removeChannel('testChannel');
   });
 });

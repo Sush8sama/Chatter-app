@@ -30,37 +30,37 @@ httpsServer.listen(PORT, () => {
 //e.g. when using ctrl+C in terminal
 process.on('SIGINT', () => {
   console.log('Received SIGINT: starting shutdown.');
-  serverStop();
+  serverStop().catch((error) => console.log(error));
 });
 
 //e.g. when using ctrl+C in terminal
 process.on('SIGTSTP', () => {
   console.log('\rReceived SIGTSTP: starting shutdown.');
-  serverStop();
+  serverStop().catch((error) => console.log(error));
 });
 
 //result of kill command in linux
 process.on('SIGTERM', () => {
   console.log('Received SIGTERM: starting shutdown.');
-  serverStop();
+  serverStop().catch((error) => console.log(error));
 });
 
 //result of lost connection
 process.on('SIGHUP', () => {
   console.log('Received SIGHUP: starting shutdown.');
-  serverStop();
+  serverStop().catch((error) => console.log(error));
 });
 
 //result of ctrl+break
 process.on('SIGBREAK', () => {
   console.log('Received SIGBREAK: starting shutdown.');
-  serverStop();
+  serverStop().catch((error) => console.log(error));
 });
 
 //shuts down server by adding all info to dB and closing process + websocket
-function serverStop() {
+async function serverStop() {
   //dB persistency
-  chatServer.onServerClose();
+  await chatServer.onServerClose();
   //close the socket
   wsServer.close();
   //terminate the script

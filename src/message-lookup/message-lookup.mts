@@ -15,9 +15,9 @@ import type { IWebSocket } from '../protocol/ws-interface.mjs';
  * @param channelId : channel in which the message was send.
  * @returns : time in the format of a "Date" object ==> date.getTime().
  */
-function messageGetTime(messageId: MessageId, db: Query, channelId: ChannelId): number {
+async function messageGetTime(messageId: MessageId, db: Query, channelId: ChannelId): Promise<number> {
   // console.log(messageId + ' ' + channelId);
-  const message = db.getMessage(messageId, channelId);
+  const message = await db.getMessage(messageId, channelId);
   if (message === undefined) throw new Error('MESSAGE DOES NOT EXIST');
   const time = message.time;
   const timeFormat = new Date(time);
@@ -76,35 +76,36 @@ function round(number: number): number {
  * @param channelId :Channel in which the messages are send
  * @returns : array of 5 messages
  */
-function binarySearch(
+async function binarySearch(
   array: Array<MessageId>,
   time: number,
   db: Query,
   channelId: ChannelId,
-): Array<MessageId | undefined> {
+): Promise<Array<MessageId | undefined>> {
   const messages = new Array<MessageId | undefined>();
   let low = 0;
   let high = array.length - 1;
   //in case that time is "out of bounds" of the first and last send message.
-  if (time <= messageGetTime(array[low] as string, db, channelId)) addHigherandLower(array, messages, low);
-  else if (time >= messageGetTime(array[high] as string, db, channelId)) addHigherandLower(array, messages, high);
+  if (time <= (await messageGetTime(array[low] as string, db, channelId))) addHigherandLower(array, messages, low);
+  else if (time >= (await messageGetTime(array[high] as string, db, channelId)))
+    addHigherandLower(array, messages, high);
   // time is definatly in bounds.
   else
     while (low < high) {
       if (low === high - 1) {
-        const lowdiff = time - messageGetTime(array[low] as string, db, channelId);
-        const highdiff = messageGetTime(array[high] as string, db, channelId) - time;
+        const lowdiff = time - (await messageGetTime(array[low] as string, db, channelId));
+        const highdiff = (await messageGetTime(array[high] as string, db, channelId)) - time;
         if (array[low] === undefined || array[high] === undefined) throw new Error('SHOULD NOT HAPPEN');
         lowdiff < highdiff ? addHigherandLower(array, messages, low) : addHigherandLower(array, messages, high);
         break;
       }
       const a = round((low + high) / 2);
       // console.log(a);
-      if (messageGetTime(array[a] as string, db, channelId) === time) {
+      if ((await messageGetTime(array[a] as string, db, channelId)) === time) {
         addHigherandLower(array, messages, a);
         break;
       }
-      if (messageGetTime(array[a] as string, db, channelId) > time) {
+      if ((await messageGetTime(array[a] as string, db, channelId)) > time) {
         // console.log('HIGH');
         high = a;
       } else {
@@ -132,14 +133,55 @@ function checkPrivate(message: Message, user: UserId) {
  * @param ws
  * @returns
  */
-export function messageLookupWithDB(
+// export async function messageLookupWithDB(
+//   time: string,
+//   channelId: ChannelId,
+//   user: UserId,
+//   db: Query,
+//   ws: IWebSocket,
+// ): Promise<Array<Message | undefined>> {
+//   const messages = await db.loadMessagesFrom(channelId, -1);
+
+//   if (messages === undefined) return []; // means that there are no messages in this channel!
+//   const messagesWithPrivate: Array<Message> = [];
+
+//   for (const message of messages) {
+//     if (checkPrivate(message, user)) messagesWithPrivate.push(message);
+//   }
+//   if (messagesWithPrivate.length === 0) return [];
+//   const messageIds = messagesWithPrivate.flatMap((x) => x.M_id);
+
+//   const timeAsked = new Date(time);
+//   // console.log(timeAsked);
+
+//   const result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
+//   const resultArray = result.flatMap(async (x) => await db.getMessage(x as string, channelId));
+//   const resultstrArray = await Promise.all(
+//     result.map(async (x) => {
+//       if (typeof x === 'string') {
+//         const message = await db.getMessage(x, channelId);
+//         if (message) {
+//           return message.sender + ' ~ ' + message.time + ' > ' + message.msg;
+//         }
+//       }
+//       return ''; // Handle the case when x is not a string or getMessage returns undefined
+//     }),
+//   );
+
+//   const response: MessageLookupResponse = MessageLookupResponse.parse(resultstrArray);
+//   const responsestr = JSON.stringify(response, null);
+//   sendData(responsestr, 'MessageLookupResponse', ws);
+//   return resultArray;
+// }
+
+export async function messageLookupWithDB(
   time: string,
   channelId: ChannelId,
   user: UserId,
   db: Query,
   ws: IWebSocket,
-): Array<Message | undefined> {
-  const messages = db.loadMessagesFrom(channelId, -1);
+): Promise<Array<Message | undefined>> {
+  const messages = await db.loadMessagesFrom(channelId, -1);
 
   if (messages === undefined) return []; // means that there are no messages in this channel!
   const messagesWithPrivate: Array<Message> = [];
@@ -151,13 +193,16 @@ export function messageLookupWithDB(
   const messageIds = messagesWithPrivate.flatMap((x) => x.M_id);
 
   const timeAsked = new Date(time);
-  // console.log(timeAsked);
 
-  const result = binarySearch(messageIds, timeAsked.getTime(), db, channelId);
-  const resultArray = result.flatMap((x) => db.getMessage(x as string, channelId));
-  const resultstrArray = resultArray.flatMap((x) => x?.sender + ' ~ ' + x?.time + ' > ' + x?.msg);
+  const result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
+  const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));
 
-  const response: MessageLookupResponse = MessageLookupResponse.parse(resultstrArray);
+  const response: MessageLookupResponse = MessageLookupResponse.parse(
+    resultArray
+      .filter((message) => message) // Filter out undefined messages
+      .map((message) => message!.sender + ' ~ ' + message!.time + ' > ' + message!.msg),
+  );
+
   const responsestr = JSON.stringify(response, null);
   sendData(responsestr, 'MessageLookupResponse', ws);
   return resultArray;
