@@ -316,24 +316,18 @@ export class Query {
    */
 
   async addFile(id: FileId, channelId: string, file: Uint8Array): Promise<boolean> {
-    return new Promise((resolve, reject) => {
-      if (existsSync(this.database_files + '/' + id + '.bin')) resolve(false);
-      if (!this.channels.some((c) => c.id === channelId)) resolve(false);
-      writeFile(this.database_files + '/' + id + '.bin', file, (err) => {
-        if (err) {
-          reject(err);
-        }
-      });
-      //add id to channel
-      for (const channel of this.channels) {
-        if (channel.id === channelId) {
-          channel.files.push(id);
-          resolve(true);
-        }
+    if (existsSync(this.database_files + '/' + id + '.bin')) return false;
+    if (!this.channels.some((c) => c.id === channelId)) return false;
+    await fsPromises.writeFile(this.database_files + '/' + id + '.bin', file);
+    //add id to channel
+    for (const channel of this.channels) {
+      if (channel.id === channelId) {
+        channel.files.push(id);
+        return true;
       }
-      debug('Channel does not exist');
-      resolve(false);
-    });
+    }
+    debug('Channel does not exist');
+    return false;
   }
 
   /**

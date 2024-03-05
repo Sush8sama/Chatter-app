@@ -55,6 +55,7 @@ export type InviteResponse = z.infer<typeof InviteResponse>;
 
 export const View = z.object({
   view: z.string(),
+  action: z.string(),
   channel: z.string(),
   user: z.string(),
 });
@@ -62,6 +63,7 @@ export type View = z.infer<typeof View>;
 
 export const ViewResponse = z.object({
   view: z.string(),
+  action: z.string(),
   list: z.array(z.string()),
 });
 export type ViewResponse = z.infer<typeof ViewResponse>;

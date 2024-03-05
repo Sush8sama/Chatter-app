@@ -27,6 +27,7 @@ import { Query } from '../../database/queries.mjs';
 import { bytesToString } from '../file-sharing/file-sharing.mjs';
 import { createSeparateFiles, createTestDb, deleteTestDb } from '../../database/db-helper.mjs';
 import type { User } from '../../database/interfaces.mjs';
+import { setOption } from '../../chat-client/chat-client.mjs';
 
 let username: string;
 if (__filename.endsWith('.mjs')) {
@@ -115,6 +116,7 @@ describe('Case tests', () => {
     }).rejects.toThrow('Send method on mockws not implemented.'); //sufficent to test that sendData is called
   });
   it('login response from server', () => {
+    setOption('t');
     const loginResponse: LoginResponse = {
       goal: 'login',
       success: false,
@@ -206,6 +208,7 @@ describe('Case tests', () => {
     expect(sendSpy).toHaveBeenCalledWith(expectedBytes);
   });
   it('channel response from server', () => {
+    setOption('s');
     const channelResponse: ChannelResponse = {
       message: 'test',
       goal: 'channel',
@@ -219,11 +222,12 @@ describe('Case tests', () => {
       parseMessageFromServer(channelResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(channelResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('\rtest\n');
+    expect(consoleSpy).toHaveBeenCalledWith('test');
   });
   it('viewchannel response from server', () => {
     const viewchannelResponse: ViewResponse = {
       view: 'channels',
+      action: '',
       list: ['test'],
     };
     const viewchannelResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewResponse')));
@@ -241,6 +245,7 @@ describe('Case tests', () => {
   it('viewuser response from server', () => {
     const viewuserResponse: ViewResponse = {
       view: 'users',
+      action: '',
       list: ['test'],
     };
     const viewuserResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewResponse')));
@@ -270,10 +275,7 @@ describe('Case tests', () => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(messageResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith(
-      '\rYou have a new message in channel \x1b[1m%s\x1b[0m.',
-      messageResponse.channel,
-    );
+    expect(consoleSpy).toHaveBeenCalledWith('\rThis channel has the following users:');
   });
   it('throws error when no case is found', async () => {
     await expect(async () => {
@@ -357,6 +359,7 @@ describe('Data parser test for ChannelInfoSchema', () => {
 describe('Data parser test for ViewUsers', () => {
   const viewUser: View = {
     view: 'channels',
+    action: '',
     channel: 'channel',
     user: '',
   };
@@ -374,7 +377,7 @@ describe('Data parser test for ViewUsers', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual([
       'View',
-      '{"view":"channels","channel":"channel","user":""}',
+      '{"view":"channels","action":"","channel":"channel","user":""}',
     ]);
   });
   it('Server receives MessageInfo data from client', async () => {
@@ -387,6 +390,7 @@ describe('Data parser test for ViewUsers', () => {
 describe('Data parser test for ViewChannel', () => {
   const viewChannel: View = {
     view: 'channels',
+    action: '',
     channel: 'channel',
     user: '',
   };
@@ -404,7 +408,7 @@ describe('Data parser test for ViewChannel', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual([
       'View',
-      '{"view":"channels","channel":"channel","user":""}',
+      '{"view":"channels","action":"","channel":"channel","user":""}',
     ]);
   });
   it('Server receives ViewChannel data from client', async () => {
