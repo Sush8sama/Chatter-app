@@ -4,7 +4,7 @@ import type { User } from '../../database/interfaces.mjs';
 import { Query } from '../../database/queries.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
-import { passwordCompare, passwordHash } from '../../Password-Hash/password-hash.mjs';
+import { passwordCompare, passwordHash } from '../../password-hash/password-hash.mjs';
 
 export async function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket, db: Query) {
   db.loadUsersAndChannels();

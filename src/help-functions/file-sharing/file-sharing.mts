@@ -12,7 +12,7 @@ import { ReadStream, createReadStream, existsSync, writeFileSync } from 'node:fs
 import type { WebSocket } from 'ws';
 import path from 'path';
 import type { ChannelId } from '../../protocol/proto.mjs';
-import { decode_huffman, encode_huffman, type encoded_huffman_type } from '../huffman-coding/huffman-code.mjs';
+import { decode_huffman, encode_huffman, type encoded_huffman_type } from '../compression/huffman-code.mjs';
 import { MessageInfo, FileSharing, type RequestFile } from '../type-parsing/protocol-types.mjs';
 import { sendData } from '../type-parsing/data-parser.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
