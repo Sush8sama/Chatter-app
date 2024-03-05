@@ -40,6 +40,12 @@ describe('CreateChannel test', () => {
     user: testpersoon.user,
     action: '',
   };
+  const encrChannel: ChannelInfo = {
+    channelName: 'encrChannel',
+    channelID: 'encrChannelID',
+    user: testpersoon.user,
+    action: '',
+  };
   const ws: MockIWebSocket = new MockIWebSocket('https://test');
   it('adds a user and a channel to the database', () => {
     db.loadUsersAndChannels();
@@ -68,6 +74,19 @@ describe('CreateChannel test', () => {
     createChannel(newChannel, db, ws);
     db.saveUsersAndChannels();
     expect(db.channels.length).toEqual(1);
+  });
+  it('creates an encrypted channel to the database', () => {
+    db.loadUsersAndChannels();
+    createChannel(encrChannel, db, ws, true);
+    db.saveUsersAndChannels();
+    expect(db.getChannel(encrChannel.channelID)).not.toEqual(undefined);
+    const channel = db.getChannel(newChannel.channelID);
+    if (channel !== undefined) {
+      const currChannelUsers = channel.users;
+      expect(['testpersoon']).toEqual(currChannelUsers);
+      const isEncrypted = channel.isEncrypted;
+      expect(isEncrypted).toEqual(true);
+    }
   });
 });
 

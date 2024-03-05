@@ -27,7 +27,7 @@ export function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket, i
         users: [channel.user],
         messages: [],
         files: [],
-        isEncrypted: isEncrypted,
+        isEncrypted: isEncrypted, // TODO: remove if false?
       };
       db.addChannel(newChannel);
       response.message = `Succesfully created and joined channel '${channel.channelName}'.`;

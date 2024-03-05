@@ -112,6 +112,7 @@ export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
         goal: 'open',
         message: `You opened channel '` + channelRequest.channelName + `'.`,
       };
+      state = true;
       if (channel.isEncrypted) {
         const publicKeys = db.getPublicKeysFromUsers(channel.users);
         if (publicKeys !== undefined && publicKeys.size > 0) {
@@ -123,9 +124,9 @@ export function openChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSock
             goal: 'open',
             message: `Failed to open channel '` + channelRequest.channelName + `'. Reason: failed to load public keys.`,
           };
+          state = false;
         }
       }
-      state = true;
       showAllChannelMessages(channelRequest.user, channel, db, chatServer);
     } else {
       response = {
