@@ -22,6 +22,11 @@ import {
 let userInput = '';
 
 /**
+ * keeps track of last userInput, gets updated when user presses enter.
+ */
+let lastUserInput = '';
+
+/**
  * label: string
  * action if function is not async: () => Function( <parameters> )
  * action if function is async: () => void Function( <parameters> )
@@ -342,16 +347,27 @@ export function waitForUser(
         if (option === 'messages') {
           messageOptions(userInput, ws);
         }
+        lastUserInput = userInput;
         userInput = '';
         rl.close();
       } else if (key.sequence === '\x7F') {
         userInput = userInput.slice(0, -1);
-      } else if (key.sequence !== undefined) {
+      } else if (key.sequence !== undefined && isPrintableASCII(key.sequence)) {
         userInput += key.sequence;
       }
       resolve([currChoiceLR, currChoiceUD, enterPressed]);
     });
   });
+}
+
+function isPrintableASCII(sequence: string) {
+  for (let i = 0; i < sequence.length; i++) {
+    const charCode = sequence.charCodeAt(i);
+    if (charCode < 32 || charCode > 126) {
+      return false;
+    }
+  }
+  return true;
 }
 
 function messageOptions(userInput: string, ws: WebSocket) {
@@ -363,4 +379,11 @@ function messageOptions(userInput: string, ws: WebSocket) {
  */
 export function getCurrUserInput(): string {
   return userInput;
+}
+
+/**
+ * Returns current user input
+ */
+export function getLastUserInput(): string {
+  return lastUserInput;
 }

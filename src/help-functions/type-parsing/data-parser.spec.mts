@@ -25,6 +25,7 @@ import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { Query } from '../../database/queries.mjs';
 import { bytesToString } from '../file-sharing/file-sharing.mjs';
 import { createSeparateFiles, createTestDb, deleteTestDb } from '../../database/db-helper.mjs';
+import { setOption } from '../../chat-client/chat-client.mjs';
 
 let username: string;
 if (__filename.endsWith('.mjs')) {
@@ -113,6 +114,7 @@ describe('Case tests', () => {
     }).toThrow('Send method on mockws not implemented.'); //sufficent to test that sendData is called
   });
   it('login response from server', () => {
+    setOption('t');
     const loginResponse: LoginResponse = {
       goal: 'login',
       success: 'false',
@@ -127,6 +129,7 @@ describe('Case tests', () => {
     expect(consoleSpy).toHaveBeenCalledWith('Failed to log in. Reason: ' + loginResponse.message + '\n');
   });
   it('channel response from server', () => {
+    setOption('s');
     const channelResponse: ChannelResponse = {
       message: 'test',
       goal: 'channel',
