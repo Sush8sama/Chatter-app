@@ -8,6 +8,8 @@ import { mailTemplate } from './mail-template.html.mjs';
  * Allows for a custom mail to be sent to a mail address using a html in string format. uses a mailservice to send mails.
  * this function uses the nodemailer library.
  * more info at: https://www.npmjs.com/package/@types/nodemailer
+ *
+ * these Email implementations should throw error upon sending to a non existing mail address.
  * @param targetMail target mail to be sent to.
  * @param subject subject of sent mail.
  * @param customhtml html of sent mail.
@@ -29,16 +31,18 @@ export function sendCustomMailEmail(targetMail: string, subject: string, customh
     html: customhtml, // Email HTML content
   };
   // Send the email
-  transporter.sendMail(mailOptions, (error, info) => {
+  transporter.sendMail(mailOptions, (error) => {
     if (error) {
-      console.error('Email sending failed:', error);
+      throw new Error('Email sending failed:', error);
     } else {
-      console.log('Email sent: ' + info.response);
+      console.log('Email succesfully sent to: ' + targetMail);
     }
   });
 }
 /**
  * Allows for mails to be send according to the predefined html format.
+ *
+ * these Email implementations should throw error upon sending to a non existing mail address.
  * @param targetMail target mail to be sent to.
  * @param subject subject of sent mail.
  */
@@ -48,6 +52,8 @@ export function sendMailEmail(targetMail: string, subject: string) {
 
 /**
  * Allows for verification mails to be send according to the predefined html format.
+ *
+ * these Email implementations should throw error upon sending to a non existing mail address.
  * @param targetMail target mail to be sent to.
  */
 export function sendVerMailEmail(targetMail: string) {
@@ -79,11 +85,11 @@ export function sendCustomMailSMTP(targetMail: string, subject: string, customht
     html: customhtml, // Email HTML content
   };
   // Send the email
-  transporter.sendMail(mailOptions, (error, info) => {
+  transporter.sendMail(mailOptions, (error) => {
     if (error) {
-      console.error('Email sending failed:', error);
+      throw new Error('Email sending failed:', error);
     } else {
-      console.log('Email sent: ' + info.response);
+      console.log('Email succesfully sent to: ' + targetMail);
     }
   });
 }
