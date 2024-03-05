@@ -94,7 +94,6 @@ export class ChatServer {
     // Now do something (parse the message and act accordingly).
     const isAuthenticated = Array.from(this.users.values()).includes(ws);
     await parseMessageFromClient(data, this, ws, isAuthenticated || this.isTest);
-    await parseMessageFromClient(data, this, ws);
   }
 
   onClientClose(code: number, reason: Buffer) {

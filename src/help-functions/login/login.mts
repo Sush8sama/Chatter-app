@@ -24,7 +24,7 @@ async function ask(ws: WebSocket): Promise<Error | void> {
   const input = await rl.question('Do you want to login, register or exit?: ');
   if (input === 'login' || input === 'l') {
     const username = await rl.question('\nUsername (email): ');
-    const salt = getSalt(username, ws); //continues the login process
+    getSalt(username, ws); //continues the login process
     rl.close();
   } else if (input === 'register' || input === 'r') {
     const accepted = await rl.question(
