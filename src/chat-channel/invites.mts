@@ -8,7 +8,7 @@ import type { InviteInfo, InviteResponse } from '../help-functions/type-parsing/
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 import { joinChannel, type ChannelInfo } from './channels.mjs';
 
-export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: InviteResponse = {
     goal: 'inviteFriend',
@@ -42,12 +42,21 @@ export function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket, cs: C
         response.message = `Succesfully sent invite to '${request.receiver}'.`;
       }
     }
+    const invite = { user: sender.user, channel: channel.id };
+    receiver.invites = [];
+    receiver.invites.push(invite);
+    db.updateUser(receiver);
+    await db.saveUsersAndChannels();
+    response = {
+      goal: 'inviteFriend',
+      message: `Succesfully sent invite to '${request.receiver}'.`,
+    };
     // sendInviteToFriend(request, db, cs);
     sendData(JSON.stringify(response), 'InviteResponse', ws);
   }
 }
 
-export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: InviteResponse;
   const sender = db.getUser(request.sender);
@@ -82,7 +91,7 @@ export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs:
     } else if (wasInvited[0] !== undefined) {
       sender.invites.splice(sender.invites.indexOf(wasInvited[0], 0), 1);
       db.updateUser(sender);
-      db.saveUsersAndChannels();
+      await db.saveUsersAndChannels();
       response = {
         goal: 'accept',
         message: `You accepted the invite for channel '${request.channel}'.`,
@@ -95,7 +104,7 @@ export function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs:
         user: sender.user,
         action: 'join',
       };
-      joinChannel(channelInfo, db, ws, cs);
+      await joinChannel(channelInfo, db, ws, cs);
       return;
     }
   }

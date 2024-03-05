@@ -12,7 +12,7 @@ import { ReadStream, createReadStream, existsSync, writeFileSync } from 'node:fs
 import type { WebSocket } from 'ws';
 import path from 'path';
 import type { ChannelId } from '../../protocol/proto.mjs';
-import { decode_huffman, encode_huffman, type encoded_huffman_type } from '../huffman-coding/huffman-code.mjs';
+import { decode_huffman, encode_huffman, type encoded_huffman_type } from '../compression/huffman-code.mjs';
 import { MessageInfo, FileSharing, type RequestFile } from '../type-parsing/protocol-types.mjs';
 import { sendData } from '../type-parsing/data-parser.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
@@ -148,7 +148,7 @@ export async function sendFile(channelId: ChannelId, filePath: string, ws: WebSo
 /**
  * Server side function. Save a shared file and it's metadata to disk.
  */
-export function handleFileUpload(
+export async function handleFileUpload(
   bytes: Uint8Array,
   chatServer: ChatServer,
   ws: IWebSocket,
@@ -165,7 +165,7 @@ export function handleFileUpload(
   const fileId = generateRandomFileId(userId);
   const [fileSharing, _] = parseByteFormat(bytes);
   fileSharing.from = userId;
-  const res = db.addFile(fileId, fileSharing.to, bytes);
+  const res = await db.addFile(fileId, fileSharing.to, bytes);
   if (!res) {
     console.log('Could not save file');
     return;
@@ -181,9 +181,9 @@ export function handleFileUpload(
     to: '',
     action: 'send',
   });
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
   console.log('file saved with id: ' + fileId);
-  if (sendMessage) handleSendMessage(message, db, chatServer);
+  if (sendMessage) await handleSendMessage(message, db, chatServer);
 }
 
 /**
@@ -199,10 +199,10 @@ export function requestFile(fileID: string, ws: WebSocket) {
 /**
  * Server side function. Send a shared file to a client.
  */
-export function handleFileRequest(requestFile: RequestFile, chatServer: ChatServer, ws: IWebSocket) {
+export async function handleFileRequest(requestFile: RequestFile, chatServer: ChatServer, ws: IWebSocket) {
   const fileId = requestFile.fileID;
   const db = chatServer.db;
-  const data = db.getFile(fileId);
+  const data = await db.getFile(fileId);
   if (data === undefined) return;
   sendData(data, 'FileSharing', ws);
 }

@@ -21,7 +21,7 @@ describe('CreateUser test', () => {
     './database-files/database-test/database-files-shared-js',
   );
   db.loadUsersAndChannels();
-  it('adds a user and a channel to the database', () => {
+  it('adds a user and a channel to the database', async () => {
     const newUser: User = {
       user: 'user1',
       hashed_pass: 'paswoord',
@@ -31,7 +31,7 @@ describe('CreateUser test', () => {
       invites: [],
       last_seen: 'today',
     };
-    createUser(newUser.user, db);
+    await createUser(newUser.user, db);
     expect(db.getUser(newUser.user) !== undefined).toEqual(true);
     if (db.getUser(newUser.user) !== undefined) {
       const currUserChannels = db.getUser(newUser.user)!.channels;

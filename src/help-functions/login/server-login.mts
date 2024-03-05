@@ -4,9 +4,9 @@ import type { User } from '../../database/interfaces.mjs';
 import { Query } from '../../database/queries.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
-import { passwordCompare, passwordHash } from '../../Password-Hash/password-hash.mjs';
+import { passwordCompare, passwordHash } from '../../password-hash/password-hash.mjs';
 
-export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket, db: Query) {
+export async function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket, db: Query) {
   db.loadUsersAndChannels();
   const user = db.getUser(login.username);
   const loginResponse: LoginResponse = { goal: 'login', success: 'false', message: '' };
@@ -21,7 +21,7 @@ export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket
     } else {
       user.last_seen = new Date(Date.now()).toUTCString();
       db.updateUser(user);
-      db.saveUsersAndChannels();
+      await db.saveUsersAndChannels();
       loginResponse.success = 'true';
       loginResponse.message = 'Login successful.';
     }
@@ -34,7 +34,7 @@ export function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket
   }
 }
 
-export function serverRegister(register: Register, chatServer: ChatServer, ws: IWebSocket, db: Query) {
+export async function serverRegister(register: Register, chatServer: ChatServer, ws: IWebSocket, db: Query) {
   const date = new Date();
   const time = date.toUTCString();
   const loginResponse: LoginResponse = { goal: 'register', success: 'false', message: '' };
@@ -68,7 +68,7 @@ export function serverRegister(register: Register, chatServer: ChatServer, ws: I
     };
   }
   db.addUser(user);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
   loginResponse.success = 'true';
   if (!chatServer.userOnline(register.username, ws)) {
     loginResponse.message = 'Registration succesfull but login failed, returning to login page.'; // should never happen

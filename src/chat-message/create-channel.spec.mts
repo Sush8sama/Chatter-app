@@ -41,13 +41,13 @@ describe('CreateChannel test', () => {
     action: '',
   };
   const ws: MockIWebSocket = new MockIWebSocket('https://test');
-  it('adds a user and a channel to the database', () => {
+  it('adds a user and a channel to the database', async () => {
     db.loadUsersAndChannels();
     db.addUser(testpersoon);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     db.loadUsersAndChannels();
-    createChannel(newChannel, db, ws);
-    db.saveUsersAndChannels();
+    await createChannel(newChannel, db, ws);
+    await db.saveUsersAndChannels();
     expect(db.getChannel(newChannel.channelID) !== undefined).toEqual(true);
     const channel = db.getChannel(newChannel.channelID);
     if (channel !== undefined) {
@@ -55,18 +55,18 @@ describe('CreateChannel test', () => {
       expect(['testpersoon']).toEqual(currChannelUsers);
     }
   });
-  it(`doesn't creates a channel twice`, () => {
+  it(`doesn't creates a channel twice`, async () => {
     db.loadUsersAndChannels();
-    createChannel(newChannel, db, ws);
-    db.saveUsersAndChannels();
+    await createChannel(newChannel, db, ws);
+    await db.saveUsersAndChannels();
     expect(db.channels.length).toEqual(1);
   });
-  it(`doesn't creates a channel when channelname is too long`, () => {
+  it(`doesn't creates a channel when channelname is too long`, async () => {
     db.loadUsersAndChannels();
     newChannel.channelID = 'sdkghcvjhbzldkbhclzkjbdclkzjbdclkzbdc';
     newChannel.channelName = 'sdkghcvjhbzldkbhclzkjbdclkzjbdclkzbdc';
-    createChannel(newChannel, db, ws);
-    db.saveUsersAndChannels();
+    await createChannel(newChannel, db, ws);
+    await db.saveUsersAndChannels();
     expect(db.channels.length).toEqual(1);
   });
 });
