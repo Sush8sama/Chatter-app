@@ -5,7 +5,7 @@ import * as readline from 'readline';
 import { WebSocket } from 'ws';
 import { getUserOpenChannel } from './chat-client.mjs';
 import { handleTypedUserMessage } from './type-commands.mjs';
-import { setCursorBottomLeft } from '../chat-client-ui/ui-commands.mjs';
+import { printOnScreenCoördinate, setCursorBottomLeft } from '../chat-client-ui/ui-commands.mjs';
 
 // let userInput = '';
 

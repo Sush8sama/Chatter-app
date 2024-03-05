@@ -4,7 +4,7 @@
 import * as readline from 'readline';
 import type { WebSocket } from 'ws';
 import { getCurrUserInput, waitForUser } from './ui-utils.mjs';
-import { getBoldMessage, printOnScreenCoördinate, setCursorBottomLeft } from './ui-commands.mjs';
+import { getBoldMessage, printOnScreenCoördinate, setCursorBottomLeft, showCursor } from './ui-commands.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
@@ -15,6 +15,7 @@ let enterPressed = false;
 export async function sendMessages(ws: WebSocket) {
   while (getUserOpenChannel() !== undefined) {
     enterPressed = false;
+    showCursor();
     // process.stdout.write(printUserOpenChannel());
     await sendNewUserMessages(ws);
   }
@@ -56,38 +57,27 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
 }
 
 export function displayMessages(parsed: MessageResponse) {
-  setCursorBottomLeft();
-  if (parsed.action === 'all') {
-    if (parsed.channel === getUserOpenChannel()) {
-      printOnScreenCoördinate(0, process.stdout.rows, ' '.repeat(process.stdout.columns));
-      printOnScreenCoördinate(0, process.stdout.rows - 1, '\n' + getBoldMessage(parsed.sender) + ' ' + parsed.message);
-      console.log('\n');
-      setCursorBottomLeft();
-      process.stdout.write(printUserOpenChannel() + getCurrUserInput());
-      // process.stdout.write('\r' + getBoldMessage(parsed.sender) + ' ' + parsed.message + '\n');
-    } // else {
-    //   console.log(`\rYou have a new message in channel ${getBoldMessage(parsed.channel)}.`);
-    // }
-    //process.stdout.write(printUserOpenChannel());
-  } else if (parsed.action === 'you') {
-    if (parsed.channel === getUserOpenChannel()) {
-      const padding = ' '.repeat(Math.max(0, printUserOpenChannel().length - parsed.sender.length + 10));
-      printOnScreenCoördinate(0, process.stdout.rows, ' '.repeat(process.stdout.columns));
-      printOnScreenCoördinate(
-        0,
-        process.stdout.rows - 1,
-        '\r' + getBoldMessage(parsed.sender) + ' ' + parsed.message + padding,
-      );
-      console.log('\r\n');
-      // process.stdout.write('\r' + getBoldMessage(parsed.sender) + ' ' + parsed.message + '\n');
-    } // else {
-    //   console.log(`\rYou have a new message in channel ${getBoldMessage(parsed.channel)}.`);
-    // }
-    process.stdout.write(printUserOpenChannel());
-  } else if (parsed.action === 'open') {
-    console.log('\r', getBoldMessage(parsed.sender), parsed.message);
-    console.log('');
-    process.stdout.write(printUserOpenChannel());
+  if (getUserOpenChannel() === parsed.channel && (parsed.action === 'all' || parsed.action === 'open')) {
+    console.log('\n');
+  }
+  if (getUserOpenChannel() === parsed.channel || parsed.action === 'open') {
+    const messagePadding = process.stdout.columns - (parsed.sender.length + parsed.message.length);
+    printOnScreenCoördinate(
+      0,
+      process.stdout.rows - (parsed.action === 'you' ? 1 : parsed.action === 'open' ? 1 : 3),
+      '\r' +
+        (parsed.action === 'you' ? '' : '\n') +
+        getBoldMessage(parsed.sender) +
+        ' ' +
+        parsed.message.padEnd(messagePadding) +
+        '\n' +
+        (parsed.action === 'you' ? ' '.repeat(process.stdout.columns) : ''),
+    );
+    if (parsed.action === 'you' || parsed.action === 'open') {
+      console.log('');
+    }
+    setCursorBottomLeft();
+    process.stdout.write(printUserOpenChannel() + getCurrUserInput());
   }
 }
 

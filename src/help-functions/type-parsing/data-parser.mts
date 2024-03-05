@@ -45,7 +45,6 @@ import { printUserOpenChannel } from '../../chat-client/chat-client-send-message
 import { displayChannelMessage, leaveChannelUI, openChannelUI } from '../../chat-client-ui/ui-channels.mjs';
 import { displayFriendViewMessage, displayFriendMessage } from '../../chat-client-ui/ui-friends.mjs';
 import { displayInviteViewMessage, displayInviteMessage, inviteChannelUI } from '../../chat-client-ui/ui-invites.mjs';
-import { displayMessages } from '../../chat-client-ui/ui-messages.mjs';
 import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
 import {
   enableMessaging,
@@ -55,6 +54,8 @@ import {
   setUserOpenChannel,
 } from '../../chat-client/chat-client.mjs';
 import { getCurrUserInput } from '../../chat-client-ui/ui-utils.mjs';
+import { getBoldMessage, printOnScreenCoördinate, setCursorBottomLeft } from '../../chat-client-ui/ui-commands.mjs';
+import { displayMessages } from '../../chat-client-ui/ui-messages.mjs';
 
 /**
  * Send data to the server or client.
@@ -464,34 +465,33 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       if (getOption() === 's') {
         displayMessages(parsed);
       } else if (getOption() === 't') {
-        if (parsed.action === 'all') {
-          if (parsed.channel === getUserOpenChannel()) {
-            console.log(`\r\x1b[1m${parsed.sender}\x1b[0m ${parsed.message}`);
-          } else {
-            console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m.\n', parsed.channel);
-          }
-          console.log('');
+        if (parsed.action === 'all' && parsed.channel !== getUserOpenChannel()) {
+          console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m.\n', parsed.channel);
           process.stdout.write(printUserOpenChannel() + getCurrUserInput());
-        } else if (parsed.action === 'you') {
-          if (parsed.channel === getUserOpenChannel()) {
-            console.log(`\r\x1b[1m${parsed.sender}\x1b[0m ${parsed.message}`);
-          } else {
-            console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m.\n', parsed.channel);
-          }
-          console.log('');
+        } else if (parsed.action === 'private' && parsed.channel !== getUserOpenChannel()) {
+          console.log('\rYou have a new private message in channel \x1b[1m%s\x1b[0m', parsed.channel);
           process.stdout.write(printUserOpenChannel() + getCurrUserInput());
-        } else if (parsed.action === 'private') {
-          if (parsed.channel === getUserOpenChannel()) {
-            console.log(`\r\x1b[1m%s\x1b[0m`, parsed.sender, parsed.message);
-          } else {
-            console.log('\rYou have a new private message in channel \x1b[1m%s\x1b[0m', parsed.channel);
+        } else {
+          const messagePadding = process.stdout.columns - (parsed.sender.length + parsed.message.length);
+          if (parsed.action === 'all' || parsed.action === 'open') {
+            console.log('\n');
           }
-          console.log('');
+          printOnScreenCoördinate(
+            0,
+            process.stdout.rows - (parsed.action === 'you' ? 1 : 3),
+            '\r' +
+              (parsed.action === 'you' ? '' : '\n') +
+              getBoldMessage(parsed.sender) +
+              ' ' +
+              parsed.message.padEnd(messagePadding) +
+              '\n' +
+              (parsed.action === 'you' ? ' '.repeat(process.stdout.columns) : ''),
+          );
+          if (parsed.action === 'you') {
+            console.log('');
+          }
+          setCursorBottomLeft();
           process.stdout.write(printUserOpenChannel() + getCurrUserInput());
-        } else if (parsed.action === 'open') {
-          console.log('\r\x1b[1m%s\x1b[0m', parsed.sender, parsed.message);
-          console.log('');
-          process.stdout.write(printUserOpenChannel());
         }
       }
       break;
