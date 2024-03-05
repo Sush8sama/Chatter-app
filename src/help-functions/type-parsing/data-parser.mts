@@ -270,7 +270,7 @@ export async function parseMessageFromClient(
           await removeFriend(friend, db, ws, chatServer);
           break;
         case 'remove_request':
-          removeRequest(friend, db, ws, chatServer);
+          await removeRequest(friend, db, ws, chatServer);
           break;
       }
       return;

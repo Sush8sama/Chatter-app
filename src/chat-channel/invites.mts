@@ -38,7 +38,7 @@ export async function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket,
         const invite = { user: sender.user, channel: channel.id };
         receiver.invites.push(invite);
         db.updateUser(receiver);
-        db.saveUsersAndChannels();
+        await db.saveUsersAndChannels();
         response.message = `Succesfully sent invite to '${request.receiver}'.`;
       }
     }
@@ -110,7 +110,7 @@ export async function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocke
   }
 }
 
-export function removeInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function removeInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: InviteResponse;
   const sender = db.getUser(request.sender); // the one that wants to remove the invite
@@ -138,7 +138,7 @@ export function removeInvite(request: InviteInfo, db: Query, ws: IWebSocket, cs:
     } else if (wasInvited[0] !== undefined) {
       sender.invites.splice(sender.invites.indexOf(wasInvited[0], 0), 1);
       db.updateUser(sender);
-      db.saveUsersAndChannels();
+      await db.saveUsersAndChannels();
       response = {
         goal: 'remove',
         message: `You removed the invite for channel '${request.channel}'.`,

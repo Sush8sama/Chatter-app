@@ -113,7 +113,7 @@ export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocke
   }
 }
 
-export function removeRequest(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   //load in sender and receiver from database
   db.loadUsersAndChannels();
   let response: FriendResponse;
@@ -138,7 +138,7 @@ export function removeRequest(request: FriendInfo, db: Query, ws: IWebSocket, cs
       //remove friend request and update database
       sender.friend_requests.splice(sender.friend_requests.indexOf(receiver.user, 0), 1);
       db.updateUser(sender);
-      db.saveUsersAndChannels();
+      await db.saveUsersAndChannels();
       response = {
         goal: 'removeFriendRequest',
         message: `You don't have a friend request from '${request.receiver}' anymore.`,
