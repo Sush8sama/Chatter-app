@@ -149,7 +149,7 @@ describe('Case tests', () => {
     const saltCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Salt')));
     const saltBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
     parseMessageFromServer(saltBytes, ws);
-    expect(sendSpy).toBeCalled;
+    expect(sendSpy).toBeCalled();
   });
   it('salt request on server', () => {
     const user: User = {
