@@ -210,7 +210,7 @@ export async function parseMessageFromClient(
         await inviteUser(invite, db, ws, chatServer);
       } else if (invite.action === 'accept') {
         await acceptInvite(invite, db, ws, chatServer);
-        } else if (invite.action === 'remove') {
+      } else if (invite.action === 'remove') {
         await removeInvite(invite, db, ws, chatServer);
       }
       return;
