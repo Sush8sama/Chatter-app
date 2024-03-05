@@ -4,7 +4,6 @@
 import sha256 from 'fast-sha256';
 import { stringHash } from '../stringhash/stringhash.mjs';
 import cryptoRandomString from 'crypto-random-string';
-import type { S } from 'vitest/dist/reporters-5f784f42.js';
 
 /**
  * hashes string input based on a sha256 implementation.
