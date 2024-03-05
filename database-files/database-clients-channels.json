@@ -1,4 +1,18 @@
 {
+  "clients": [
+    {
+      "user": "h@h.com",
+      "username": "h",
+      "hashed_pass": "$2a$10$fs34KdkeU9G9QIpO1dYb5.sIER5FMtS0YU5nX9quqaPABtQEoTMtK",
+      "channels": [
+        "hello"
+      ],
+      "friends": [],
+      "friend_requests": [],
+      "invites": [],
+      "last_seen": "Tue, 05 Mar 2024 13:13:33 GMT"
+    }
+  ],
   "channels": [
     {
       "name": "hello",
@@ -22,20 +36,6 @@
         "message - Tue, 05 Mar 2024 13:13:01 GMT518"
       ],
       "files": []
-    }
-  ],
-  "clients": [
-    {
-      "user": "h@h.com",
-      "username": "h",
-      "hashed_pass": "$2a$10$fs34KdkeU9G9QIpO1dYb5.sIER5FMtS0YU5nX9quqaPABtQEoTMtK",
-      "channels": [
-        "hello"
-      ],
-      "friends": [],
-      "friend_requests": [],
-      "invites": [],
-      "last_seen": "Tue, 05 Mar 2024 13:13:33 GMT"
     }
   ]
 }

@@ -34,8 +34,6 @@ export function sendCustomMailEmail(targetMail: string, subject: string, customh
   transporter.sendMail(mailOptions, (error) => {
     if (error) {
       throw new Error('Email sending failed:', error);
-    } else {
-      console.log('Email succesfully sent to: ' + targetMail);
     }
   });
 }
@@ -88,8 +86,6 @@ export function sendCustomMailSMTP(targetMail: string, subject: string, customht
   transporter.sendMail(mailOptions, (error) => {
     if (error) {
       throw new Error('Email sending failed:', error);
-    } else {
-      console.log('Email succesfully sent to: ' + targetMail);
     }
   });
 }
