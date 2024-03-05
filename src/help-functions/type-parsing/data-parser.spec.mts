@@ -174,7 +174,7 @@ describe('Case tests', () => {
     const saltCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Salt')));
     const saltBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
     const expectedBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(saltResponse))]);
-    expect(async () => {
+    await expect(async () => {
       await parseMessageFromClient(saltBytes, chatServer, ws);
     }).rejects.toThrow('Send method on mockws not implemented.');
     expect(sendSpy).toHaveBeenCalledWith(expectedBytes);
@@ -200,7 +200,7 @@ describe('Case tests', () => {
     const saltCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Salt')));
     const saltBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
     const expectedBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
-    expect(async () => {
+    await expect(async () => {
       await parseMessageFromClient(saltBytes, chatServer, ws);
     }).rejects.toThrow('Send method on mockws not implemented.');
     expect(sendSpy).toHaveBeenCalledWith(expectedBytes);
