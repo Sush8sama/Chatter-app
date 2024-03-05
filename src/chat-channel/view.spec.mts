@@ -16,7 +16,7 @@ if (__filename.endsWith('.mjs')) {
   file_name = './database-files/database-test/database-channels-test/database-clients-channels-viewTest-mts.json';
 }
 
-describe('ViewChannel test', () => {
+describe('ViewChannel test', async () => {
   const db: Query = new Query(
     file_name,
     './database-files/database-test/database-messages-test-js',
@@ -74,55 +74,61 @@ describe('ViewChannel test', () => {
   db.addChannel(newChannel);
   db.addChannel(newChannel2);
   db.joinChannel(newUser.user, newChannel.id);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
 
   const ws: MockIWebSocket = new MockIWebSocket('https://test');
 
   it(`returns the correct channels`, () => {
     const viewChannel: View = {
       view: 'channel',
+      action: '',
       channel: '',
       user: newUser.user,
     };
     expect(viewChannels(viewChannel, db, ws)).toEqual(['channel']);
   });
-  it(`returns the correct users`, () => {
-    db.saveUsersAndChannels();
+  it(`returns the correct users`, async () => {
+    await db.saveUsersAndChannels();
     const viewUser: View = {
       view: 'users',
+      action: '',
       channel: newChannel.id,
       user: '',
     };
     expect(viewUsers(viewUser, db, ws)).toEqual(['user1']);
   });
-  it(`returns the correct friends`, () => {
-    db.saveUsersAndChannels();
+  it(`returns the correct friends`, async () => {
+    await db.saveUsersAndChannels();
     const viewFriend1: View = {
       view: 'friends',
+      action: '',
       channel: '',
       user: newUser.user,
     };
     const viewFriend2: View = {
       view: 'friends',
+      action: '',
       channel: '',
       user: newUser2.user,
     };
     expect(viewFriends(viewFriend1, db, ws)).toEqual(['user2']);
     expect(viewFriends(viewFriend2, db, ws)).toEqual(['user1']);
   });
-  it(`returns the correct friend requests`, () => {
-    db.saveUsersAndChannels();
+  it(`returns the correct friend requests`, async () => {
+    await db.saveUsersAndChannels();
     const viewFriendsRequest: View = {
       view: 'friend_requests',
+      action: '',
       channel: '',
       user: newUser3.user,
     };
     expect(viewFriendRequests(viewFriendsRequest, db, ws)).toEqual(['user1']);
   });
-  it(`returns the correct invites`, () => {
-    db.saveUsersAndChannels();
+  it(`returns the correct invites`, async () => {
+    await db.saveUsersAndChannels();
     const invite: View = {
       view: 'invites',
+      action: '',
       channel: '',
       user: newUser3.user,
     };
@@ -131,15 +137,17 @@ describe('ViewChannel test', () => {
   it(`gives an empty array when user joined no channels`, () => {
     const viewChannel: View = {
       view: 'channels',
+      action: '',
       channel: '',
       user: newUser2.user,
     };
     expect(viewChannels(viewChannel, db, ws)).toEqual([]);
   });
-  it(`gives an empty array when channel has no users`, () => {
-    db.saveUsersAndChannels();
+  it(`gives an empty array when channel has no users`, async () => {
+    await db.saveUsersAndChannels();
     const viewUser: View = {
       view: 'users',
+      action: '',
       channel: newChannel2.id,
       user: '',
     };
@@ -148,6 +156,7 @@ describe('ViewChannel test', () => {
   it(`gives an empty array when user has no friends`, () => {
     const viewFriend: View = {
       view: 'friends',
+      action: '',
       channel: '',
       user: newUser3.user,
     };
@@ -156,6 +165,7 @@ describe('ViewChannel test', () => {
   it(`gives an empty array when user has no friend_requests`, () => {
     const viewFriendsRequest: View = {
       view: 'friend_requests',
+      action: '',
       channel: '',
       user: newUser.user,
     };
@@ -164,6 +174,7 @@ describe('ViewChannel test', () => {
   it(`gives an empty array when user has no invites`, () => {
     const viewFriendsRequest: View = {
       view: 'invites',
+      action: '',
       channel: '',
       user: newUser.user,
     };

@@ -20,7 +20,7 @@ beforeEach(() => {
 
 describe('the database manages the clients, channels and messages', () => {
   //Add & Remove User
-  it('can add a new user to the database', () => {
+  it('can add a new user to the database', async () => {
     // USER1
 
     // User1 with already channels
@@ -61,7 +61,7 @@ describe('the database manages the clients, channels and messages', () => {
     // user with wrong input test
     db.loadUsersAndChannels();
     db.addUser(user1_wrong);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     let database = fs.readFileSync(file_name, 'utf-8');
     let databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients).toEqual([]);
@@ -69,7 +69,7 @@ describe('the database manages the clients, channels and messages', () => {
     // user already present test
     db.loadUsersAndChannels();
     db.addUser(user1_correct);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     database = fs.readFileSync(file_name, 'utf-8');
     databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients).toEqual(new Array(user1_correct));
@@ -77,7 +77,7 @@ describe('the database manages the clients, channels and messages', () => {
     // user added test
     db.loadUsersAndChannels();
     db.addUser(user1_correct);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     database = fs.readFileSync(file_name, 'utf-8');
     databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients).toEqual(new Array(user1_correct));
@@ -86,7 +86,7 @@ describe('the database manages the clients, channels and messages', () => {
     // REMOVE_USER
     // user not present test
     db.removeUser(user1_not_present.user);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     database = fs.readFileSync(file_name, 'utf-8');
     databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients).toEqual(new Array(user1_correct));
@@ -94,7 +94,7 @@ describe('the database manages the clients, channels and messages', () => {
     // user remove test
     // also check if user deleted from channels and there is no empty channel
     db.removeUser(user1_correct.user);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     database = fs.readFileSync(file_name, 'utf-8');
     databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients.length).toEqual(0);
@@ -105,7 +105,7 @@ describe('the database manages the clients, channels and messages', () => {
   });
 
   // UPDATE_USER
-  it('updates a user', () => {
+  it('updates a user', async () => {
     // old_user2
     const old_user2: User = {
       user: '1',
@@ -149,24 +149,24 @@ describe('the database manages the clients, channels and messages', () => {
 
     // user not present test
     db.updateUser(new_user2_wrong);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     let database = fs.readFileSync(file_name, 'utf-8');
     let databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients).toEqual(new Array(old_user2));
 
     // update user test
     db.updateUser(new_user2);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     database = fs.readFileSync(file_name, 'utf-8');
     databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients).toEqual(new Array(new_user2));
 
     db.removeUser('1');
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
   });
 
   // GET_USER
-  it('returns user from the database', () => {
+  it('returns user from the database', async () => {
     const user3: User = {
       user: '3',
       username: 'jo',
@@ -187,6 +187,6 @@ describe('the database manages the clients, channels and messages', () => {
     // get user test
     expect(db.getUser('3')).toEqual(user3);
     db.removeUser(user3.user);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
   });
 });

@@ -113,41 +113,41 @@ describe('message lookup', () => {
   //   last_seen: '',
   // };
 
-  it('Works on a channel without messages', () => {
-    const arrayEmpty = messageLookupWithDB('08-08-2024 15:00', 'testMessageLookup', 'Ayaya', db, ws); // works on a channel without messages.
+  it('Works on a channel without messages', async () => {
+    const arrayEmpty = await messageLookupWithDB('08-08-2024 15:00', 'testMessageLookup', 'Ayaya', db, ws); // works on a channel without messages.
     expect(arrayEmpty).toEqual([]);
   });
 
-  it('Works on a chanel with a single message', () => {
-    db.addMessage(msg1);
-    db.storeAllMessages();
+  it('Works on a chanel with a single message', async () => {
+    await db.addMessage(msg1);
+    await db.storeAllMessages();
 
-    const arraySingle = messageLookupWithDB('08-08-2024 15:00', 'testMessageLookup', 'Ayaya', db, ws);
+    const arraySingle = await messageLookupWithDB('08-08-2024 15:00', 'testMessageLookup', 'Ayaya', db, ws);
     expect(arraySingle).toEqual([msg1]);
   });
 
-  it('Works on a channel with two messages', () => {
-    db.addMessage(msg2);
-    db.storeAllMessages();
-    const arrayDouble = messageLookupWithDB('08-08-2024 15:00', 'testMessageLookup', 'Ayaya', db, ws);
+  it('Works on a channel with two messages', async () => {
+    await db.addMessage(msg2);
+    await db.storeAllMessages();
+    const arrayDouble = await messageLookupWithDB('08-08-2024 15:00', 'testMessageLookup', 'Ayaya', db, ws);
     expect(arrayDouble).toEqual([msg2, msg1]);
   });
 
-  it('Works on a channel with multiple messages', () => {
-    db.addMessage(msg3);
-    db.addMessage(msg4);
-    db.addMessage(msg5);
-    db.addMessage(msg6);
-    db.addMessage(msg7);
-    db.addMessage(msg8);
-    db.addMessage(msg9);
-    db.storeAllMessages();
+  it('Works on a channel with multiple messages', async () => {
+    await db.addMessage(msg3);
+    await db.addMessage(msg4);
+    await db.addMessage(msg5);
+    await db.addMessage(msg6);
+    await db.addMessage(msg7);
+    await db.addMessage(msg8);
+    await db.addMessage(msg9);
+    await db.storeAllMessages();
 
-    const array1 = messageLookupWithDB('08-08-2024 15:00', 'testMessageLookup', 'Ayaya', db, ws);
-    const array2 = messageLookupWithDB('08-08-2024 10:00', 'testMessageLookup', 'Ayaya', db, ws);
-    const array3 = messageLookupWithDB('08-08-2024 00:00', 'testMessageLookup', 'Ayaya', db, ws);
-    const array4 = messageLookupWithDB('09-08-2024 00:00', 'testMessageLookup', 'Ayaya', db, ws);
-    const array5 = messageLookupWithDB('08-08-2024 05:46', 'testMessageLookup', 'Ayaya', db, ws);
+    const array1 = await messageLookupWithDB('08-08-2024 15:00', 'testMessageLookup', 'Ayaya', db, ws);
+    const array2 = await messageLookupWithDB('08-08-2024 10:00', 'testMessageLookup', 'Ayaya', db, ws);
+    const array3 = await messageLookupWithDB('08-08-2024 00:00', 'testMessageLookup', 'Ayaya', db, ws);
+    const array4 = await messageLookupWithDB('09-08-2024 00:00', 'testMessageLookup', 'Ayaya', db, ws);
+    const array5 = await messageLookupWithDB('08-08-2024 05:46', 'testMessageLookup', 'Ayaya', db, ws);
 
     expect(array1).toEqual([msg8, msg6, msg7, msg9]);
     expect(array2).toEqual([msg7, msg5, msg6, msg8, msg9]);
@@ -155,9 +155,9 @@ describe('message lookup', () => {
     expect(array4).toEqual([msg9, msg7, msg8]);
     expect(array5).toEqual([msg5, msg3, msg4, msg6, msg7]);
   });
-  it('Works with private messages', () => {
-    const arrayPrivate = messageLookupWithDB('08-08-2024 10:00', 'testMessageLookup', 'john', db, ws);
+  it('Works with private messages', async () => {
+    const arrayPrivate = await messageLookupWithDB('08-08-2024 10:00', 'testMessageLookup', 'john', db, ws);
     expect(arrayPrivate).toEqual([msg7, msg3, msg4, msg8, msg9]);
-    db.removeChannel('testMessageLookup'); // so that subsequent tests can be excecuted with the same json files!
+    await db.removeChannel('testMessageLookup'); // so that subsequent tests can be excecuted with the same json files!
   });
 });
