@@ -27,7 +27,9 @@ describe('Friends test', async () => {
   const cs = new ChatServer(new MockWebSocketServer('https://testskjhcv'));
   const user1: User = {
     user: 'user1',
+    username: 'user1',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -36,7 +38,9 @@ describe('Friends test', async () => {
   };
   const user2: User = {
     user: 'user2',
+    username: 'user2',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],

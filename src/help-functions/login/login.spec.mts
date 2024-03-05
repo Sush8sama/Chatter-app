@@ -47,7 +47,9 @@ const wsSpy = vi.spyOn(ws, 'send');
 
 const user1: User = {
   user: '$test1$',
+  username: '$test1$',
   hashed_pass: '123',
+  salt: 'salt',
   channels: [],
   friends: [],
   friend_requests: [],
@@ -59,6 +61,7 @@ const user2: User = {
   user: '$test2$',
   username: '$test2$',
   hashed_pass: '123',
+  salt: 'salt',
   channels: [],
   friends: [],
   friend_requests: [],
@@ -84,17 +87,19 @@ describe('serverRegister', () => {
   const register1: Register = {
     username: user1.user,
     password: user1.hashed_pass,
+    salt: 'salt',
     nickname: user1.username,
   };
   const register2: Register = {
     username: user2.user,
     password: user2.hashed_pass,
+    salt: 'salt',
     nickname: user2.username,
   };
   it('Register without nickname', async () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
-      success: 'true',
+      success: true,
       message: 'Registration successful, you are logged in.',
     };
     const expected = Buffer.concat([
@@ -110,7 +115,7 @@ describe('serverRegister', () => {
   it('Register with nickname', async () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
-      success: 'true',
+      success: true,
       message: 'Registration successful, you are logged in.',
     };
     const expected = Buffer.concat([
@@ -126,7 +131,7 @@ describe('serverRegister', () => {
   it('User already exists', async () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
-      success: 'false',
+      success: false,
       message: 'User already exists.',
     };
     const expected = Buffer.concat([
@@ -158,7 +163,7 @@ describe('serverLogin', () => {
   it('User does not exist', async () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'User does not exist.',
     };
     const expected = Buffer.concat([
@@ -181,7 +186,7 @@ describe('serverLogin', () => {
     db.addUser(user1);
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'true',
+      success: true,
       message: 'Login successful.',
     };
     const expected = Buffer.concat([
@@ -203,7 +208,7 @@ describe('serverLogin', () => {
   it('User already logged in', async () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'User already logged in.',
     };
     const expected = Buffer.concat([
@@ -225,7 +230,7 @@ describe('serverLogin', () => {
     };
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'Wrong password.',
     };
     const expected = Buffer.concat([

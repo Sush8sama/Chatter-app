@@ -12,7 +12,9 @@ import type { Query } from '../database/queries.mjs';
 export async function createUser(newUser: string, db: Query) {
   const userToAdd: User = {
     user: newUser,
+    username: newUser,
     hashed_pass: 'passwoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],

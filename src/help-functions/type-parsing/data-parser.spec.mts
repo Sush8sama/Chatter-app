@@ -19,12 +19,14 @@ import {
   ViewResponse,
   MessageLookup,
   MessageLookupResponse,
+  Salt,
 } from './protocol-types.mjs';
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { Query } from '../../database/queries.mjs';
 import { bytesToString } from '../file-sharing/file-sharing.mjs';
 import { createSeparateFiles, createTestDb, deleteTestDb } from '../../database/db-helper.mjs';
+import type { User } from '../../database/interfaces.mjs';
 import { setOption } from '../../chat-client/chat-client.mjs';
 
 let username: string;
@@ -50,6 +52,7 @@ const chatServer = new ChatServer(wss, testDb);
 const ws = new DummyWebSocket(fakeURL);
 
 const consoleSpy = vi.spyOn(console, 'log');
+const sendSpy = vi.spyOn(ws, 'send');
 
 afterAll(() => {
   deleteTestDb(dbPath);
@@ -103,6 +106,7 @@ describe('Case tests', () => {
     const register: Register = {
       username: username,
       password: 'test',
+      salt: 'salt',
       nickname: 'haha',
     };
     const registerCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Register')));
@@ -115,7 +119,7 @@ describe('Case tests', () => {
     setOption('t');
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'test',
     };
     const loginResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('LoginResponse')));
@@ -125,6 +129,83 @@ describe('Case tests', () => {
     }).not.toThrow();
     parseMessageFromServer(loginResponseBytes, ws);
     expect(consoleSpy).toHaveBeenCalledWith('Failed to log in. Reason: ' + loginResponse.message + '\n');
+  });
+  it('salt response on client', () => {
+    const salt: Salt = {
+      username: username,
+    };
+    const saltCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Salt')));
+    const saltBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
+    parseMessageFromServer(saltBytes, ws);
+    expect(consoleSpy).toHaveBeenCalledWith(
+      'User does not exist. Please try again or register if you do not have an account yet.\n',
+    );
+  });
+  it('valid salt response on client', () => {
+    const salt: Salt = {
+      username: username,
+      salt: 'salt',
+    };
+    const saltCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Salt')));
+    const saltBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
+    parseMessageFromServer(saltBytes, ws);
+    expect(sendSpy).toBeCalled();
+  });
+  it('salt request on server', async () => {
+    const user: User = {
+      user: username,
+      username: 'test',
+      hashed_pass: 'test',
+      salt: 'salt',
+      channels: [],
+      friends: [],
+      friend_requests: [],
+      invites: [],
+      last_seen: 'test',
+    };
+    testDb.loadUsersAndChannels();
+    testDb.addUser(user);
+    await testDb.saveUsersAndChannels();
+    const salt: Salt = {
+      username: username,
+    };
+    const saltResponse: Salt = {
+      username: username,
+      salt: 'salt',
+    };
+    const saltCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Salt')));
+    const saltBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
+    const expectedBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(saltResponse))]);
+    await expect(async () => {
+      await parseMessageFromClient(saltBytes, chatServer, ws);
+    }).rejects.toThrow('Send method on mockws not implemented.');
+    expect(sendSpy).toHaveBeenCalledWith(expectedBytes);
+  });
+  it('salt request on server user doesnt exist', async () => {
+    const user: User = {
+      user: username,
+      username: 'test',
+      hashed_pass: 'test',
+      salt: 'salt',
+      channels: [],
+      friends: [],
+      friend_requests: [],
+      invites: [],
+      last_seen: 'test',
+    };
+    testDb.loadUsersAndChannels();
+    testDb.addUser(user);
+    await testDb.saveUsersAndChannels();
+    const salt: Salt = {
+      username: 'bestaat niet',
+    };
+    const saltCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Salt')));
+    const saltBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
+    const expectedBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
+    await expect(async () => {
+      await parseMessageFromClient(saltBytes, chatServer, ws);
+    }).rejects.toThrow('Send method on mockws not implemented.');
+    expect(sendSpy).toHaveBeenCalledWith(expectedBytes);
   });
   it('channel response from server', () => {
     setOption('s');

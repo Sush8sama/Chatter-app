@@ -27,7 +27,9 @@ describe('CreateChannel test', () => {
   db.loadUsersAndChannels();
   const testpersoon: User = {
     user: 'testpersoon',
+    username: 'testpersoon',
     hashed_pass: '123',
+    salt: 'salt',
     channels: [],
     friend_requests: [],
     friends: [],

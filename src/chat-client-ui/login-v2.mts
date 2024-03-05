@@ -7,6 +7,7 @@ import { validate } from 'email-validator';
 import { startScreen } from './ui-startscreen.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import type { Login, Register } from '../help-functions/type-parsing/protocol-types.mjs';
+import { fastHashSalt } from '../password-hash/fast-password-hash.mjs';
 
 export async function login(ws: WebSocket) {
   const rl = readline.createInterface({
@@ -65,10 +66,21 @@ export async function register(ws: WebSocket) {
     console.log('');
     return startScreen(ws);
   }
+  const hashSalt = fastHashSalt(password);
+  let hashPass;
+  let salt;
+  if (hashSalt && hashSalt[0] && hashSalt[1]) {
+    hashPass = hashSalt[0];
+    salt = hashSalt[1];
+  } else {
+    console.log('Unexpected error, please try again.');
+    return startScreen(ws);
+  }
   const register: Register = {
     username: username,
-    password: password,
+    password: hashPass,
     nickname: nickname,
+    salt: salt,
   };
   sendData(JSON.stringify(register), 'Register', ws);
 }

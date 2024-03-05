@@ -37,7 +37,9 @@ describe('JoinChannel test', () => {
   };
   const newUser: User = {
     user: 'user1',
+    username: 'user1',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -97,7 +99,9 @@ describe('JoinChannel test', () => {
     };
     const newUser: User = {
       user: 'user1',
+      username: 'user1',
       hashed_pass: 'paswoord',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -106,7 +110,9 @@ describe('JoinChannel test', () => {
     };
     const secondUser: User = {
       user: 'user2',
+      username: 'user2',
       hashed_pass: 'paswoord',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -191,7 +197,9 @@ describe('OpenChannel Test', async () => {
   };
   const newUser: User = {
     user: 'user1',
+    username: 'user1',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -200,7 +208,9 @@ describe('OpenChannel Test', async () => {
   };
   const newUser2: User = {
     user: 'user2',
+    username: 'user2',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -271,7 +281,9 @@ describe('CloseChannel Test', async () => {
   };
   const newUser: User = {
     user: 'user1',
+    username: 'user1',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -280,7 +292,9 @@ describe('CloseChannel Test', async () => {
   };
   const newUser2: User = {
     user: 'user2',
+    username: 'user2',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],

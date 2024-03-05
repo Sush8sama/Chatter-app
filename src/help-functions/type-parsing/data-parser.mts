@@ -21,6 +21,7 @@ import {
   FriendResponse,
   InviteInfo,
   InviteResponse,
+  Salt,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -53,6 +54,7 @@ import {
   loginScreen,
   setUserOpenChannel,
 } from '../../chat-client/chat-client.mjs';
+import { continueLogin } from '../login/login.mjs';
 import { getCurrUserInput } from '../../chat-client-ui/ui-utils.mjs';
 import { getBoldMessage, printOnScreenCoördinate, setCursorBottomLeft } from '../../chat-client-ui/ui-commands.mjs';
 import { displayMessages } from '../../chat-client-ui/ui-messages.mjs';
@@ -104,7 +106,7 @@ export async function parseMessageFromClient(
   const db = chatServer.db;
   const preParsed = preParseMessage(data);
   const [type, bytes] = preParsed;
-  if (!isAuthenticated && type !== 'Login' && type !== 'Register') {
+  if (!isAuthenticated && type !== 'Login' && type !== 'Register' && type !== 'Salt') {
     console.log('User is not authenticated');
     return;
   }
@@ -238,6 +240,20 @@ export async function parseMessageFromClient(
       await serverRegister(parsed, chatServer, ws, db);
       return;
     }
+    case 'Salt': {
+      const parsed: Salt = Salt.parse(JSON.parse(string));
+      const username = parsed.username;
+      db.loadUsersAndChannels();
+      const user = db.getUser(username);
+      if (user !== undefined) {
+        const s: Salt = { username: username, salt: user.salt };
+        sendData(JSON.stringify(s), 'Salt', ws);
+      } else {
+        const s: Salt = { username: username };
+        sendData(JSON.stringify(s), 'Salt', ws);
+      }
+      return;
+    }
     case 'LogoutInfo': {
       const user = chatServer.getUserByWs(ws);
       if (user !== undefined) {
@@ -319,7 +335,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       } else if (getOption() === 't') {
         switch (parsed.goal) {
           case 'login':
-            if (parsed.success === 'true') {
+            if (parsed.success === true) {
               console.log(`Login succeeded. You are now in main. Type 'help' to see all available commands.\n`);
               enableMessaging(ws);
             } else {
@@ -328,7 +344,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
             }
             return;
           case 'register':
-            if (parsed.success === 'true') {
+            if (parsed.success === true) {
               console.log(`Registration succeeded. You are now in main. Type 'help' to see all available commands.\n`);
               enableMessaging(ws);
             } else {
@@ -337,6 +353,17 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
             }
             return;
         }
+      }
+      return;
+    }
+    case 'Salt': {
+      const parsed: Salt = Salt.parse(JSON.parse(string));
+      if (parsed.salt !== undefined) {
+        void continueLogin(parsed.username, parsed.salt, ws);
+      } else {
+        // user does not exist if salt is undefined
+        console.log('User does not exist. Please try again or register if you do not have an account yet.\n');
+        loginScreen(ws);
       }
       return;
     }

@@ -35,7 +35,9 @@ describe('handleMessage tests', () => {
   };
   const newUser1: User = {
     user: 'user1',
+    username: 'user1',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -44,7 +46,9 @@ describe('handleMessage tests', () => {
   };
   const newUser2: User = {
     user: 'user2',
+    username: 'user2',
     hashed_pass: 'paswoord2',
+    salt: 'salt2',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -152,7 +156,9 @@ describe('handleMessage tests', () => {
   it('doens`t work if sender is not in database', async () => {
     const newUser5: User = {
       user: 'user5',
+      username: 'user5',
       hashed_pass: 'paswoord',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],

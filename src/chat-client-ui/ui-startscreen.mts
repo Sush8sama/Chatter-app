@@ -26,7 +26,7 @@ export async function displayLoginMessage(message: LoginResponse, ws: WebSocket)
   setCursorTopLeft();
   hideCursor();
   if (message.goal === 'login') {
-    if (message.success === 'true') {
+    if (message.success === true) {
       enableMessaging(ws);
     } else {
       console.log('Failed to log in. Reason: ' + message.message + '\n');
@@ -40,7 +40,7 @@ export async function displayLoginMessage(message: LoginResponse, ws: WebSocket)
       startScreen(ws);
     }
   } else if (message.goal === 'register') {
-    if (message.success === 'true') {
+    if (message.success === true) {
       enableMessaging(ws);
     } else {
       console.log('Failed to register. Reason: ' + message.message + '\n');
