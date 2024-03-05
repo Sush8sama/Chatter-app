@@ -332,6 +332,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       if (parsed.salt !== undefined) {
         void continueLogin(parsed.username, parsed.salt, ws);
       } else {
+        // user does not exist if salt is undefined
         console.log('User does not exist. Please try again or register if you do not have an account yet.\n');
         loginScreen(ws);
       }
