@@ -41,19 +41,6 @@ import {
 import { acceptFriend, addFriend, removeFriend, removeRequest } from '../friends/friends.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
-import {
-  addPublicKeys,
-  enableMessaging,
-  flushPublicKeys,
-  getUserOpenChannel,
-  getUserPrivateKey,
-  getUserSymmetricKey,
-  removePublicKeys,
-  setUserOpenChannel,
-  setUserPrivateKey,
-} from '../../chat-client/chat-client.mjs';
-import { decryptData } from '../crypto/asymmetric-encryption.mjs';
-import { decryptDataSymmetric } from '../crypto/symmetric-encryption.mjs';
 
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
 import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
@@ -164,7 +151,7 @@ export async function parseMessageFromClient(
           await createChannel(channel, db, ws);
           break;
         case 'create_encrypted':
-          createChannel(channel, db, ws, true);
+          await createChannel(channel, db, ws, true);
           break;
         case 'open':
           await openChannel(channel, db, ws, chatServer);

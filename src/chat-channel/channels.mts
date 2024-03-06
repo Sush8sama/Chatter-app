@@ -281,7 +281,7 @@ function sendOpenChannelMessages(user: string, message: MessageInfo, db: Query, 
     response.message = message.msg;
   } else {
     // encrypted
-    const encryptedMsg = message.msg.find((element) => element[0] === user)?.[1];
+    const encryptedMsg: string | undefined = message.msg.find((element: [string, string]) => element[0] === user)?.[1];
     if (encryptedMsg === undefined) {
       return;
     }

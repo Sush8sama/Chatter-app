@@ -108,7 +108,7 @@ export async function register(ws: WebSocket) {
   const keys = generateKeyPair();
   if (keys === undefined) {
     console.log('Error generating keys, please try again.');
-    return await startScreen(ws);
+    return startScreen(ws);
   }
   setUserPrivateKey(keys.privateKey);
   const iv = generateIV();
@@ -185,5 +185,9 @@ export async function continueLogin(username: string, salt: string, ws: WebSocke
     password: hash,
   };
   rl.close();
+
+  const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(password, username);
+  setUserSymmetricKey(symmetricKey);
+
   sendData(JSON.stringify(login), 'Login', ws);
 }
