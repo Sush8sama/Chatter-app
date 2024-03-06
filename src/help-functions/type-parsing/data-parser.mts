@@ -48,7 +48,9 @@ import { displayFriendViewMessage, displayFriendMessage } from '../../chat-clien
 import { displayInviteViewMessage, displayInviteMessage, inviteChannelUI } from '../../chat-client-ui/ui-invites.mjs';
 import { displayLoginMessage, startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
 import { continueLogin } from '../login/login.mjs';
-import { displayMessages } from '../../chat-client-ui/ui-messages.mjs';
+import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
+import { getUserOpenChannel } from '../../chat-client/chat-client.mjs';
+import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
 
 /**
  * Send data to the server or client.
@@ -337,6 +339,9 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
+      if (parsed.goal === 'allUsers') {
+        displayNotification(parsed, ws);
+      }
       void displayChannelMessage(parsed, ws);
       return;
     }
@@ -368,12 +373,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
           break;
         }
         case 'users': {
-          console.log('\rThis channel has the following users:');
-          for (const user of list) {
-            console.log(' - ' + user);
-          }
-          console.log('');
-          process.stdout.write(printUserOpenChannel());
+          displayUsers(parsed.list, parsed.action, ws);
           break;
         }
         case 'friends': {
@@ -393,7 +393,13 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'MessageResponse': {
       const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
-      displayMessages(parsed);
+      if (getUserOpenChannel() === undefined && parsed.goal !== 'open') {
+        parsed.goal = 'message';
+        parsed.message = parsed.channel;
+        displayNotification(parsed, ws);
+      } else {
+        displayMessages(parsed);
+      }
       break;
     }
     case 'MessageLookupResponse': {
@@ -409,12 +415,20 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));
-      void displayFriendMessage(parsed, ws);
+      if (parsed.goal === 'friendResponse') {
+        displayNotification(parsed, ws);
+      } else {
+        void displayFriendMessage(parsed, ws);
+      }
       return;
     }
     case 'InviteResponse': {
       const parsed: InviteResponse = InviteResponse.parse(JSON.parse(string));
-      void displayInviteMessage(parsed, ws);
+      if (parsed.goal === 'inviteResponse') {
+        displayNotification(parsed, ws);
+      } else {
+        void displayInviteMessage(parsed, ws);
+      }
       return;
     }
     default: {

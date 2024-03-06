@@ -141,7 +141,7 @@ function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: Ch
     }
   }
   const response: MessageResponse = {
-    action: 'all',
+    goal: 'all',
     sender: color + nickname + ':' + white,
     channel: message.channel,
     message: message.msg,
@@ -152,9 +152,9 @@ function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: Ch
     const channelUsers = channel.users;
     for (const user of channelUsers) {
       if (user === message.sender) {
-        response.action = 'you';
+        response.goal = 'you';
       } else {
-        response.action = 'all';
+        response.goal = 'all';
       }
       const client_ws = chatServer.getUserById(user);
       if (client_ws !== undefined) {
@@ -182,7 +182,7 @@ export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chat
     }
   }
   const response: MessageResponse = {
-    action: 'private',
+    goal: 'private',
     sender: color + nickname + ' (private):' + white,
     channel: message.channel,
     message: message.msg,

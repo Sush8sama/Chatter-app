@@ -12,7 +12,6 @@ import {
   ChannelResponse,
   Login,
   Register,
-  LoginResponse,
   LogoutInfo,
   MessageResponse,
   View,
@@ -254,12 +253,12 @@ describe('Case tests', () => {
       parseMessageFromServer(viewuserResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(viewuserResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('\rThis channel has the following users:');
+    expect(consoleSpy).toHaveBeenCalledWith('\rYou have joined the following channels:');
   });
   it('messageResponse response from server', () => {
     const messageResponse: MessageResponse = {
       message: 'test',
-      action: 'all',
+      goal: 'all',
       sender: 'test',
       channel: 'test',
     };
@@ -272,7 +271,7 @@ describe('Case tests', () => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(messageResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('\rThis channel has the following users:');
+    expect(consoleSpy).toHaveBeenCalledWith('You have a new notification.');
   });
   it('throws error when no case is found', async () => {
     await expect(async () => {

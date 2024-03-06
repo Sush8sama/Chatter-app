@@ -4,7 +4,7 @@
 
 import * as readline from 'readline';
 import type { WebSocket } from 'ws';
-import { handleTypedMessage } from './ui-messages.mjs';
+import { handleChannelOptions, handleTypedMessage } from './ui-messages.mjs';
 import {
   hideCursor,
   showCursor,
@@ -15,6 +15,7 @@ import {
   textWithBackgroundInColor,
   setCursorBottomLeft,
 } from './ui-commands.mjs';
+import { getUserOpenChannel, setUserOpenChannel } from '../chat-client/chat-client.mjs';
 
 /**
  * keeps track of current userInput, gets resetted when user presses enter.
@@ -166,6 +167,7 @@ export async function createList(title: string, list: string[], options: OptionL
   let currChoiceLR = 0;
   let currChoiceUD = 0;
   let enterPressed = false;
+  const maxChoiceUD = options.length === 0 ? 0 : list.length - 1;
 
   const rl = readline.createInterface({
     input: process.stdin,
@@ -176,7 +178,7 @@ export async function createList(title: string, list: string[], options: OptionL
   hideCursor();
 
   while (!enterPressed) {
-    printList(title, list, options, currChoiceLR, currChoiceUD);
+    printList(title, list, options, escape, currChoiceLR, currChoiceUD);
     const newValues = await waitForUser(
       ws,
       rl,
@@ -184,7 +186,7 @@ export async function createList(title: string, list: string[], options: OptionL
       currChoiceLR,
       currChoiceUD,
       options.length - 1,
-      list.length,
+      maxChoiceUD,
       enterPressed,
     );
     currChoiceLR = newValues[0];
@@ -192,7 +194,7 @@ export async function createList(title: string, list: string[], options: OptionL
     enterPressed = newValues[2];
   }
 
-  if (currChoiceUD === list.length) {
+  if (currChoiceUD === list.length || options.length === 0) {
     escape.action();
   } else {
     const chosenItem = list[currChoiceUD];
@@ -218,8 +220,15 @@ export async function createList(title: string, list: string[], options: OptionL
  * @param currChoiceLR Where the user is located in terms of left and right on the screen
  * @param currChoiceUD Where the user is located in terms of up and down on the screen
  */
-function printList(message: string, list: string[], options: OptionList[], currChoiceLR: number, currChoiceUD: number) {
-  let back = ' Back to menu ';
+function printList(
+  message: string,
+  list: string[],
+  options: OptionList[],
+  escape: Option,
+  currChoiceLR: number,
+  currChoiceUD: number,
+) {
+  let back = escape.label;
   let remove = '';
   let accept = '';
 
@@ -287,7 +296,7 @@ function printList(message: string, list: string[], options: OptionList[], currC
     i += 1;
   }
 
-  if (currChoiceUD === list.length) {
+  if (currChoiceUD === list.length || options.length === 0) {
     back = textWithBackgroundInColor(back, 'grey');
   }
   const pageIndicator = `Page ${page} of ${Math.floor((list.length - 1) / availableRows + 1)}.`;
@@ -349,7 +358,7 @@ export function waitForUser(
       } else if (key.sequence === '\r') {
         enterPressed = true;
         if (option === 'messages') {
-          messageOptions(userInput, ws);
+          messageOptions(userInput, currChoiceLR, rl, ws);
         }
         lastUserInput = userInput;
         userInput = '';
@@ -357,7 +366,9 @@ export function waitForUser(
       } else if (key.sequence === '\x7F') {
         userInput = userInput.slice(0, -1);
       } else if (key.sequence !== undefined && isPrintableASCII(key.sequence)) {
-        userInput += key.sequence;
+        if ((option === 'messages' && currChoiceLR === 0) || option === undefined) {
+          userInput += key.sequence;
+        }
       }
       resolve([currChoiceLR, currChoiceUD, enterPressed]);
     });
@@ -374,8 +385,16 @@ function isPrintableASCII(sequence: string) {
   return true;
 }
 
-function messageOptions(userInput: string, ws: WebSocket) {
-  handleTypedMessage(userInput, ws);
+function messageOptions(userInput: string, currChoiceLR: number, rl: readline.Interface, ws: WebSocket) {
+  if (currChoiceLR === 0) {
+    handleTypedMessage(userInput, ws);
+  } else {
+    rl.close();
+    const channel = getUserOpenChannel();
+    setUserOpenChannel(undefined);
+    clearScreen();
+    handleChannelOptions(channel, ws);
+  }
 }
 
 /**
