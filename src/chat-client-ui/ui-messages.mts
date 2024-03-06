@@ -17,7 +17,6 @@ export async function sendMessages(ws: WebSocket) {
   while (getUserOpenChannel() !== undefined) {
     enterPressed = false;
     showCursor();
-    // process.stdout.write(printUserOpenChannel());
     await sendNewUserMessages(ws);
   }
 }
@@ -62,7 +61,7 @@ export function displayMessages(parsed: MessageResponse) {
     console.log('\n');
   }
   if (getUserOpenChannel() === parsed.channel || parsed.action === 'open') {
-    const messagePadding = process.stdout.columns - (parsed.sender.length + parsed.message.length);
+    const messagePadding = process.stdout.columns - parsed.sender.length + 9;
     if ((os.platform() === 'darwin' || os.platform() === 'linux') && parsed.action === 'you') {
       console.log('');
     }
@@ -82,6 +81,10 @@ export function displayMessages(parsed: MessageResponse) {
     );
     if (parsed.action === 'you' || parsed.action === 'open') {
       console.log('');
+    }
+    if (parsed.action !== 'open') {
+      const options = '|  Options  ';
+      printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
     }
     setCursorBottomLeft();
     process.stdout.write(printUserOpenChannel() + getCurrUserInput());
