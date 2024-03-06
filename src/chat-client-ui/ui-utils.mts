@@ -15,7 +15,6 @@ import {
   textWithBackgroundInColor,
   setCursorBottomLeft,
 } from './ui-commands.mjs';
-import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
 
 /**
  * keeps track of current userInput, gets resetted when user presses enter.
@@ -349,7 +348,7 @@ export function waitForUser(
         }
       } else if (key.sequence === '\r') {
         enterPressed = true;
-        if (option === 'messages' && getUserOpenChannel() !== undefined) {
+        if (option === 'messages') {
           messageOptions(userInput, ws);
         }
         lastUserInput = userInput;

@@ -4,7 +4,14 @@
 import * as readline from 'readline';
 import type { WebSocket } from 'ws';
 import { getCurrUserInput, waitForUser } from './ui-utils.mjs';
-import { getBoldMessage, printOnScreenCoördinate, setCursorBottomLeft, showCursor } from './ui-commands.mjs';
+import {
+  getBoldMessage,
+  hideCursor,
+  printOnScreenCoördinate,
+  setCursorBottomLeft,
+  showCursor,
+  textWithBackgroundInColor,
+} from './ui-commands.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
@@ -22,19 +29,30 @@ export async function sendMessages(ws: WebSocket) {
 }
 
 async function sendNewUserMessages(ws: WebSocket) {
+  let currChoiceLR = 0;
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
     terminal: true,
   });
   while (!enterPressed) {
-    const newValues = await waitForUser(ws, rl, 'messages', 0, 0, 0, 0, enterPressed);
+    let options = '|  Options  ';
+    if (currChoiceLR === 1) {
+      options = textWithBackgroundInColor(options, 'grey');
+      hideCursor;
+    } else if (currChoiceLR === 0) {
+      showCursor;
+    }
+    printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
+    printOnScreenCoördinate(0, process.stdout.rows, printUserOpenChannel() + getCurrUserInput());
+    const newValues = await waitForUser(ws, rl, 'messages', currChoiceLR, 0, 1, 0, enterPressed);
+    currChoiceLR = newValues[0];
     enterPressed = newValues[2];
   }
 }
 
 export function handleTypedMessage(message: string, ws: WebSocket) {
-  if (message === 'close_channel') {
+  if (message === 'close_channel' && getUserOpenChannel() !== undefined) {
     const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
       channelName: getUserOpenChannel(),
       channelID: getUserOpenChannel(),
@@ -81,10 +99,6 @@ export function displayMessages(parsed: MessageResponse) {
     );
     if (parsed.action === 'you' || parsed.action === 'open') {
       console.log('');
-    }
-    if (parsed.action !== 'open') {
-      const options = '|  Options  ';
-      printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
     }
     setCursorBottomLeft();
     process.stdout.write(printUserOpenChannel() + getCurrUserInput());
