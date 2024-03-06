@@ -42,7 +42,7 @@ export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, 
         goal: 'addFriend',
         message: `Succesfully sent friend request to '${request.receiver}'.`,
       };
-      sendToFriend(request, db, cs);
+      // sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
@@ -75,7 +75,7 @@ export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocke
         goal: 'acceptFriend',
         message: `You and '${request.receiver}' are now friends.`,
       };
-      sendToFriend(request, db, cs);
+      // sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
@@ -107,7 +107,7 @@ export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocke
         goal: 'removeFriend',
         message: `You and '${request.receiver}' are no longer friends.`,
       };
-      sendToFriend(request, db, cs);
+      // sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
@@ -143,7 +143,7 @@ export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSock
         goal: 'removeFriendRequest',
         message: `You don't have a friend request from '${request.receiver}' anymore.`,
       };
-      sendToFriend(request, db, cs);
+      // sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }

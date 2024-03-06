@@ -342,6 +342,10 @@ export function waitForUser(
         if (currChoiceUD < maxUD) {
           currChoiceUD += 1;
         }
+      } else if (key.name === 'escape') {
+        if (option === 'messages') {
+          handleTypedMessage('close_channel', ws);
+        }
       } else if (key.sequence === '\r') {
         enterPressed = true;
         if (option === 'messages') {
