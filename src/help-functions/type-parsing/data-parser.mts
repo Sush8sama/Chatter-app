@@ -46,17 +46,8 @@ import { printUserOpenChannel } from '../../chat-client/chat-client-send-message
 import { displayChannelMessage, leaveChannelUI, openChannelUI } from '../../chat-client-ui/ui-channels.mjs';
 import { displayFriendViewMessage, displayFriendMessage } from '../../chat-client-ui/ui-friends.mjs';
 import { displayInviteViewMessage, displayInviteMessage, inviteChannelUI } from '../../chat-client-ui/ui-invites.mjs';
-import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
-import {
-  enableMessaging,
-  getOption,
-  getUserOpenChannel,
-  loginScreen,
-  setUserOpenChannel,
-} from '../../chat-client/chat-client.mjs';
+import { displayLoginMessage, startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
 import { continueLogin } from '../login/login.mjs';
-import { getCurrUserInput } from '../../chat-client-ui/ui-utils.mjs';
-import { getBoldMessage, printOnScreenCoördinate, setCursorBottomLeft } from '../../chat-client-ui/ui-commands.mjs';
 import { displayMessages } from '../../chat-client-ui/ui-messages.mjs';
 
 /**
@@ -330,30 +321,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'LoginResponse': {
       const parsed: LoginResponse = LoginResponse.parse(JSON.parse(string));
-      if (getOption() === 's') {
-        void displayLoginMessage(parsed, ws);
-      } else if (getOption() === 't') {
-        switch (parsed.goal) {
-          case 'login':
-            if (parsed.success === true) {
-              console.log(`Login succeeded. You are now in main. Type 'help' to see all available commands.\n`);
-              enableMessaging(ws);
-            } else {
-              console.log('Failed to log in. Reason: ' + parsed.message + '\n');
-              loginScreen(ws);
-            }
-            return;
-          case 'register':
-            if (parsed.success === true) {
-              console.log(`Registration succeeded. You are now in main. Type 'help' to see all available commands.\n`);
-              enableMessaging(ws);
-            } else {
-              console.log('Failed to register. Reason: ' + parsed.message + '\n');
-              loginScreen(ws);
-            }
-            return;
-        }
-      }
+      void displayLoginMessage(parsed, ws);
       return;
     }
     case 'Salt': {
@@ -363,41 +331,13 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       } else {
         // user does not exist if salt is undefined
         console.log('User does not exist. Please try again or register if you do not have an account yet.\n');
-        loginScreen(ws);
+        startScreen(ws);
       }
       return;
     }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
-      if (getOption() === 's') {
-        void displayChannelMessage(parsed, ws);
-      } else if (getOption() === 't') {
-        switch (parsed.goal) {
-          case 'send_private':
-            console.log('\r' + parsed.message + '\n');
-            process.stdout.write(printUserOpenChannel());
-            return;
-          case 'channel':
-            console.log('\r' + parsed.message + '\n');
-            process.stdout.write(printUserOpenChannel());
-            return;
-          case 'open':
-            console.log('\r' + parsed.message + '\n');
-            if (parsed.message !== undefined) {
-              const tmp = parsed.message.split(' ').pop();
-              if (tmp !== undefined && parsed.message.split(' ')[0] !== 'Failed') {
-                setUserOpenChannel(tmp.slice(1, tmp.length - 2));
-              }
-            }
-            process.stdout.write(printUserOpenChannel());
-            return;
-          case 'close':
-            console.log('\r' + parsed.message + '\n');
-            setUserOpenChannel(undefined);
-            process.stdout.write(printUserOpenChannel());
-            return;
-        }
-      }
+      void displayChannelMessage(parsed, ws);
       return;
     }
     case 'ViewResponse': {
@@ -437,54 +377,15 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
           break;
         }
         case 'friends': {
-          if (getOption() === 's') {
-            void displayFriendViewMessage(parsed, ws);
-          } else if (getOption() === 't') {
-            if (list.length === 0) {
-              console.log('\rYou have no friends.');
-            } else {
-              console.log('\rYou are friends with the following users:');
-              for (const channel of list) {
-                console.log(' - ' + channel);
-              }
-            }
-            console.log('');
-            process.stdout.write(printUserOpenChannel());
-          }
+          void displayFriendViewMessage(parsed, ws);
           break;
         }
         case 'friend_requests': {
-          if (getOption() === 's') {
-            void displayFriendViewMessage(parsed, ws);
-          } else if (getOption() === 't') {
-            if (list.length === 0) {
-              console.log('\rYou have no friend requests.');
-            } else {
-              console.log('\rYou have friend requests from the following users:');
-              for (const channel of list) {
-                console.log(' - ' + channel);
-              }
-            }
-            console.log('');
-            process.stdout.write(printUserOpenChannel());
-          }
+          void displayFriendViewMessage(parsed, ws);
           break;
         }
         case 'invites': {
-          if (getOption() === 's') {
-            void displayInviteViewMessage(parsed, ws);
-          } else if (getOption() === 't') {
-            if (list.length === 0) {
-              console.log('\rYou have no invites.');
-            } else {
-              console.log('\rYou have invites from the following users for the following channels:');
-              for (const invite of list) {
-                console.log(' - ' + invite);
-              }
-            }
-            console.log('');
-            process.stdout.write(printUserOpenChannel());
-          }
+          void displayInviteViewMessage(parsed, ws);
           break;
         }
       }
@@ -492,38 +393,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'MessageResponse': {
       const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
-      if (getOption() === 's') {
-        displayMessages(parsed);
-      } else if (getOption() === 't') {
-        if (parsed.action === 'all' && parsed.channel !== getUserOpenChannel()) {
-          console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m.\n', parsed.channel);
-          process.stdout.write(printUserOpenChannel() + getCurrUserInput());
-        } else if (parsed.action === 'private' && parsed.channel !== getUserOpenChannel()) {
-          console.log('\rYou have a new private message in channel \x1b[1m%s\x1b[0m', parsed.channel);
-          process.stdout.write(printUserOpenChannel() + getCurrUserInput());
-        } else {
-          const messagePadding = process.stdout.columns - (parsed.sender.length + parsed.message.length);
-          if (parsed.action === 'all' || parsed.action === 'open') {
-            console.log('\n');
-          }
-          printOnScreenCoördinate(
-            0,
-            process.stdout.rows - (parsed.action === 'you' ? 1 : 3),
-            '\r' +
-              (parsed.action === 'you' ? '' : '\n') +
-              getBoldMessage(parsed.sender) +
-              ' ' +
-              parsed.message.padEnd(messagePadding) +
-              '\n' +
-              (parsed.action === 'you' ? ' '.repeat(process.stdout.columns) : ''),
-          );
-          if (parsed.action === 'you') {
-            console.log('');
-          }
-          setCursorBottomLeft();
-          process.stdout.write(printUserOpenChannel() + getCurrUserInput());
-        }
-      }
+      displayMessages(parsed);
       break;
     }
     case 'MessageLookupResponse': {
@@ -539,22 +409,12 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));
-      if (getOption() === 's') {
-        void displayFriendMessage(parsed, ws);
-      } else if (getOption() === 't') {
-        console.log('\r' + parsed.message + '\n');
-        process.stdout.write(printUserOpenChannel());
-      }
+      void displayFriendMessage(parsed, ws);
       return;
     }
     case 'InviteResponse': {
       const parsed: InviteResponse = InviteResponse.parse(JSON.parse(string));
-      if (getOption() === 's') {
-        void displayInviteMessage(parsed, ws);
-      } else if (getOption() === 't') {
-        console.log('\r' + parsed.message + '\n');
-        process.stdout.write(printUserOpenChannel());
-      }
+      void displayInviteMessage(parsed, ws);
       return;
     }
     default: {

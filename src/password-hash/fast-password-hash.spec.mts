@@ -3,8 +3,6 @@
 
 import { expect, describe, it } from 'vitest';
 import { fastHash, fastHashSalt, fastHashSaltCompare } from './fast-password-hash.mjs';
-import cryptoRandomString from 'crypto-random-string';
-import exp from 'constants';
 
 describe('fasthash', () => {
   it('checks if passwords can be correctly hashed using fasthash', () => {

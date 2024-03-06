@@ -4,7 +4,7 @@
 import readlinePromise from 'readline/promises';
 
 import type { WebSocket } from 'ws';
-import { login, register } from './login-v2.mjs';
+import { login, register } from '../help-functions/login/login.mjs';
 import { type Option, createMenu } from './ui-utils.mjs';
 import { clearScreen, setCursorTopLeft, hideCursor } from './ui-commands.mjs';
 import { clientStop, enableMessaging } from '../chat-client/chat-client.mjs';
