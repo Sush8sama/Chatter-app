@@ -55,6 +55,7 @@ export type InviteResponse = z.infer<typeof InviteResponse>;
 
 export const View = z.object({
   view: z.string(),
+  action: z.string(),
   channel: z.string(),
   user: z.string(),
 });
@@ -62,6 +63,7 @@ export type View = z.infer<typeof View>;
 
 export const ViewResponse = z.object({
   view: z.string(),
+  action: z.string(),
   list: z.array(z.string()),
 });
 export type ViewResponse = z.infer<typeof ViewResponse>;
@@ -87,23 +89,30 @@ export type MessageInfo = z.infer<typeof MessageInfo>;
 
 export const Login = z.object({
   username: z.string(),
-  password: z.number(),
+  password: z.string(),
 });
 export type Login = z.infer<typeof Login>;
 
 export const Register = z.object({
   username: z.string(),
-  password: z.number(),
-  nickname: z.string().optional(),
+  password: z.string(),
+  nickname: z.string(),
+  salt: z.string(),
   publicKey: z.string(),
   privateKey: z.string(),
   iv: z.string(),
 });
 export type Register = z.infer<typeof Register>;
 
+export const Salt = z.object({
+  username: z.string(),
+  salt: z.string().optional(),
+});
+export type Salt = z.infer<typeof Salt>;
+
 export const LoginResponse = z.object({
   goal: z.string(),
-  success: z.string(),
+  success: z.boolean(),
   message: z.string(),
   privateKey: z.string().optional(),
   iv: z.string().optional(),
@@ -156,6 +165,7 @@ export const typeList = [
   'MessageInfo',
   'Login',
   'Register',
+  'Salt',
   'LoginResponse',
   'UserInfo',
   'LogoutInfo',

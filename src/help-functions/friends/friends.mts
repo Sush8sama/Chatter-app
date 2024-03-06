@@ -1,4 +1,4 @@
-// @author Luna Mei Baeyens
+// @author Luna Mei Baeyens, Joran Dams
 // @date 2023-12-02
 
 import { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -7,7 +7,7 @@ import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { sendData } from '../type-parsing/data-parser.mjs';
 import type { FriendInfo, FriendResponse } from '../type-parsing/protocol-types.mjs';
 
-export function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
@@ -37,7 +37,7 @@ export function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: Ch
     } else {
       receiver.friend_requests.push(sender.user);
       db.updateUser(receiver);
-      db.saveUsersAndChannels();
+      await db.saveUsersAndChannels();
       response = {
         goal: 'addFriend',
         message: `Succesfully sent friend request to '${request.receiver}'.`,
@@ -48,7 +48,7 @@ export function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: Ch
   }
 }
 
-export function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
@@ -70,7 +70,7 @@ export function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs:
       sender.friend_requests.splice(sender.friend_requests.indexOf(receiver.user, 0), 1);
       db.updateUser(receiver);
       db.updateUser(sender);
-      db.saveUsersAndChannels();
+      await db.saveUsersAndChannels();
       response = {
         goal: 'acceptFriend',
         message: `You and '${request.receiver}' are now friends.`,
@@ -81,7 +81,7 @@ export function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs:
   }
 }
 
-export function removeFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
@@ -102,10 +102,46 @@ export function removeFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs:
       receiver.friends.splice(receiver.friends.indexOf(sender.user, 0), 1);
       db.updateUser(receiver);
       db.updateUser(sender);
-      db.saveUsersAndChannels();
+      await db.saveUsersAndChannels();
       response = {
         goal: 'removeFriend',
         message: `You and '${request.receiver}' are no longer friends.`,
+      };
+      sendToFriend(request, db, cs);
+    }
+    sendData(JSON.stringify(response), 'FriendResponse', ws);
+  }
+}
+
+export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+  //load in sender and receiver from database
+  db.loadUsersAndChannels();
+  let response: FriendResponse;
+  const sender = db.getUser(request.sender);
+  const receiver = db.getUser(request.receiver);
+
+  //check if receiver exists
+  if (receiver === undefined) {
+    response = {
+      goal: 'removeFriendRequest',
+      message: `Failed to remove friend request from user '${request.receiver}'. Reason: user does not exist.`,
+    };
+
+    //check if their is a friend request
+  } else if (sender !== undefined) {
+    if (sender.friend_requests.indexOf(receiver.user) === -1) {
+      response = {
+        goal: 'removeFriendRequest',
+        message: `Failed to remove friend request from user '${request.receiver}'. Reason: ${receiver.user} did not send you a friend request, send a friend request instead.`,
+      };
+    } else {
+      //remove friend request and update database
+      sender.friend_requests.splice(sender.friend_requests.indexOf(receiver.user, 0), 1);
+      db.updateUser(sender);
+      await db.saveUsersAndChannels();
+      response = {
+        goal: 'removeFriendRequest',
+        message: `You don't have a friend request from '${request.receiver}' anymore.`,
       };
       sendToFriend(request, db, cs);
     }

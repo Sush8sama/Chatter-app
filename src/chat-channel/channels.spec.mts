@@ -39,18 +39,20 @@ describe('JoinChannel test', () => {
   };
   const newUser: User = {
     user: 'user1',
+    username: 'user1',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
     invites: [],
     last_seen: 'today',
   };
-  it('adds a user and a channel to the database', () => {
+  it('adds a user and a channel to the database', async () => {
     db.loadUsersAndChannels();
     db.addUser(newUser);
     db.addChannel(newChannel);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     const channel: ChannelInfo = {
       channelName: newChannel.name,
       channelID: newChannel.id,
@@ -59,7 +61,7 @@ describe('JoinChannel test', () => {
     };
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://qhdfgjhskdbv'));
-    joinChannel(channel, db, ws, cs);
+    await joinChannel(channel, db, ws, cs);
     expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
@@ -70,9 +72,9 @@ describe('JoinChannel test', () => {
       const currUserChannels = db.getUser(newUser.user)!.channels;
       expect(['channelID']).toEqual(currUserChannels);
     }
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
   });
-  it(`doesn't add a user twice`, () => {
+  it(`doesn't add a user twice`, async () => {
     db.loadUsersAndChannels();
     const channel: ChannelInfo = {
       channelName: newChannel.name,
@@ -82,13 +84,13 @@ describe('JoinChannel test', () => {
     };
     const ws: MockIWebSocket = new MockIWebSocket('https://tesdft');
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://qhddffgjhskdbv'));
-    joinChannel(channel, db, ws, cs);
+    await joinChannel(channel, db, ws, cs);
     const channelTest = db.channels[0];
     if (channelTest !== undefined) {
       expect(channelTest.users.length).toEqual(1);
     }
   });
-  it('adds a second user to the same channel', () => {
+  it('adds a second user to the same channel', async () => {
     db.loadUsersAndChannels();
     const newChannel: Channel = {
       name: 'channel',
@@ -99,7 +101,9 @@ describe('JoinChannel test', () => {
     };
     const newUser: User = {
       user: 'user1',
+      username: 'user1',
       hashed_pass: 'paswoord',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -108,7 +112,9 @@ describe('JoinChannel test', () => {
     };
     const secondUser: User = {
       user: 'user2',
+      username: 'user2',
       hashed_pass: 'paswoord',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -118,14 +124,14 @@ describe('JoinChannel test', () => {
     db.addUser(newUser);
     db.addUser(secondUser);
     db.addChannel(newChannel);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user2', action: 'join' };
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://shdgvc'));
-    joinChannel(channel, db, ws, cs);
-    joinChannel(channel2, db, ws, cs);
-    db.saveUsersAndChannels();
+    await joinChannel(channel, db, ws, cs);
+    await joinChannel(channel2, db, ws, cs);
+    await db.saveUsersAndChannels();
     expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
@@ -137,7 +143,7 @@ describe('JoinChannel test', () => {
       expect(['channelID']).toEqual(currUserChannels);
     }
   });
-  it('adds users to an encrypted channel', () => {
+  it('adds users to an encrypted channel', async () => {
     const encrChannel: Channel = {
       name: 'encrchannel',
       id: 'encrchannelID',
@@ -149,7 +155,9 @@ describe('JoinChannel test', () => {
 
     const firstUser: User = {
       user: 'encruser1',
+      username: 'encruser1',
       hashed_pass: 'paswoord',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -158,7 +166,9 @@ describe('JoinChannel test', () => {
     };
     const secondUser: User = {
       user: 'encruser2',
+      username: 'encruser2',
       hashed_pass: 'paswoord',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -174,7 +184,7 @@ describe('JoinChannel test', () => {
     db.addKey(firstUser.user, user1Keys.publicKey, 'public');
     db.addKey(secondUser.user, user2Keys.publicKey, 'public');
     db.addChannel(encrChannel);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
 
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     const channel: ChannelInfo = {
@@ -190,9 +200,9 @@ describe('JoinChannel test', () => {
       action: 'join',
     };
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://yfjcjc'));
-    joinChannel(channel, db, ws, cs);
-    joinChannel(channel2, db, ws, cs);
-    db.saveUsersAndChannels();
+    await joinChannel(channel, db, ws, cs);
+    await joinChannel(channel2, db, ws, cs);
+    await db.saveUsersAndChannels();
     expect(db.getChannel(channel.channelID) !== undefined).toEqual(true);
     if (db.getChannel(channel.channelID) !== undefined) {
       const currChannelUsers = db.getChannel(channel.channelID)!.users;
@@ -206,13 +216,13 @@ describe('JoinChannel test', () => {
   });
 });
 
-describe('LeaveChannel test', () => {
+describe('LeaveChannel test', async () => {
   const db: Query = new Query(
     file_name_join,
     './database-files/database-test/database-clients-channels',
     './database-files/database-test/database-files-shared-js',
   );
-  it('removes user1 from the channel', () => {
+  it('removes user1 from the channel', async () => {
     const newChannel: Channel = {
       name: 'channel',
       id: 'channelID',
@@ -224,7 +234,7 @@ describe('LeaveChannel test', () => {
     const ws: MockIWebSocket = new MockIWebSocket('https://test');
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://dsxfcgh'));
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'leave' };
-    leaveChannel(channel2, db, ws, cs);
+    await leaveChannel(channel2, db, ws, cs);
     expect(db.getChannel(newChannel.id) !== undefined).toEqual(true);
     const currChannel = db.getChannel(newChannel.id);
     if (currChannel !== undefined) {
@@ -237,14 +247,14 @@ describe('LeaveChannel test', () => {
       const currUserChannels = currUser.channels;
       expect(currUserChannels).toEqual([]);
     }
-    leaveChannel(channel2, db, ws, cs);
+    await leaveChannel(channel2, db, ws, cs);
     const channel3: ChannelInfo = { channelName: 'channel2', channelID: 'channel2ID', user: 'user1', action: 'leave' };
-    leaveChannel(channel3, db, ws, cs);
+    await leaveChannel(channel3, db, ws, cs);
   });
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
 });
 
-describe('OpenChannel Test', () => {
+describe('OpenChannel Test', async () => {
   const db: Query = new Query(
     file_name_open,
     './database-files/database-test/database-channels-test/messages',
@@ -260,7 +270,9 @@ describe('OpenChannel Test', () => {
   };
   const newUser: User = {
     user: 'user1',
+    username: 'user1',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -269,7 +281,9 @@ describe('OpenChannel Test', () => {
   };
   const newUser2: User = {
     user: 'user2',
+    username: 'user2',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -293,15 +307,15 @@ describe('OpenChannel Test', () => {
   };
   db.addUser(newUser);
   db.addChannel(newChannel);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
   const ws: MockIWebSocket = new MockIWebSocket('https://gfchvjbjn');
   const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://ddxtcfvghjbkn'));
   db.joinChannel(newUser.user, newChannel.id);
-  db.addMessage(newMessge);
-  db.addMessage(newPMessage);
-  db.storeAllMessages();
-  it(`doesn't throw an error when open channel is used`, () => {
-    db.saveUsersAndChannels();
+  await db.addMessage(newMessge);
+  await db.addMessage(newPMessage);
+  await db.storeAllMessages();
+  it(`doesn't throw an error when open channel is used`, async () => {
+    await db.saveUsersAndChannels();
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'open' };
     const channel3: ChannelInfo = {
       channelName: 'channel',
@@ -315,19 +329,19 @@ describe('OpenChannel Test', () => {
       user: 'user1',
       action: 'open',
     };
-    db.saveUsersAndChannels();
-    expect(openChannel(channel2, db, ws, cs)).toEqual(true);
-    expect(openChannel(channel3, db, ws, cs)).toEqual(false);
-    expect(openChannel(channel4, db, ws, cs)).toEqual(false);
-    db.removeMessage(newPMessage.M_id, newChannel.id);
-    db.removeMessage(newMessge.M_id, newChannel.id);
+    await db.saveUsersAndChannels();
+    expect(await openChannel(channel2, db, ws, cs)).toEqual(true);
+    expect(await openChannel(channel3, db, ws, cs)).toEqual(false);
+    expect(await openChannel(channel4, db, ws, cs)).toEqual(false);
+    await db.removeMessage(newPMessage.M_id, newChannel.id);
+    await db.removeMessage(newMessge.M_id, newChannel.id);
   });
 });
 
 const identifier = createSeparateFiles(__filename);
 const db = createTestDb('open-encrypted-channel-test' + identifier);
 
-describe('Open encrypted channel', () => {
+describe('Open encrypted channel', async () => {
   // const db: Query = new Query(
   //   file_name_open,
   //   './database-files/database-test/database-channels-test/messages',
@@ -344,7 +358,9 @@ describe('Open encrypted channel', () => {
   };
   const newUser: User = {
     user: 'user1',
+    username: 'user1',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -353,7 +369,9 @@ describe('Open encrypted channel', () => {
   };
   const newUser2: User = {
     user: 'user2',
+    username: 'user2',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -386,15 +404,15 @@ describe('Open encrypted channel', () => {
   };
   db.addUser(newUser);
   db.addChannel(newChannel);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
   const ws: MockIWebSocket = new MockIWebSocket('https://encrypted-channel-test');
   const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://other-encrypted-channel-test'));
   db.joinChannel(newUser.user, newChannel.id);
-  db.addMessage(newMessge);
-  db.addMessage(newPMessage);
-  db.storeAllMessages();
+  await db.addMessage(newMessge);
+  await db.addMessage(newPMessage);
+  await db.storeAllMessages();
 
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
   const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'open' };
   const channel3: ChannelInfo = {
     channelName: 'channel',
@@ -408,18 +426,18 @@ describe('Open encrypted channel', () => {
     user: 'user1',
     action: 'open',
   };
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
 
-  it('fails to open encrypted channel when public keys are not present', () => {
-    expect(openChannel(channel2, db, ws, cs)).toEqual(false);
+  it('fails to open encrypted channel when public keys are not present', async () => {
+    expect(await openChannel(channel2, db, ws, cs)).toEqual(false);
   });
 
-  it(`doesn't throw an error when open channel is used`, () => {
+  it(`doesn't throw an error when open channel is used`, async () => {
     db.addKey(newUser.user, user1Keys.publicKey, 'public');
 
-    expect(openChannel(channel2, db, ws, cs)).toEqual(true);
-    expect(openChannel(channel3, db, ws, cs)).toEqual(false);
-    expect(openChannel(channel4, db, ws, cs)).toEqual(false);
+    expect(await openChannel(channel2, db, ws, cs)).toEqual(true);
+    expect(await openChannel(channel3, db, ws, cs)).toEqual(false);
+    expect(await openChannel(channel4, db, ws, cs)).toEqual(false);
   });
 });
 
@@ -427,7 +445,7 @@ afterAll(() => {
   deleteTestDb('open-encrypted-channel-test' + identifier);
 });
 
-describe('CloseChannel Test', () => {
+describe('CloseChannel Test', async () => {
   const db: Query = new Query(
     file_name_open,
     './database-files/database-test/database-clients-channels',
@@ -443,7 +461,9 @@ describe('CloseChannel Test', () => {
   };
   const newUser: User = {
     user: 'user1',
+    username: 'user1',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -452,7 +472,9 @@ describe('CloseChannel Test', () => {
   };
   const newUser2: User = {
     user: 'user2',
+    username: 'user2',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -461,13 +483,13 @@ describe('CloseChannel Test', () => {
   };
   db.addUser(newUser);
   db.addChannel(newChannel);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
   const channel: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'join' };
   const ws: MockIWebSocket = new MockIWebSocket('https://gfchvbjn');
   const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://ddxtcfghjbkn'));
-  joinChannel(channel, db, ws, cs);
-  it(`doesn't throw an error when user opens channel is used`, () => {
-    db.saveUsersAndChannels();
+  await joinChannel(channel, db, ws, cs);
+  it(`doesn't throw an error when user opens channel is used`, async () => {
+    await db.saveUsersAndChannels();
     const channel2: ChannelInfo = { channelName: 'channel', channelID: 'channelID', user: 'user1', action: 'open' };
     const channel3: ChannelInfo = {
       channelName: 'channel',

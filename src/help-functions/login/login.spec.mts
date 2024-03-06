@@ -5,7 +5,7 @@ import { expect, describe, it, vi, afterAll } from 'vitest';
 import { DummyWebSocket, MockWebSocketServer } from '../../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { typeList, type Register, LoginResponse, Login } from '../type-parsing/protocol-types.mjs';
-import { serverLogin, serverRegister } from './login.mjs';
+import { serverLogin, serverRegister } from './server-login.mjs';
 import path from 'path';
 import { Query } from '../../database/queries.mjs';
 import type { User } from '../../database/interfaces.mjs';
@@ -47,7 +47,9 @@ const wsSpy = vi.spyOn(ws, 'send');
 
 const user1: User = {
   user: '$test1$',
+  username: '$test1$',
   hashed_pass: '123',
+  salt: 'salt',
   channels: [],
   friends: [],
   friend_requests: [],
@@ -59,6 +61,7 @@ const user2: User = {
   user: '$test2$',
   username: '$test2$',
   hashed_pass: '123',
+  salt: 'salt',
   channels: [],
   friends: [],
   friend_requests: [],
@@ -71,19 +74,20 @@ const user2: User = {
 //also, this code is not very complex and can be evaluated by inspection
 //and these functions are not used in the chatserver, so any errors would only cause local (clientside) problems
 
-afterAll(() => {
+afterAll(async () => {
   chatServer.userOffline(user1.user);
   chatServer.userOffline(user2.user);
   db.removeUser(user1.user);
   db.removeUser(user2.user);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
 });
 
 describe('serverRegister', () => {
   const typeNumber = typeList.indexOf('LoginResponse');
   const register1: Register = {
     username: user1.user,
-    password: Number(user1.hashed_pass),
+    password: user1.hashed_pass,
+    salt: 'salt',
     nickname: user1.username,
     publicKey: '',
     privateKey: '',
@@ -91,58 +95,59 @@ describe('serverRegister', () => {
   };
   const register2: Register = {
     username: user2.user,
-    password: Number(user2.hashed_pass),
+    password: user2.hashed_pass,
+    salt: 'salt',
     nickname: user2.username,
     publicKey: '',
     privateKey: '',
     iv: '',
   };
-  it('Register without nickname', () => {
+  it('Register without nickname', async () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
-      success: 'true',
+      success: true,
       message: 'Registration successful, you are logged in.',
     };
     const expected = Buffer.concat([
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    await expect(async () => {
       db.removeUser(user1.user);
-      serverRegister(register1, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+      await serverRegister(register1, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
-  it('Register with nickname', () => {
+  it('Register with nickname', async () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
-      success: 'true',
+      success: true,
       message: 'Registration successful, you are logged in.',
     };
     const expected = Buffer.concat([
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    await expect(async () => {
       db.removeUser(user2.user);
-      serverRegister(register2, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+      await serverRegister(register2, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
-  it('User already exists', () => {
+  it('User already exists', async () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
-      success: 'false',
+      success: false,
       message: 'User already exists.',
     };
     const expected = Buffer.concat([
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    await expect(async () => {
       db.addUser(user1);
-      serverRegister(register1, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+      await serverRegister(register1, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
 });
@@ -159,35 +164,35 @@ describe('serverLogin', () => {
   const typeNumber = typeList.indexOf('LoginResponse');
   const login1: Login = {
     username: user1.user,
-    password: Number(user1.hashed_pass),
+    password: user1.hashed_pass,
   };
-  it('User does not exist', () => {
+  it('User does not exist', async () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'User does not exist.',
     };
     const expected = Buffer.concat([
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    await expect(async () => {
       const login3: Login = {
         username: 'nonexistentuser',
-        password: Number(user1.hashed_pass),
+        password: user1.hashed_pass,
       };
-      serverLogin(login3, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+      await serverLogin(login3, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
-  it('Succesfull login after keys are set', () => {
+  it('Succesfull login after keys are set', async () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     user1.last_seen = yesterday.toUTCString();
     db.addUser(user1);
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'true',
+      success: true,
       message: 'Login successful.',
       privateKey: '',
       iv: '',
@@ -196,16 +201,15 @@ describe('serverLogin', () => {
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-
-    expect(() => {
+    await expect(async () => {
       db.addUser(user1);
       db.addKey(user1.user, '', 'public');
       db.addKey(user1.user, '', 'private');
       db.addKey(user1.user, '', 'iv');
 
       chatServer.userOffline(user1.user);
-      serverLogin(login1, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+      await serverLogin(login1, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
     expect(db.getUser(user1.user)?.last_seen).not.toEqual(user1.last_seen);
 
@@ -213,41 +217,41 @@ describe('serverLogin', () => {
       Math.abs(new Date(db.getUser(user1.user)?.last_seen ?? '').getTime() - new Date(new Date()).getTime()),
     ).toBeLessThan(2001);
   });
-  it('User already logged in', () => {
+  it('User already logged in', async () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'User already logged in.',
     };
     const expected = Buffer.concat([
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
+    await expect(async () => {
       db.addUser(user1);
       chatServer.userOnline(user1.user, ws);
-      serverLogin(login1, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+      await serverLogin(login1, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
-  it('Wrong password', () => {
+  it('Wrong password', async () => {
     db.addUser(user2);
     const login2: Login = {
       username: user2.user,
-      password: 69,
+      password: 'test',
     };
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'Wrong password.',
     };
     const expected = Buffer.concat([
       Buffer.from(String.fromCharCode(typeNumber)),
       Buffer.from(JSON.stringify(loginResponse)),
     ]);
-    expect(() => {
-      serverLogin(login2, chatServer, ws, db);
-    }).toThrow('Send method on mockws not implemented.');
+    await expect(async () => {
+      await serverLogin(login2, chatServer, ws, db);
+    }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
 });

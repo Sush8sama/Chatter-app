@@ -27,7 +27,9 @@ describe('CreateChannel test', () => {
   db.loadUsersAndChannels();
   const testpersoon: User = {
     user: 'testpersoon',
+    username: 'testpersoon',
     hashed_pass: '123',
+    salt: 'salt',
     channels: [],
     friend_requests: [],
     friends: [],
@@ -47,13 +49,13 @@ describe('CreateChannel test', () => {
     action: '',
   };
   const ws: MockIWebSocket = new MockIWebSocket('https://test');
-  it('adds a user and a channel to the database', () => {
+  it('adds a user and a channel to the database', async () => {
     db.loadUsersAndChannels();
     db.addUser(testpersoon);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     db.loadUsersAndChannels();
-    createChannel(newChannel, db, ws);
-    db.saveUsersAndChannels();
+    await createChannel(newChannel, db, ws);
+    await db.saveUsersAndChannels();
     expect(db.getChannel(newChannel.channelID) !== undefined).toEqual(true);
     const channel = db.getChannel(newChannel.channelID);
     if (channel !== undefined) {
@@ -61,24 +63,24 @@ describe('CreateChannel test', () => {
       expect(['testpersoon']).toEqual(currChannelUsers);
     }
   });
-  it(`doesn't creates a channel twice`, () => {
+  it(`doesn't creates a channel twice`, async () => {
     db.loadUsersAndChannels();
-    createChannel(newChannel, db, ws);
-    db.saveUsersAndChannels();
+    await createChannel(newChannel, db, ws);
+    await db.saveUsersAndChannels();
     expect(db.channels.length).toEqual(1);
   });
-  it(`doesn't creates a channel when channelname is too long`, () => {
+  it(`doesn't creates a channel when channelname is too long`, async () => {
     db.loadUsersAndChannels();
     newChannel.channelID = 'sdkghcvjhbzldkbhclzkjbdclkzjbdclkzbdc';
     newChannel.channelName = 'sdkghcvjhbzldkbhclzkjbdclkzjbdclkzbdc';
-    createChannel(newChannel, db, ws);
-    db.saveUsersAndChannels();
+    await createChannel(newChannel, db, ws);
+    await db.saveUsersAndChannels();
     expect(db.channels.length).toEqual(1);
   });
-  it('creates an encrypted channel to the database', () => {
+  it('creates an encrypted channel to the database', async () => {
     db.loadUsersAndChannels();
-    createChannel(encrChannel, db, ws, true);
-    db.saveUsersAndChannels();
+    await createChannel(encrChannel, db, ws, true);
+    await db.saveUsersAndChannels();
     expect(db.getChannel(encrChannel.channelID)).not.toEqual(undefined);
     const channel = db.getChannel(newChannel.channelID);
     if (channel !== undefined) {

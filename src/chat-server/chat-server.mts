@@ -19,6 +19,7 @@ export class ChatServer {
   channels = new Map<ChannelId, ChannelName>();
   users = new Map<string, IWebSocket>(); // email -> ws
   db: Query;
+  isTest: boolean;
 
   /**
    * Create a new chat server.
@@ -26,7 +27,7 @@ export class ChatServer {
    * @param server
    * @param db
    */
-  constructor(server: IWebSocketServer, db: Query = getProductionDb()) {
+  constructor(server: IWebSocketServer, db: Query = getProductionDb(), isTest: boolean = false) {
     this.server = server;
     this.db = db;
     this.ended = new Promise<void>((resolve, _reject) => {
@@ -36,7 +37,11 @@ export class ChatServer {
     this.server.on('connection', (ws: IWebSocket, request: IncomingMessage | string | undefined) =>
       this.onConnection(ws, request),
     );
-    this.server.on('close', () => this.onServerClose());
+    this.onServerStart();
+    this.isTest = isTest;
+    this.server.on('close', () => {
+      this.onServerClose().catch((error) => console.log(error));
+    });
     this.onServerStart();
   }
 
@@ -48,22 +53,25 @@ export class ChatServer {
     debug('WebSocketServer started');
 
     // load the database
+
     this.db.loadUsersAndChannels();
 
     // purge the database every day
     this.db.databasePurge(Array.from(this.users.keys()));
     const everyDay = 1000 * 60 * 60 * 24;
-    setInterval(() => this.db.databasePurge(Array.from(this.users.keys())), everyDay);
+    setInterval(() => {
+      this.db.databasePurge(Array.from(this.users.keys()));
+    }, everyDay);
   }
 
-  onServerClose() {
+  async onServerClose() {
     debug('WebSocketServer closed');
     for (const user of this.users) {
-      clientLogout(user[0], this.db);
+      await clientLogout(user[0], this.db);
       this.userOffline(user[0]);
     }
-    this.db.saveUsersAndChannels();
-    this.db.storeAllMessages();
+    await this.db.saveUsersAndChannels();
+    await this.db.storeAllMessages();
   }
 
   /**
@@ -75,14 +83,17 @@ export class ChatServer {
     const ip = typeof request === 'string' ? request : request?.socket?.remoteAddress ?? '{unknown IP}';
     debug(`Connection from ${ip}, current number of connected clients is ${this.server.clients.size}`);
     // Now install a listener for messages from this client:
-    ws.on('message', (data: RawData, isBinary: boolean) => this.onClientRawMessage(ws, data, isBinary));
+    ws.on('message', (data: RawData, isBinary: boolean) => {
+      this.onClientRawMessage(ws, data, isBinary).catch((error) => console.log(error));
+    });
     ws.on('close', (code: number, reason: Buffer) => this.onClientClose(code, reason));
   }
 
-  onClientRawMessage(ws: IWebSocket, data: RawData, _isBinary: boolean) {
+  async onClientRawMessage(ws: IWebSocket, data: RawData, _isBinary: boolean) {
     debug('Received raw message %o', data);
     // Now do something (parse the message and act accordingly).
-    parseMessageFromClient(data, this, ws);
+    const isAuthenticated = Array.from(this.users.values()).includes(ws);
+    await parseMessageFromClient(data, this, ws, isAuthenticated || this.isTest);
   }
 
   onClientClose(code: number, reason: Buffer) {

@@ -115,6 +115,7 @@ class ViewUsersCommand implements Command {
     }
     const viewUsers: View = View.parse({
       view: 'users',
+      action: '',
       user: '',
       channel: getUserOpenChannel(),
     });
@@ -146,6 +147,7 @@ class ViewJoinedChannelsCommand implements Command {
     }
     const viewChannel: View = View.parse({
       view: 'channels',
+      action: '',
       user: '',
       channel: '',
     });
@@ -548,6 +550,7 @@ class ViewFriendRequestsCommand implements Command {
     }
     const viewFriendRequests: View = View.parse({
       view: 'friend_requests',
+      action: '',
       user: '',
       channel: '',
     });
@@ -576,6 +579,7 @@ class ViewFriendsCommand implements Command {
     }
     const viewFriends: View = View.parse({
       view: 'friends',
+      action: '',
       user: '',
       channel: '',
     });
@@ -662,6 +666,7 @@ class ViewInvitesCommand implements Command {
     }
     const viewInvites: View = View.parse({
       view: 'invites',
+      action: '',
       user: '',
       channel: '',
     });

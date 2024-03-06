@@ -21,6 +21,7 @@ describe('we can give requests to the database that do not break data consistenc
       user: '4',
       username: 'jo',
       hashed_pass: 'wajooo',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -31,6 +32,7 @@ describe('we can give requests to the database that do not break data consistenc
       user: '5',
       username: 'bert',
       hashed_pass: 'wajooo',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -75,6 +77,7 @@ describe('we can give requests to the database that do not break data consistenc
       user: '4',
       username: 'jo',
       hashed_pass: 'wajooo',
+      salt: 'salt',
       channels: [],
       friends: ['5'],
       friend_requests: ['6'],
@@ -85,6 +88,7 @@ describe('we can give requests to the database that do not break data consistenc
       user: '5',
       username: 'bert',
       hashed_pass: 'wajooo',
+      salt: 'salt',
       channels: [],
       friends: ['4'],
       friend_requests: [],
@@ -95,6 +99,7 @@ describe('we can give requests to the database that do not break data consistenc
       user: '6',
       username: 'bert',
       hashed_pass: 'wajooo',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -119,11 +124,12 @@ describe('we can give requests to the database that do not break data consistenc
     expect(db.getUser(user4.user)?.friend_requests).toEqual([]);
   });
 
-  it('stays consistent when a user joins a channel', () => {
+  it('stays consistent when a user joins a channel', async () => {
     const user4: User = {
       user: '4',
       username: 'jo',
       hashed_pass: 'wajooo',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -151,21 +157,23 @@ describe('we can give requests to the database that do not break data consistenc
       user: '4',
       username: 'jo',
       hashed_pass: 'wajooo',
+      salt: 'salt',
       channels: ['123'],
       friends: [],
       friend_requests: [],
       invites: [],
       last_seen: '0811128',
     });
-    db.removeChannel(channelTest.id);
+    await db.removeChannel(channelTest.id);
     db.removeUser(user4.user);
   });
 
-  it('stays consistent when a user leaves a channel', () => {
+  it('stays consistent when a user leaves a channel', async () => {
     const user4: User = {
       user: '4',
       username: 'jo',
       hashed_pass: 'wajooo',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -176,6 +184,7 @@ describe('we can give requests to the database that do not break data consistenc
       user: '5',
       username: 'bert',
       hashed_pass: 'wajooo',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -192,7 +201,7 @@ describe('we can give requests to the database that do not break data consistenc
     db.addUser(user4);
     db.addUser(user5);
     db.addChannel(channelTest);
-    db.leaveChannel(user4.user, channelTest.id);
+    await db.leaveChannel(user4.user, channelTest.id);
     expect(db.getChannel(channelTest.id)).toEqual({
       name: 'channelTest',
       id: '123',
@@ -200,7 +209,7 @@ describe('we can give requests to the database that do not break data consistenc
       messages: [],
       files: [],
     });
-    db.removeChannel(channelTest.id);
+    await db.removeChannel(channelTest.id);
     db.removeUser(user4.user);
     db.removeUser(user5.user);
   });

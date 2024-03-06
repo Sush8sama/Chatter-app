@@ -9,11 +9,12 @@ import type { Query } from '../database/queries.mjs';
  * Creates a new user.
  * Takes a string (userID) and the database as input.
  */
-export function createUser(newUser: string, db: Query) {
-  // TODO: remove?
+export async function createUser(newUser: string, db: Query) {
   const userToAdd: User = {
     user: newUser,
+    username: newUser,
     hashed_pass: 'passwoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -22,5 +23,5 @@ export function createUser(newUser: string, db: Query) {
   };
   db.loadUsersAndChannels();
   db.addUser(userToAdd);
-  db.saveUsersAndChannels();
+  await db.saveUsersAndChannels();
 }

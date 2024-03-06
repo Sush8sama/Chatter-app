@@ -1,7 +1,7 @@
 //@author Hanzhe Wang
 //@author 2023-10-30
 
-import { passwordHash } from './password-hash.mjs';
+import { stringHash } from './stringhash.mjs';
 import { expect, describe, it } from 'vitest';
 
 describe('Passwordhash', () => {
@@ -12,7 +12,7 @@ describe('Passwordhash', () => {
     const hashedpassword2 = 59724094;
 
     // console.log(passwordHash(password2));
-    expect(passwordHash(password1)).equal(hashedpassword1);
-    expect(passwordHash(password2)).equal(hashedpassword2);
+    expect(stringHash(password1)).equal(hashedpassword1);
+    expect(stringHash(password2)).equal(hashedpassword2);
   });
 });

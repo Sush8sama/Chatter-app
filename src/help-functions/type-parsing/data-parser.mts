@@ -21,19 +21,26 @@ import {
   FriendResponse,
   InviteInfo,
   InviteResponse,
+  Salt,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { closeChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
-import { serverLogin, serverRegister } from '../login/login.mjs';
+import { serverLogin, serverRegister } from '../login/server-login.mjs';
 import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
-import { viewChannels, viewFriendRequests, viewFriends, viewInvites, viewUsers } from '../../chat-channel/view.mjs';
-import { acceptFriend, addFriend, removeFriend } from '../friends/friends.mjs';
+import {
+  viewChannels,
+  viewChannelsFriends,
+  viewFriendRequests,
+  viewFriends,
+  viewInvites,
+  viewUsers,
+} from '../../chat-channel/view.mjs';
+import { acceptFriend, addFriend, removeFriend, removeRequest } from '../friends/friends.mjs';
 import { createChannel } from '../../chat-message/create-channel.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
-import { acceptInvite, inviteUser } from '../../chat-channel/invites.mjs';
 import {
   addPublicKeys,
   enableMessaging,
@@ -41,14 +48,21 @@ import {
   getUserOpenChannel,
   getUserPrivateKey,
   getUserSymmetricKey,
-  loginScreen,
   removePublicKeys,
   setUserOpenChannel,
   setUserPrivateKey,
 } from '../../chat-client/chat-client.mjs';
-import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
 import { decryptData } from '../crypto/asymmetric-encryption.mjs';
 import { decryptDataSymmetric } from '../crypto/symmetric-encryption.mjs';
+
+import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
+import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
+import { displayChannelMessage, leaveChannelUI, openChannelUI } from '../../chat-client-ui/ui-channels.mjs';
+import { displayFriendViewMessage, displayFriendMessage } from '../../chat-client-ui/ui-friends.mjs';
+import { displayInviteViewMessage, displayInviteMessage, inviteChannelUI } from '../../chat-client-ui/ui-invites.mjs';
+import { displayLoginMessage, startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
+import { continueLogin } from '../login/login.mjs';
+import { displayMessages } from '../../chat-client-ui/ui-messages.mjs';
 
 /**
  * Send data to the server or client.
@@ -88,10 +102,19 @@ export function preParseMessage(data: RawData): [string, Uint8Array] {
  * Calls the correct function to handle the data.
  * A ChatServer and IWebSocket can be used if needed.
  */
-export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws: IWebSocket | WebSocket) {
+export async function parseMessageFromClient(
+  data: RawData,
+  chatServer: ChatServer,
+  ws: IWebSocket | WebSocket,
+  isAuthenticated: boolean = true,
+) {
   const db = chatServer.db;
   const preParsed = preParseMessage(data);
   const [type, bytes] = preParsed;
+  if (!isAuthenticated && type !== 'Login' && type !== 'Register' && type !== 'Salt') {
+    console.log('User is not authenticated');
+    return;
+  }
   const string = bytes.toString();
   switch (type) {
     /**
@@ -116,12 +139,12 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       return parsed;
     }
     case 'FileSharing': {
-      void handleFileUpload(bytes, chatServer, ws);
+      void (await handleFileUpload(bytes, chatServer, ws));
       return;
     }
     case 'RequestFile': {
       const parsed = RequestFile.parse(JSON.parse(string));
-      handleFileRequest(parsed, chatServer, ws);
+      await handleFileRequest(parsed, chatServer, ws);
       return;
     }
     case 'ChannelInfoSchema': {
@@ -132,19 +155,19 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       }
       switch (channel.action) {
         case 'join':
-          joinChannel(channel, db, ws, chatServer);
+          await joinChannel(channel, db, ws, chatServer);
           break;
         case 'leave':
-          leaveChannel(channel, db, ws, chatServer);
+          await leaveChannel(channel, db, ws, chatServer);
           break;
         case 'create':
-          createChannel(channel, db, ws);
+          await createChannel(channel, db, ws);
           break;
         case 'create_encrypted':
           createChannel(channel, db, ws, true);
           break;
         case 'open':
-          openChannel(channel, db, ws, chatServer);
+          await openChannel(channel, db, ws, chatServer);
           break;
         case 'close':
           closeChannel(channel, db, ws);
@@ -179,19 +202,26 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
           viewInvites(view, db, ws);
           break;
         }
+        case 'channels_friends': {
+          viewChannelsFriends(view, db, ws);
+          break;
+        }
       }
       return;
     }
     case 'InviteInfo': {
       const invite = InviteInfo.parse(JSON.parse(string));
       const currUser = chatServer.getUserByWs(ws);
+
       if (currUser !== undefined) {
         invite.sender = currUser;
       }
       if (invite.action === 'invite') {
-        inviteUser(invite, db, ws, chatServer);
+        await inviteUser(invite, db, ws, chatServer);
       } else if (invite.action === 'accept') {
-        acceptInvite(invite, db, ws, chatServer);
+        await acceptInvite(invite, db, ws, chatServer);
+      } else if (invite.action === 'remove') {
+        await removeInvite(invite, db, ws, chatServer);
       }
       return;
     }
@@ -202,26 +232,40 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
         message.sender = currUser;
       }
       if (message.action === 'send') {
-        handleSendMessage(message, db, chatServer);
+        await handleSendMessage(message, db, chatServer);
       } else if (message.action === 'send_private') {
-        handleSendPrivateMessage(message, db, chatServer, ws);
+        await handleSendPrivateMessage(message, db, chatServer, ws);
       }
       return;
     }
     case 'Login': {
       const parsed = Login.parse(JSON.parse(string));
-      serverLogin(parsed, chatServer, ws, db);
+      await serverLogin(parsed, chatServer, ws, db);
       return;
     }
     case 'Register': {
       const parsed = Register.parse(JSON.parse(string));
-      serverRegister(parsed, chatServer, ws, db);
+      await serverRegister(parsed, chatServer, ws, db);
+      return;
+    }
+    case 'Salt': {
+      const parsed: Salt = Salt.parse(JSON.parse(string));
+      const username = parsed.username;
+      db.loadUsersAndChannels();
+      const user = db.getUser(username);
+      if (user !== undefined) {
+        const s: Salt = { username: username, salt: user.salt };
+        sendData(JSON.stringify(s), 'Salt', ws);
+      } else {
+        const s: Salt = { username: username };
+        sendData(JSON.stringify(s), 'Salt', ws);
+      }
       return;
     }
     case 'LogoutInfo': {
       const user = chatServer.getUserByWs(ws);
       if (user !== undefined) {
-        clientLogout(user, db);
+        await clientLogout(user, db);
         chatServer.userOffline(user);
       }
       return;
@@ -230,7 +274,7 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       const parsed = MessageLookup.parse(JSON.parse(string));
       const currUser = chatServer.getUserByWs(ws);
       if (currUser === undefined) return;
-      messageLookupWithDB(parsed.time, parsed.channel, currUser, db, ws);
+      await messageLookupWithDB(parsed.time, parsed.channel, currUser, db, ws);
       return;
     }
     case 'FriendInfo': {
@@ -241,13 +285,16 @@ export function parseMessageFromClient(data: RawData, chatServer: ChatServer, ws
       }
       switch (friend.action) {
         case 'add':
-          addFriend(friend, db, ws, chatServer);
+          await addFriend(friend, db, ws, chatServer);
           break;
         case 'accept':
-          acceptFriend(friend, db, ws, chatServer);
+          await acceptFriend(friend, db, ws, chatServer);
           break;
         case 'remove':
-          removeFriend(friend, db, ws, chatServer);
+          await removeFriend(friend, db, ws, chatServer);
+          break;
+        case 'remove_request':
+          await removeRequest(friend, db, ws, chatServer);
           break;
       }
       return;
@@ -291,112 +338,50 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'LoginResponse': {
       const parsed: LoginResponse = LoginResponse.parse(JSON.parse(string));
-      switch (parsed.goal) {
-        case 'login':
-          if (parsed.success === 'true') {
-            const encryptedPrivateKey = parsed.privateKey;
-            const IV = parsed.iv;
-            if (encryptedPrivateKey === undefined || IV === undefined) {
-              console.log('Error: no private key or IV found.');
-              return;
-            }
-            const symmetricKey = getUserSymmetricKey();
-            if (symmetricKey === undefined) {
-              console.log('Error: no symmetric key found.');
-              return;
-            }
-            const decryptedPrivateKey = decryptDataSymmetric(
-              symmetricKey,
-              Buffer.from(IV, 'base64'),
-              Buffer.from(encryptedPrivateKey, 'base64'),
-            );
-            setUserPrivateKey(decryptedPrivateKey.toString('utf-8'));
-
-            console.log(`Login succeeded. You are now in main. Type 'help' to see all available commands.\n`);
-            enableMessaging(ws);
-          } else {
-            console.log('Failed to log in. Reason: ' + parsed.message + '\n');
-            loginScreen(ws);
-          }
-          return;
-        case 'register':
-          if (parsed.success === 'true') {
-            console.log(`Registration succeeded. You are now in main. Type 'help' to see all available commands.\n`);
-            enableMessaging(ws);
-          } else {
-            console.log('Failed to register. Reason: ' + parsed.message + '\n');
-            loginScreen(ws);
-          }
-          return;
+      void displayLoginMessage(parsed, ws);
+      return;
+    }
+    case 'Salt': {
+      const parsed: Salt = Salt.parse(JSON.parse(string));
+      if (parsed.salt !== undefined) {
+        void continueLogin(parsed.username, parsed.salt, ws);
+      } else {
+        // user does not exist if salt is undefined
+        console.log('User does not exist. Please try again or register if you do not have an account yet.\n');
+        startScreen(ws);
       }
       return;
     }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
-      switch (parsed.goal) {
-        case 'send_private':
-          console.log('\r' + parsed.message + '\n');
-          process.stdout.write(printUserOpenChannel());
-          return;
-        case 'channel':
-          console.log('\r' + parsed.message + '\n');
-          process.stdout.write(printUserOpenChannel());
-
-          if (parsed.data !== undefined && parsed.data !== null) {
-            // TODO: zod?
-            const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
-            if (parsed.message !== undefined) {
-              const userHasLeft = parsed.message.includes('left channel');
-              if (userHasLeft) {
-                removePublicKeys(publicKeys);
-              } else {
-                addPublicKeys(publicKeys);
-              }
-            }
-          }
-
-          return;
-        case 'open':
-          console.log('\r' + parsed.message + '\n');
-          if (parsed.message !== undefined) {
-            const tmp = parsed.message.split(' ').pop();
-            if (tmp !== undefined && parsed.message.split(' ')[0] !== 'Failed') {
-              const userOpenChannel = tmp.slice(1, tmp.length - 2);
-              setUserOpenChannel(userOpenChannel);
-
-              flushPublicKeys();
-              if (parsed.data !== undefined && parsed.data !== null) {
-                // TODO: zod?
-                const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
-                addPublicKeys(publicKeys);
-              }
-            }
-          }
-          process.stdout.write(printUserOpenChannel());
-          return;
-        case 'close':
-          console.log('\r' + parsed.message + '\n');
-          setUserOpenChannel(undefined);
-          process.stdout.write(printUserOpenChannel());
-          return;
-      }
+      void displayChannelMessage(parsed, ws);
       return;
     }
     case 'ViewResponse': {
       const parsed: ViewResponse = ViewResponse.parse(JSON.parse(string));
       const list = parsed.list;
       switch (parsed.view) {
+        case 'channels_friends': {
+          inviteChannelUI(parsed.list, ws);
+          break;
+        }
         case 'channels': {
-          if (list.length === 0) {
-            console.log('\rYou have not joined any channels.');
+          if (parsed.action === 'open_channel') {
+            openChannelUI(parsed.list, ws);
+          } else if (parsed.action === 'leave_channel') {
+            leaveChannelUI(parsed.list, ws);
           } else {
-            console.log('\rYou have joined the following channels:');
-            for (const channel of list) {
-              console.log(' - ' + channel);
+            if (list.length === 0) {
+              console.log('\rYou have not joined any channels.');
+            } else {
+              console.log('\rYou have joined the following channels:');
+              for (const channel of list) {
+                console.log(' - ' + channel);
+              }
             }
+            console.log('');
+            process.stdout.write(printUserOpenChannel());
           }
-          console.log('');
-          process.stdout.write(printUserOpenChannel());
           break;
         }
         case 'users': {
@@ -409,42 +394,15 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
           break;
         }
         case 'friends': {
-          if (list.length === 0) {
-            console.log('\rYou have no friends.');
-          } else {
-            console.log('\rYou are friends with the following users:');
-            for (const channel of list) {
-              console.log(' - ' + channel);
-            }
-          }
-          console.log('');
-          process.stdout.write(printUserOpenChannel());
+          void displayFriendViewMessage(parsed, ws);
           break;
         }
         case 'friend_requests': {
-          if (list.length === 0) {
-            console.log('\rYou have no friend requests.');
-          } else {
-            console.log('\rYou have friend requests from the following users:');
-            for (const channel of list) {
-              console.log(' - ' + channel);
-            }
-          }
-          console.log('');
-          process.stdout.write(printUserOpenChannel());
+          void displayFriendViewMessage(parsed, ws);
           break;
         }
         case 'invites': {
-          if (list.length === 0) {
-            console.log('\rYou have no invites.');
-          } else {
-            console.log('\rYou have invites from the following users for the following channels:');
-            for (const invite of list) {
-              console.log(' - ' + invite);
-            }
-          }
-          console.log('');
-          process.stdout.write(printUserOpenChannel());
+          void displayInviteViewMessage(parsed, ws);
           break;
         }
       }
@@ -452,51 +410,8 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'MessageResponse': {
       const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
-      let padding: string = '';
-      if (
-        parsed.sender !== undefined &&
-        parsed.message !== undefined &&
-        parsed.sender.length + parsed.message.length + 2 < 22
-      ) {
-        padding = ' '.repeat(22 - parsed.sender.length - parsed.message.length - 2);
-      }
-      let message = parsed.message;
-
-      if (parsed.isEncrypted && message !== '') {
-        // TODO: message should never be able to be empty
-        const privateKey = getUserPrivateKey();
-        if (privateKey !== undefined) {
-          const messageData = Buffer.from(message, 'base64');
-          const decryptedData = decryptData(privateKey, messageData);
-          const decryptedMsg = decryptedData.toString('utf-8');
-          message = decryptedMsg;
-        } else {
-          console.log('Error: no private key found.');
-        }
-      }
-
-      if (parsed.action === 'all') {
-        if (parsed.channel === getUserOpenChannel()) {
-          console.log('\r\x1b[1m%s\x1b[0m', parsed.sender, message, padding);
-        } else {
-          console.log('\rYou have a new message in channel \x1b[1m%s\x1b[0m.', parsed.channel);
-        }
-        console.log('');
-        process.stdout.write(printUserOpenChannel());
-      } else if (parsed.action === 'private') {
-        if (parsed.channel === getUserOpenChannel()) {
-          console.log(`\r\x1b[1m%s\x1b[0m`, parsed.sender, message, padding);
-        } else {
-          console.log('\rYou have a new private message in channel \x1b[1m%s\x1b[0m', parsed.channel);
-        }
-        console.log('');
-        process.stdout.write(printUserOpenChannel());
-      } else if (parsed.action === 'open') {
-        console.log('\r\x1b[1m%s\x1b[0m', parsed.sender, message, padding);
-        console.log('');
-        process.stdout.write(printUserOpenChannel());
-      }
-      return;
+      displayMessages(parsed);
+      break;
     }
     case 'MessageLookupResponse': {
       const parsed: MessageLookupResponse = MessageLookupResponse.parse(JSON.parse(string));
@@ -511,14 +426,12 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));
-      console.log('\r' + parsed.message + '\n');
-      process.stdout.write(printUserOpenChannel());
+      void displayFriendMessage(parsed, ws);
       return;
     }
     case 'InviteResponse': {
       const parsed: InviteResponse = InviteResponse.parse(JSON.parse(string));
-      console.log('\r' + parsed.message + '\n');
-      process.stdout.write(printUserOpenChannel());
+      void displayInviteMessage(parsed, ws);
       return;
     }
     default: {

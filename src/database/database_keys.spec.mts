@@ -11,6 +11,7 @@ const user: User = {
   user: userId,
   username: 'test',
   hashed_pass: 'test',
+  salt: 'salt',
   channels: [],
   friends: [],
   friend_requests: [],
@@ -28,11 +29,11 @@ const channel: Channel = {
   files: [],
 };
 
-beforeAll(() => {
+beforeAll(async () => {
   testDb.addUser(user);
   testDb.addChannel(channel);
   testDb.joinChannel(userId, channelId);
-  testDb.saveUsersAndChannels();
+  await testDb.saveUsersAndChannels();
 });
 
 describe('Handle user keys', () => {

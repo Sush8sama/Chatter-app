@@ -1,0 +1,117 @@
+// @author Luna Mei Baeyens
+// @date 2024-02-22
+
+/**
+ * Clears the screen
+ */
+export function clearScreen() {
+  process.stdout.write(`\x1b[2J`);
+}
+
+/**
+ * Hides the cursor
+ */
+export function hideCursor() {
+  process.stdout.write(`\x1b[?25l`);
+}
+
+/**
+ * Shows the cursor if it was hidden
+ */
+export function showCursor() {
+  process.stdout.write(`\x1b[?25h`);
+}
+/**
+ * Prints the message on a given x and y coördinate
+ * @param x x coördinate of first character of the message
+ * @param y y coördinate on which line the message will show
+ * @param message
+ */
+export function printOnScreenCoördinate(x: number, y: number, message: string) {
+  process.stdout.write(`\x1b[${y};${x}H${message}`);
+}
+
+/**
+ * Returns the correct format of message so it prints in bold
+ */
+export function getBoldMessage(message: string): string {
+  return `\x1b[1m` + message + `\x1b[0m`;
+}
+
+/**
+ * Places the cursor to the top left.
+ */
+export function setCursorTopLeft() {
+  process.stdout.write('\x1b[H');
+}
+
+/**
+ * Places the cursor to the top right.
+ */
+export function setCursorTopRight() {
+  process.stdout.write(`\x1b[1;${process.stdout.columns}H`);
+}
+
+/**
+ * Places the cursor to the bottom left.
+ */
+export function setCursorBottomLeft() {
+  process.stdout.write(`\x1b[${process.stdout.rows};1H`);
+}
+
+/**
+ * Places the cursor to the bottom right.
+ */
+export function setCursorBottomRight() {
+  process.stdout.write(`\x1b[${process.stdout.rows};${process.stdout.columns}H`);
+}
+
+/**
+ * Sets the text itself in a specific color when printing out the message.
+ * @param message string
+ * @param color Available colors: black, red, green, yellow, blue, magenta, cyan, white
+ */
+export function textInColor(message: string, color: string): string {
+  const chosenColor = textColors[color];
+  if (chosenColor !== undefined) {
+    return chosenColor + message + whiteText;
+  } else return message;
+}
+
+/**
+ * Sets the background of text in a specific color when printing out the message.
+ * @param message string
+ * @param color Available colors: black, red, green, yellow, blue, magenta, cyan, white, grey
+ */
+export function textWithBackgroundInColor(message: string, color: string): string {
+  const chosenBackgroundColor = textBackgroundColors[color];
+  if (chosenBackgroundColor !== undefined) {
+    return chosenBackgroundColor + message + greyBackground;
+  } else return message;
+}
+
+export const whiteText = `\x1b[37m`;
+export const greyBackground = `\x1b[49m`;
+
+const textColors: Record<string, string> = {
+  black: `\x1b[30m`,
+  red: `\x1b[31m`,
+  green: `\x1b[32m`,
+  yellow: `\x1b[33m`,
+  blue: `\x1b[34m`,
+  magenta: `\x1b[35m`,
+  cyan: `\x1b[36m`,
+  white: `\x1b[37m`,
+};
+
+const textBackgroundColors: Record<string, string> = {
+  black: `\x1b[40m`,
+  red: `\x1b[41m`,
+  green: `\x1b[42m`,
+  yellow: `\x1b[43m`,
+  blue: `\x1b[44m`,
+  magenta: `\x1b[45m`,
+  cyan: `\x1b[46m`,
+  white: `\x1b[47m`,
+  grey: `\x1b[100m`,
+};

@@ -27,6 +27,7 @@ describe('the database deletes inactive users and channels', () => {
     user: 'user-1@kuleuven.be',
     username: 'user1',
     hashed_pass: '1234',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -75,12 +76,12 @@ describe('the database deletes inactive users and channels', () => {
     message2.time = new Date('06-11-8023').toUTCString();
   }
 
-  it('can delete inactive users', () => {
+  it('can delete inactive users', async () => {
     // add inactive user and 2 channels in which the user is located
     db.addUser(purgingTestUser);
     db.addChannel(purgingTestChannel1);
     db.addChannel(purgingTestChannel2);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
     db.databasePurge([]);
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
@@ -90,18 +91,18 @@ describe('the database deletes inactive users and channels', () => {
         expect(userID).not.toEqual(purgingTestUser.user);
       }
     }
-    db.removeChannel(purgingTestChannel1.id);
-    db.removeChannel(purgingTestChannel2.id);
-    db.saveUsersAndChannels();
+    await db.removeChannel(purgingTestChannel1.id);
+    await db.removeChannel(purgingTestChannel2.id);
+    await db.saveUsersAndChannels();
   });
 
-  it('can delete inactive channels and its messages', () => {
+  it('can delete inactive channels and its messages', async () => {
     // add inactive channel with 2 messages
     db.addChannel(inactiveChannel);
-    db.addMessage(message1);
-    db.addMessage(message2);
-    db.saveUsersAndChannels();
-    db.storeAllMessages();
+    await db.addMessage(message1);
+    await db.addMessage(message2);
+    await db.saveUsersAndChannels();
+    await db.storeAllMessages();
     db.databasePurge([]);
     const database = fs.readFileSync(file_name, 'utf-8');
     const databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
@@ -110,6 +111,6 @@ describe('the database deletes inactive users and channels', () => {
       expect(channel).not.toEqual(inactiveChannel);
     }
     expect(fs.existsSync(file_name_message)).toEqual(false);
-    db.saveUsersAndChannels();
+    await db.saveUsersAndChannels();
   });
 });
