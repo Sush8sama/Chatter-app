@@ -22,7 +22,7 @@ import {
   MessageResponse,
   View,
 } from '../help-functions/type-parsing/protocol-types.mjs';
-import { downloadFile, sendFile } from './ui-files.mjs';
+import { sendFileChannel, viewDownloadedFiles } from './ui-files.mjs';
 import { lookup } from './ui-lookup.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { menu } from './ui-menu.mjs';
@@ -145,8 +145,8 @@ export function displayMessages(parsed: MessageResponse) {
 export function handleChannelOptions(channel: string | undefined, ws: WebSocket) {
   const message = 'Do you want to send or download files, lookup messages, view users or close channel?';
   const options: Option[] = [
-    { label: ' Send file ', action: () => sendFile(ws) },
-    { label: ' Download file ', action: () => downloadFile(ws) },
+    { label: ' Send file ', action: () => void sendFileChannel(channel, ws) },
+    { label: ' Download file ', action: () => viewDownloadedFiles(channel, ws) },
     { label: ' Lookup ', action: () => lookup(ws) },
     { label: ' View users ', action: () => handleViewUsers(channel, ws) },
     { label: ' Close channel ', action: () => menu(ws) },

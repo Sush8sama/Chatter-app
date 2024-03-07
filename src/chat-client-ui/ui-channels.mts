@@ -16,17 +16,17 @@ import { ChannelInfoSchema, ChannelResponse, View } from '../help-functions/type
 export function channels(ws: WebSocket) {
   const message = 'Do you want to open, create, join or leave a channel?';
   const options: Option[] = [
-    { label: ' Open channel ', action: () => void getChannelUI('open_channel', ws) },
+    { label: ' Open channel ', action: () => void getChannelsUI('open_channel', ws) },
     { label: ' Create channel ', action: () => void createChannelUI(ws) },
     { label: ' Join channel ', action: () => void joinChannelUI(ws) },
-    { label: ' Leave channel ', action: () => void getChannelUI('leave_channel', ws) },
+    { label: ' Leave channel ', action: () => void getChannelsUI('leave_channel', ws) },
   ];
   const escape: Option = { label: ' Back to menu ', action: () => void menu(ws) };
 
   void createMenu(message, options, escape, ws);
 }
 
-function getChannelUI(action: string, ws: WebSocket) {
+function getChannelsUI(action: string, ws: WebSocket) {
   const view: View = View.parse({
     view: 'channels',
     action: action,

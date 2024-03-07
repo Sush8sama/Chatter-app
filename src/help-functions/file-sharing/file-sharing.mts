@@ -176,14 +176,14 @@ export async function handleFileUpload(
     M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
     time: new Date(Date.now()).toUTCString(),
     sender: userId,
-    msg: `shared ${fileSharing.fileName}, type "download_file ${fileId}" to download the file`,
+    msg: `shared ${fileSharing.fileName}`,
     channel: fileSharing.to,
     to: '',
-    action: 'send',
+    action: 'file',
   });
   await db.saveUsersAndChannels();
   console.log('file saved with id: ' + fileId);
-  if (sendMessage) await handleSendMessage(message, db, chatServer);
+  if (sendMessage) await handleSendMessage(message, 'files', db, chatServer);
 }
 
 /**
