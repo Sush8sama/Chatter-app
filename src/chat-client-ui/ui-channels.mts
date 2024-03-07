@@ -68,6 +68,10 @@ async function createChannelUI(ws: WebSocket) {
     user: '',
     action: 'create',
   });
+  const isEncrypted = await rl.question('Do you want to encrypt the channel? (y/n): ');
+  if (isEncrypted === 'y') {
+    channel.action = 'create_encrypted';
+  }
   rl.close();
   clearScreen();
   sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);

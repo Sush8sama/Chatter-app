@@ -13,11 +13,11 @@ import {
   textWithBackgroundInColor,
 } from './ui-commands.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
-import { getUserOpenChannel, getUserPrivateKey } from '../chat-client/chat-client.mjs';
+import { getPublicKeys, getUserOpenChannel, getUserPrivateKey, isEncryptedChannel } from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { ChannelInfoSchema, MessageInfo, MessageResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import * as os from 'os';
-import { decryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
+import { decryptData, encryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
 
 let enterPressed = false;
 
@@ -62,11 +62,23 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
     });
     sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
   } else if (getUserOpenChannel() !== undefined) {
+    let msg: string | [string, string][] = message;
+    if (isEncryptedChannel()) {
+      const inputData = Buffer.from(msg);
+      const encrypted = new Map<string, string>();
+      const publicKeys = getPublicKeys();
+      for (const [userId, publicKey] of publicKeys) {
+        const encryptedData = encryptData(publicKey, inputData);
+        const encryptedMsg = encryptedData.toString('base64');
+        encrypted.set(userId, encryptedMsg);
+      }
+      msg = Array.from(encrypted.entries());
+    }
     const messageInfo: MessageInfo = MessageInfo.parse({
       M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
       time: new Date(Date.now()).toUTCString(),
       sender: '',
-      msg: message,
+      msg: msg,
       channel: getUserOpenChannel(),
       to: '',
       action: 'send',
