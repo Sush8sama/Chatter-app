@@ -29,6 +29,18 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
   }
 }
 
+export async function displaySendError(channel: string, msg: string, ws: WebSocket) {
+  const rlPromise = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  console.log(`\rThe file you provided didn't meet the correct criteria.\n`);
+  await rlPromise.question('Press enter to go back to the channel\n');
+  rlPromise.close();
+  handleOpenChannel(channel, ws);
+}
+
 export function viewDownloadedFiles(channel: string | undefined, ws: WebSocket) {
   if (channel !== undefined) {
     const viewDownloads: View = View.parse({

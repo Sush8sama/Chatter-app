@@ -19,6 +19,7 @@ import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { generateRandomFileId, getProjectDirectory } from '../../database/db-helper.mjs';
 import { handleSendMessage } from '../../chat-message/messages.mjs';
+import { displaySendError } from '../../chat-client-ui/ui-files.mjs';
 
 /**
  * Convert a byte list to a string.
@@ -117,7 +118,7 @@ export async function sendFile(channelId: ChannelId, filePath: string, ws: WebSo
   // check if file exists
   const exists = existsSync(filePath);
   if (!exists) {
-    console.log('Could not open file');
+    void displaySendError(channelId, 'Could not open file', ws);
     return;
   }
   const textFileStream: ReadStream | undefined = await new Promise((resolve) => {
@@ -176,7 +177,7 @@ export async function handleFileUpload(
     M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
     time: new Date(Date.now()).toUTCString(),
     sender: userId,
-    msg: `shared ${fileSharing.fileName}`,
+    msg: `shared ${fileSharing.fileName} with fileID ${fileId}`,
     channel: fileSharing.to,
     to: '',
     action: 'file',
