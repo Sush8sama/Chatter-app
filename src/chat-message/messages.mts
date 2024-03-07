@@ -7,6 +7,7 @@ import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { ChannelResponse, MessageInfo, type MessageResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import type { ChatServer } from '../chat-server/chat-server.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
+import { showAllChannelMessages } from '../chat-channel/channels.mjs';
 
 export const availableColors: string[] = [
   '\x1b[34m',
@@ -46,7 +47,7 @@ export async function handleSendMessage(message: MessageInfo, db: Query, chatSer
       channel: channel_of_message.id,
     };
     await fixChannels(newMessage, db, channel_of_message);
-    sendToAllUsersInChannel(message, db, chatServer);
+    await sendToAllUsersInChannel(message, db, chatServer);
   }
 }
 
@@ -123,43 +124,43 @@ async function fixChannels(newMessage: Message, db: Query, channel_of_message: C
   await db.saveUsersAndChannels();
 }
 
-function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
+async function sendToAllUsersInChannel(message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
-  let nickname = '';
-  const currUser = db.getUser(message.sender);
-  if (currUser !== undefined && currUser.username !== undefined) {
-    nickname = currUser.username;
-  } else {
-    nickname = message.sender;
-  }
-  let color: string = white;
-  const currChannel = db.getChannel(message.channel);
-  if (currChannel !== undefined) {
-    const tmp = availableColors[currChannel.users.indexOf(message.sender) % availableColors.length];
-    if (tmp !== undefined) {
-      color = tmp;
-    }
-  }
-  const response: MessageResponse = {
-    goal: 'all',
-    sender: color + nickname + ':' + white,
-    channel: message.channel,
-    message: message.msg,
-  };
-
+  // let nickname = '';
+  // const currUser = db.getUser(message.sender);
+  // if (currUser !== undefined && currUser.username !== undefined) {
+  //   nickname = currUser.username;
+  // } else {
+  //   nickname = message.sender;
+  // }
+  // let color: string = white;
+  // const currChannel = db.getChannel(message.channel);
+  // if (currChannel !== undefined) {
+  //   const tmp = availableColors[currChannel.users.indexOf(message.sender) % availableColors.length];
+  //   if (tmp !== undefined) {
+  //     color = tmp;
+  //   }
+  // }
+  // const response: MessageResponse = {
+  //   goal: 'all',
+  //   sender: color + nickname + ':' + white,
+  //   channel: message.channel,
+  //   message: message.msg,
+  // };
   const channel = db.getChannel(message.channel);
   if (channel !== undefined) {
     const channelUsers = channel.users;
     for (const user of channelUsers) {
-      if (user === message.sender) {
-        response.goal = 'you';
-      } else {
-        response.goal = 'all';
-      }
-      const client_ws = chatServer.getUserById(user);
-      if (client_ws !== undefined) {
-        sendData(JSON.stringify(response), 'MessageResponse', client_ws);
-      }
+      await showAllChannelMessages(user, channel, db, chatServer);
+      // if (user === message.sender) {
+      //   response.goal = 'you';
+      // } else {
+      //   response.goal = 'all';
+      // }
+      // const client_ws = chatServer.getUserById(user);
+      // if (client_ws !== undefined) {
+      //   sendData(JSON.stringify(response), 'MessageResponse', client_ws);
+      // }
     }
   }
 }

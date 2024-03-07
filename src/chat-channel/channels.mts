@@ -20,6 +20,43 @@ interface OpenedChannel {
   [user: string]: { channel: string };
 }
 
+/**
+ * Creates a new channel.
+ * Takes ChannelInfo, database and IWebSocket of user who creates channel as input.
+ */
+export async function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
+  db.loadUsersAndChannels();
+  const response: ChannelResponse = {
+    goal: 'channel',
+    message: '',
+  };
+  const oldChannel = db.getChannel(channel.channelID);
+  if (oldChannel === undefined) {
+    if (channel.channelName.length <= 20 && channel.channelName.length !== 0) {
+      const newChannel: Channel = {
+        name: channel.channelName,
+        id: channel.channelID,
+        users: [channel.user],
+        messages: [],
+        files: [],
+      };
+      db.addChannel(newChannel);
+      response.message = `Succesfully created and joined channel '${channel.channelName}'.`;
+    } else if (channel.channelName.length <= 20) {
+      response.message =
+        `Failed to create channel '` +
+        channel.channelName +
+        `'. Reason: channel name is too long (max. 20 characters).`;
+    } else if (channel.channelName.length === 0) {
+      response.message = `Failed to create channel '` + channel.channelName + `'. Reason: channel name is empty.`;
+    }
+  } else {
+    response.message = `Failed to create channel '` + channel.channelName + `'. Reason: channel already exists.`;
+  }
+  sendData(JSON.stringify(response), 'ChannelResponse', ws);
+  await db.saveUsersAndChannels();
+}
+
 const userOpenedChannel: OpenedChannel = {};
 
 /**
@@ -194,8 +231,8 @@ function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer
   }
 }
 
-async function showAllChannelMessages(user: string, channel: Channel, db: Query, chatServer: ChatServer) {
-  const messages = await db.loadMessagesFrom(channel.id, 100);
+export async function showAllChannelMessages(user: string, channel: Channel, db: Query, chatServer: ChatServer) {
+  const messages = await db.loadMessagesFrom(channel.id, 30);
   if (messages !== undefined && messages.length > 0) {
     for (const message of messages) {
       if (message.to === undefined) {

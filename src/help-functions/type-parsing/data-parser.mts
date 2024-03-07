@@ -25,7 +25,7 @@ import {
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
-import { closeChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
+import { closeChannel, createChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
 import { serverLogin, serverRegister } from '../login/server-login.mjs';
 import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
@@ -39,7 +39,6 @@ import {
   viewUsers,
 } from '../../chat-channel/view.mjs';
 import { acceptFriend, addFriend, removeFriend, removeRequest } from '../friends/friends.mjs';
-import { createChannel } from '../../chat-message/create-channel.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
 import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';

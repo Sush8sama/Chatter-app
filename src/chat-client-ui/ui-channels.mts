@@ -63,15 +63,19 @@ async function createChannelUI(ws: WebSocket) {
     terminal: true,
   });
   const channelName = await rl.question('Please enter a channel name (max 20 characters): ');
-  const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
-    channelName: channelName,
-    channelID: channelName,
-    user: '',
-    action: 'create',
-  });
-  rl.close();
-  clearScreen();
-  sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
+  if (channelName === '') {
+    channels(ws);
+  } else {
+    const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
+      channelName: channelName,
+      channelID: channelName,
+      user: '',
+      action: 'create',
+    });
+    rl.close();
+    clearScreen();
+    sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
+  }
 }
 
 async function joinChannelUI(ws: WebSocket) {
@@ -127,7 +131,7 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     channels(ws);
   }
   if (response.goal === 'open') {
-    console.log('\r' + response.message + '\n');
+    // console.log('\r' + response.message + '\n');
     if (response.message !== undefined) {
       const tmp = response.message.split(' ').pop();
       if (tmp !== undefined && response.message.split(' ')[0] !== 'Failed') {

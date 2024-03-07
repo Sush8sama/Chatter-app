@@ -2,7 +2,7 @@
 // @date 2023-11-20
 
 import { it, describe, expect, afterAll } from 'vitest';
-import { joinChannel, type ChannelInfo, leaveChannel, openChannel, closeChannel } from './channels.mjs';
+import { joinChannel, type ChannelInfo, leaveChannel, openChannel, closeChannel, createChannel } from './channels.mjs';
 import { Query } from '../database/queries.mjs';
 import type { Channel, Message, User } from '../database/interfaces.mjs';
 import * as fs from 'fs';
@@ -21,6 +21,70 @@ if (__filename.endsWith('.mjs')) {
 } else {
   file_name_open = './database-files/database-test/database-channels-test/database-clients-channels-leaveTest-mts.json';
 }
+
+let file_name: string;
+if (__filename.endsWith('.mjs')) {
+  file_name =
+    './database-files/database-test/database-channels-test/database-clients-channels-createChannelTest-mjs.json';
+} else {
+  file_name =
+    './database-files/database-test/database-channels-test/database-clients-channels-createChannelTest-mts.json';
+}
+
+describe('CreateChannel test', () => {
+  const db: Query = new Query(
+    file_name,
+    './database-files/database-test/database-messages-test-js',
+    './database-files/database-test/database-files-shared-js',
+  );
+  db.loadUsersAndChannels();
+  const testpersoon: User = {
+    user: 'testpersoon',
+    username: 'testpersoon',
+    hashed_pass: '123',
+    salt: 'salt',
+    channels: [],
+    friend_requests: [],
+    friends: [],
+    invites: [],
+    last_seen: '',
+  };
+  const newChannel: ChannelInfo = {
+    channelName: 'channel',
+    channelID: 'channelID',
+    user: testpersoon.user,
+    action: '',
+  };
+  const ws: MockIWebSocket = new MockIWebSocket('https://test');
+  it('adds a user and a channel to the database', async () => {
+    db.loadUsersAndChannels();
+    db.addUser(testpersoon);
+    await db.saveUsersAndChannels();
+    db.loadUsersAndChannels();
+    await createChannel(newChannel, db, ws);
+    await db.saveUsersAndChannels();
+    expect(db.getChannel(newChannel.channelID) !== undefined).toEqual(true);
+    const channel = db.getChannel(newChannel.channelID);
+    if (channel !== undefined) {
+      const currChannelUsers = channel.users;
+      expect(['testpersoon']).toEqual(currChannelUsers);
+    }
+  });
+  it(`doesn't creates a channel twice`, async () => {
+    db.loadUsersAndChannels();
+    await createChannel(newChannel, db, ws);
+    await db.saveUsersAndChannels();
+    expect(db.channels.length).toEqual(1);
+  });
+  it(`doesn't creates a channel when channelname is too long`, async () => {
+    db.loadUsersAndChannels();
+    newChannel.channelID = 'sdkghcvjhbzldkbhclzkjbdclkzjbdclkzbdc';
+    newChannel.channelName = 'sdkghcvjhbzldkbhclzkjbdclkzjbdclkzbdc';
+    await createChannel(newChannel, db, ws);
+    await db.saveUsersAndChannels();
+    expect(db.channels.length).toEqual(1);
+  });
+});
 
 describe('JoinChannel test', () => {
   const db: Query = new Query(
@@ -341,4 +405,10 @@ afterAll(() => {
   if (fs.existsSync('./database-files/database-test/database-channels-test/messages/channelID.json')) {
     fs.unlinkSync('./database-files/database-test/database-channels-test/messages/channelID.json');
   }
+  const originalContent = {
+    clients: [],
+    channels: [],
+  };
+  const filePath = file_name;
+  fs.writeFileSync(filePath, JSON.stringify(originalContent, null, 2));
 });
