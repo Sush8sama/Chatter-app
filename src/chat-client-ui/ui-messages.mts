@@ -117,10 +117,9 @@ export function displayMessages(parsed: MessageResponse) {
       console.log('Error: no private key found.');
     }
   }
-  // if (getUserOpenChannel() === parsed.channel && (parsed.action === 'all' || parsed.action === 'open')) {
-  // if (parsed.goal === 'all') {
-  //   console.log('\n');
-  // }
+  if (parsed.goal === 'all') {
+    console.log('\n');
+  }
   if (getUserOpenChannel() === parsed.channel || parsed.goal === 'open') {
     const messagePadding = process.stdout.columns - parsed.sender.length + 9;
     if ((os.platform() === 'darwin' || os.platform() === 'linux') && parsed.goal === 'you') {
