@@ -44,13 +44,14 @@ export function openChannelUI(list: string[], ws: WebSocket) {
   void createList(message, list, options, escape, ws);
 }
 
-function handleOpenChannel(channel: string, ws: WebSocket) {
+export function handleOpenChannel(channel: string, ws: WebSocket) {
   const channelInfo: ChannelInfoSchema = ChannelInfoSchema.parse({
     channelName: channel,
     channelID: channel,
     user: '',
     action: 'open',
   });
+  clearScreen();
   sendData(JSON.stringify(channelInfo), 'ChannelInfoSchema', ws);
 }
 
@@ -115,9 +116,10 @@ function handleLeaveChannel(channel: string, ws: WebSocket) {
 }
 
 export async function displayChannelMessage(response: ChannelResponse, ws: WebSocket) {
-  if (response.goal === 'channel') {
+  if (response.goal === 'channel' || response.goal === 'close') {
     setCursorTopLeft();
     hideCursor();
+    setUserOpenChannel(undefined);
     const rlPromise = readlinePromise.createInterface({
       input: process.stdin,
       output: process.stdout,
@@ -141,7 +143,8 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     await rlPromise.question('Press enter to go back to the menu\n');
     rlPromise.close();
     channels(ws);
-  } else if (response.goal === 'open') {
+  }
+  if (response.goal === 'open') {
     console.log('\r' + response.message + '\n');
     if (response.message !== undefined) {
       const tmp = response.message.split(' ').pop();
@@ -158,18 +161,5 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     }
     process.stdout.write(printUserOpenChannel());
     void sendMessages(ws);
-  } else if (response.goal === 'close') {
-    setCursorTopLeft();
-    hideCursor();
-    setUserOpenChannel(undefined);
-    const rlPromiseTwo = readlinePromise.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    });
-    console.log(response.message + '\n');
-    await rlPromiseTwo.question('Press enter to go back to the menu\n');
-    rlPromiseTwo.close();
-    channels(ws);
   }
 }

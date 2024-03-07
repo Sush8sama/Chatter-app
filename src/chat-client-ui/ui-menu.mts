@@ -7,13 +7,15 @@ import { friends } from './ui-friends.mjs';
 import { invites } from './ui-invites.mjs';
 import { type Option, createMenu } from './ui-utils.mjs';
 import { clientStop } from '../chat-client/chat-client.mjs';
+import { notifications } from './ui-notifications.mjs';
 
 export function menu(ws: WebSocket) {
   const message = 'Welcome in the menu, please choose an option.';
   const options: Option[] = [
-    { label: ' Channels ', action: () => void channels(ws) },
-    { label: ' Friends ', action: () => void friends(ws) },
-    { label: ' Invites ', action: () => void invites(ws) },
+    { label: ' Channels ', action: () => channels(ws) },
+    { label: ' Friends ', action: () => friends(ws) },
+    { label: ' Invites ', action: () => invites(ws) },
+    { label: ' Notifications ', action: () => notifications(ws) },
   ];
   const escape: Option = { label: ' Logout ', action: () => clientStop(ws) };
 

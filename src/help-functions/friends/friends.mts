@@ -34,6 +34,11 @@ export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, 
         goal: 'addFriend',
         message: `Failed to send friend request to user '${request.receiver}'. Reason: already sent a friend request.`,
       };
+    } else if (receiver.user === sender.user) {
+      response = {
+        goal: 'addFriend',
+        message: `You can't send a friend request to yourself.`,
+      };
     } else {
       receiver.friend_requests.push(sender.user);
       db.updateUser(receiver);
@@ -42,7 +47,7 @@ export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, 
         goal: 'addFriend',
         message: `Succesfully sent friend request to '${request.receiver}'.`,
       };
-      // sendToFriend(request, db, cs);
+      sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
@@ -75,7 +80,7 @@ export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocke
         goal: 'acceptFriend',
         message: `You and '${request.receiver}' are now friends.`,
       };
-      // sendToFriend(request, db, cs);
+      sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
@@ -107,7 +112,7 @@ export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocke
         goal: 'removeFriend',
         message: `You and '${request.receiver}' are no longer friends.`,
       };
-      // sendToFriend(request, db, cs);
+      sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
@@ -141,9 +146,9 @@ export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSock
       await db.saveUsersAndChannels();
       response = {
         goal: 'removeFriendRequest',
-        message: `You don't have a friend request from '${request.receiver}' anymore.`,
+        message: `Succesfully removed the friend request from '${request.receiver}'.`,
       };
-      // sendToFriend(request, db, cs);
+      sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
@@ -153,14 +158,14 @@ function sendToFriend(request: FriendInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
   let message = '';
   if (request.action === 'add') {
-    message = `'${request.sender}' sent you a friend request. Type 'accept_friend ${request.sender}' to be friends.`;
+    message = `'${request.sender}' sent you a friend request.`;
   } else if (request.action === 'accept') {
-    message = `'${request.sender}' accepted your friend request. You are now friends.`;
+    message = `'${request.sender}' accepted your friend request.`;
   } else if (request.action === 'remove') {
-    message = `'${request.sender}' removed you as a friend. You are no longer friends`;
+    message = `'${request.sender}' removed you as a friend.`;
   }
   const response: FriendResponse = {
-    goal: 'friend',
+    goal: 'friendResponse',
     message: message,
   };
   const client_ws = chatServer.getUserById(request.receiver);

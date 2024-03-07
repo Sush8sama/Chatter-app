@@ -48,7 +48,7 @@ export async function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IW
         goal: 'channel',
         message: `You joined channel '` + channelRequest.channelName + `'.`,
       };
-      // sendToAllJoinedUsers(channelRequest, db, chatServer);
+      sendToAllJoinedUsers(channelRequest, db, chatServer);
     } else {
       response = {
         goal: 'channel',
@@ -91,7 +91,7 @@ export async function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: I
           await db.saveUsersAndChannels();
         }
       }
-      // sendToAllJoinedUsers(channelRequest, db, chatServer);
+      sendToAllJoinedUsers(channelRequest, db, chatServer);
       response.message = `You left channel '` + channelRequest.channelName + `'.`;
     }
   } else {
@@ -190,9 +190,8 @@ function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer
   } else if (channelRequest.action === 'leave') {
     message = `'${channelRequest.user}' left channel '${channelRequest.channelName}'.`;
   }
-
   const response: ChannelResponse = {
-    goal: 'channel',
+    goal: 'allUsers',
     message: message,
   };
 
@@ -271,7 +270,7 @@ function sendOpenChannelMessages(user: string, message: MessageInfo, db: Query, 
     currSender = color + nickname + ':' + white;
   }
   const response: MessageResponse = {
-    action: 'open',
+    goal: 'open',
     sender: currSender,
     channel: message.channel,
     message: '',

@@ -126,7 +126,7 @@ export const LoginInfo = z.string();
 export type LoginInfo = z.infer<typeof LogoutInfo>;
 
 export const MessageResponse = z.object({
-  action: z.string(),
+  goal: z.string(),
   sender: z.string(),
   channel: z.string(),
   message: z.string(),

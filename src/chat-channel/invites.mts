@@ -51,7 +51,7 @@ export async function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket,
       goal: 'inviteFriend',
       message: `Succesfully sent invite to '${request.receiver}'.`,
     };
-    // sendInviteToFriend(request, db, cs);
+    sendInviteToFriend(request, db, cs);
     sendData(JSON.stringify(response), 'InviteResponse', ws);
   }
 }
@@ -96,8 +96,7 @@ export async function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocke
         goal: 'accept',
         message: `You accepted the invite for channel '${request.channel}'.`,
       };
-      // sendData(JSON.stringify(response), 'InviteResponse', ws);
-      // sendInviteToFriend(request, db, cs);
+      sendInviteToFriend(request, db, cs);
       const channelInfo: ChannelInfo = {
         channelName: channel.name,
         channelID: channel.id,
@@ -144,7 +143,7 @@ export async function removeInvite(request: InviteInfo, db: Query, ws: IWebSocke
         message: `You removed the invite for channel '${request.channel}'.`,
       };
       sendData(JSON.stringify(response), 'InviteResponse', ws);
-      // sendInviteToFriend(request, db, cs);
+      sendInviteToFriend(request, db, cs);
       return;
     }
   }
@@ -154,14 +153,14 @@ function sendInviteToFriend(request: InviteInfo, db: Query, chatServer: ChatServ
   db.loadUsersAndChannels();
   let message = '';
   if (request.action === 'invite') {
-    message = `'${request.sender}' sent you an invite to join channel '${request.channel}'. Type 'accept_invite ${request.channel}' to accept the invite.`;
+    message = `'${request.sender}' sent you an invite to join channel '${request.channel}'.`;
   } else if (request.action === 'accept') {
     message = `'${request.sender}' accepted your invite for channel '${request.channel}'.`;
   } else if (request.action === 'remove') {
     message = `'${request.sender}' removed your invite for channel '${request.channel}'.`;
   }
   const response: InviteResponse = {
-    goal: 'invite',
+    goal: 'inviteResponse',
     message: message,
   };
   const client_ws = chatServer.getUserById(request.receiver);
