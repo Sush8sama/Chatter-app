@@ -13,7 +13,12 @@ import {
   textWithBackgroundInColor,
 } from './ui-commands.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
-import { getPublicKeys, getUserOpenChannel, getUserPrivateKey, isEncryptedChannel } from '../chat-client/chat-client.mjs';
+import {
+  getPublicKeys,
+  getUserOpenChannel,
+  getUserPrivateKey,
+  isEncryptedChannel,
+} from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import {
   ChannelInfoSchema,
@@ -113,9 +118,9 @@ export function displayMessages(parsed: MessageResponse) {
     }
   }
   // if (getUserOpenChannel() === parsed.channel && (parsed.action === 'all' || parsed.action === 'open')) {
-  if (parsed.goal === 'all') {
-    console.log('\n');
-  }
+  // if (parsed.goal === 'all') {
+  //   console.log('\n');
+  // }
   if (getUserOpenChannel() === parsed.channel || parsed.goal === 'open') {
     const messagePadding = process.stdout.columns - parsed.sender.length + 9;
     if ((os.platform() === 'darwin' || os.platform() === 'linux') && parsed.goal === 'you') {

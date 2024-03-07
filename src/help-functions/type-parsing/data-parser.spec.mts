@@ -274,7 +274,7 @@ describe('Case tests', () => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(messageResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('You have a new notification.');
+    expect(consoleSpy).toHaveBeenCalledWith('You have a new notification.'.padEnd(process.stdout.columns));
   });
   it('throws error when no case is found', async () => {
     await expect(async () => {

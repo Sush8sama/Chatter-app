@@ -1,11 +1,8 @@
 import WebSocket from 'ws';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-// import { connect } from '../help-functions/login/login.mjs';
 import { clearScreen, setCursorTopLeft, showCursor } from '../chat-client-ui/ui-commands.mjs';
 import { menu } from '../chat-client-ui/ui-menu.mjs';
-import { sendUserMessages } from './chat-client-send-messages.mjs';
 
-// import { sendUserMessages } from './chat-client-send-messages.mjs';
 let userOpenChannel: string | undefined;
 let channelUserPublicKeys: Map<string, string> = new Map();
 let userPrivateKey: string | undefined;
@@ -74,10 +71,18 @@ export function getUserPrivateKey(): string | undefined {
   return userPrivateKey;
 }
 
+/**
+ * Return the user's symmetric key for encrypting messages.
+ * @returns the user's symmetric key in a Buffer
+ */
 export function getUserSymmetricKey(): Buffer | undefined {
   return userSymmetricKey;
 }
 
+/**
+ * Initialize the user's symmetric key when logging in.
+ * @param key the user's symmetric key in a Buffer
+ */
 export function setUserSymmetricKey(key: Buffer) {
   userSymmetricKey = key;
 }

@@ -50,7 +50,7 @@ import { displayInviteViewMessage, displayInviteMessage, inviteChannelUI } from 
 import { displayLoginMessage, startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
 import { continueLogin } from '../login/login.mjs';
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
-import { getUserOpenChannel } from '../../chat-client/chat-client.mjs';
+import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
 
 /**
@@ -345,6 +345,19 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
       if (parsed.goal === 'allUsers') {
         displayNotification(parsed, ws);
+
+        if (parsed.data !== undefined && parsed.data !== null) {
+          // TODO: zod?
+          const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
+          if (parsed.message !== undefined) {
+            const userHasLeft = parsed.message.includes('left channel');
+            if (userHasLeft) {
+              removePublicKeys(publicKeys);
+            } else {
+              addPublicKeys(publicKeys);
+            }
+          }
+        }
       }
       void displayChannelMessage(parsed, ws);
       return;

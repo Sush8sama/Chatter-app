@@ -4,7 +4,7 @@
 import { expect, describe, it, beforeEach } from 'vitest';
 import type { User, Channel } from './interfaces.mjs';
 import { Query } from './queries.mjs';
-import { readFileSync, existsSync, readFile } from 'fs';
+import { existsSync, readFile } from 'fs';
 
 let db: Query;
 let file_name: string;
