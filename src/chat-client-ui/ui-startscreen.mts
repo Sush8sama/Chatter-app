@@ -10,6 +10,9 @@ import { clearScreen, setCursorTopLeft, hideCursor } from './ui-commands.mjs';
 import { clientStop, enableMessaging } from '../chat-client/chat-client.mjs';
 import type { LoginResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 
+/**
+ * startscreen
+ */
 export function startScreen(ws: WebSocket) {
   const message = 'Welcome to the Team 07 Chat App! Do you want to log in or register?';
   const options: Option[] = [
@@ -21,6 +24,9 @@ export function startScreen(ws: WebSocket) {
   void createMenu(message, options, escape, ws);
 }
 
+/**
+ * displays login messages
+ */
 export async function displayLoginMessage(message: LoginResponse, ws: WebSocket) {
   clearScreen();
   setCursorTopLeft();

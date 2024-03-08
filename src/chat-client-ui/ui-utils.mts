@@ -48,7 +48,7 @@ export interface OptionList {
 }
 
 /**
- * Will create a new menu and wait for userinput until user presses enter and then call the right function
+ * Will create a new menu and wait for userinput untill user presses enter and then call the right function
  *
  * @param title Welcome message for this screen
  * @param options The options the user can choose on this screen, together with the function that will be called when this option is chosen
@@ -155,7 +155,7 @@ export function print(
 }
 
 /**
- * Will create a list with all the and wait for userinput until user presses enter and then call the right function
+ * Will create a list with all the items and wait for userinput untill user presses enter and then call the right function
  *
  * @param title Welcome message for this screen
  * @param list The list that will be chosen from
@@ -310,6 +310,110 @@ function printList(
 }
 
 /**
+ * Will create a dynamic list that changes when user is typing and waits until user presses enter and then call the right function
+ *
+ * @param title Welcome message for this screen
+ * @param list The list that will be chosen from
+ * @param options The options the user can choose on this screen (accept and/or remove), together with the function that will be called when this option is chosen
+ * @param escape The option to log out/exit/go back to menu, together with the function that will be called when this option is chosen
+ * @param ws Websocket
+ */
+export async function createDynamicList(
+  title: string,
+  list: string[],
+  options: OptionList,
+  escape: Option,
+  ws: WebSocket,
+) {
+  let currChoiceUD = 0;
+  let enterPressed = false;
+  let currList: string[] = [];
+
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+
+  while (!enterPressed) {
+    const currInput = getCurrUserInput();
+    currList = list.filter((item) => item.includes(currInput));
+    const maxChoiceUD = currList.length;
+    printDynamicList(title, currList, escape, currChoiceUD, maxChoiceUD);
+    const newValues = await waitForUser(ws, rl, 'dynamic', 0, currChoiceUD, 0, maxChoiceUD, enterPressed);
+    currChoiceUD = newValues[1];
+    enterPressed = newValues[2];
+  }
+
+  if (currChoiceUD === currList.length || currList.length === 0) {
+    escape.action();
+  } else {
+    const chosenItem = currList[currChoiceUD];
+    if (chosenItem !== undefined) {
+      clearScreen();
+      setCursorTopLeft();
+      options.action(chosenItem);
+    }
+  }
+}
+
+/**
+ * Prints the dynamic list on the correct way and rescales after each keypress when necessary
+ *
+ * @param message Message for this screen
+ * @param list The list that will be printed out
+ * @param options The options (accept and/or remove) the user can choose on this screen
+ * @param escape The option to log out/exit/go back to menu
+ * @param currChoiceLR Where the user is located in terms of left and right on the screen
+ * @param currChoiceUD Where the user is located in terms of up and down on the screen
+ */
+function printDynamicList(message: string, list: string[], escape: Option, currChoiceUD: number, maxChoiceUD: number) {
+  clearScreen();
+  showCursor();
+  let back = escape.label;
+  const availableRows = process.stdout.rows - 6;
+  const middleColumn = Math.floor(process.stdout.columns / 2);
+
+  const messageXPos = 0;
+  const messageYPos = 0;
+  const optionXPos = 0;
+  const backXPos = Math.max(0, middleColumn - Math.floor(back.length / 2));
+  const backYPos = process.stdout.rows - 1;
+
+  let page = Math.floor(currChoiceUD / availableRows) + 1;
+  if (currChoiceUD === list.length) {
+    page = Math.floor((currChoiceUD - 1) / availableRows) + 1;
+  }
+  const startIndex = (page - 1) * availableRows;
+  const endIndex = Math.min(startIndex + availableRows, list.length);
+  const partList = list.slice(startIndex, endIndex);
+
+  let i = 0;
+  for (const item of partList) {
+    const Ypos = 3 + i;
+    const currentItemIndex = startIndex + i;
+    let newItem = item;
+
+    if (currChoiceUD === currentItemIndex) {
+      newItem = textWithBackgroundInColor(newItem, 'grey');
+    }
+    printOnScreenCoördinate(optionXPos, Ypos, ' - ' + newItem);
+    i += 1;
+  }
+
+  if (currChoiceUD === maxChoiceUD || list.length === 0) {
+    back = textWithBackgroundInColor(back, 'grey');
+  }
+  const pageIndicator = `Page ${page} of ${Math.floor((list.length - 1) / availableRows + 1)}.`;
+  const pageXPos = Math.max(0, middleColumn - Math.floor(pageIndicator.length / 2));
+  const pageYpos = process.stdout.rows - 2;
+
+  printOnScreenCoördinate(pageXPos, pageYpos, pageIndicator);
+  printOnScreenCoördinate(backXPos, backYPos, back);
+  printOnScreenCoördinate(messageXPos, messageYPos, message + ' ' + getCurrUserInput());
+}
+
+/**
  * Records all keypresses and stores it in the userInput (if it's a char) and checks if arrows or enter is pressed.
  *
  * @param ws Websocket
@@ -366,8 +470,11 @@ export function waitForUser(
       } else if (key.sequence === '\x7F') {
         userInput = userInput.slice(0, -1);
       } else if (key.sequence !== undefined && isPrintableASCII(key.sequence)) {
-        if ((option === 'messages' && currChoiceLR === 0) || option === undefined) {
+        if ((option === 'messages' && currChoiceLR === 0) || option === undefined || option === 'dynamic') {
           userInput += key.sequence;
+        }
+        if (option === 'dynamic') {
+          currChoiceUD = 0;
         }
       }
       resolve([currChoiceLR, currChoiceUD, enterPressed]);
