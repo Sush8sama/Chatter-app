@@ -9,7 +9,7 @@ import { sendMessages } from './ui-messages.mjs';
 
 import { createList, createMenu, type Option, type OptionList } from './ui-utils.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
-import { setUserOpenChannel } from '../chat-client/chat-client.mjs';
+import { addPublicKeys, flushPublicKeys, removePublicKeys, setUserOpenChannel } from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { ChannelInfoSchema, ChannelResponse, View } from '../help-functions/type-parsing/protocol-types.mjs';
 
@@ -72,6 +72,10 @@ async function createChannelUI(ws: WebSocket) {
       user: '',
       action: 'create',
     });
+    const isEncrypted = await rl.question('Do you want to encrypt the channel? (y/n): ');
+    if (isEncrypted === 'y') {
+      channel.action = 'create_encrypted';
+    }
     rl.close();
     clearScreen();
     sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
@@ -126,6 +130,20 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
       terminal: true,
     });
     console.log(response.message);
+
+    if (response.data !== undefined && response.data !== null) {
+      // TODO: zod?
+      const publicKeys = JSON.parse(response.data) as Map<string, string>;
+      if (response.message !== undefined) {
+        const userHasLeft = response.message.includes('left channel');
+        if (userHasLeft) {
+          removePublicKeys(publicKeys);
+        } else {
+          addPublicKeys(publicKeys);
+        }
+      }
+    }
+
     await rlPromise.question('Press enter to go back to the menu\n');
     rlPromise.close();
     channels(ws);
@@ -136,6 +154,13 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
       const tmp = response.message.split(' ').pop();
       if (tmp !== undefined && response.message.split(' ')[0] !== 'Failed') {
         setUserOpenChannel(tmp.slice(1, tmp.length - 2));
+
+        flushPublicKeys();
+        if (response.data !== undefined && response.data !== null) {
+          // TODO: zod?
+          const publicKeys = JSON.parse(response.data) as Map<string, string>;
+          addPublicKeys(publicKeys);
+        }
       }
     }
     process.stdout.write(printUserOpenChannel());

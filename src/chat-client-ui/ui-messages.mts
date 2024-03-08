@@ -14,7 +14,12 @@ import {
   textWithBackgroundInColor,
 } from './ui-commands.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
-import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
+import {
+  getPublicKeys,
+  getUserOpenChannel,
+  getUserPrivateKey,
+  isEncryptedChannel,
+} from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import {
   ChannelInfoSchema,
@@ -22,6 +27,7 @@ import {
   MessageResponse,
   View,
 } from '../help-functions/type-parsing/protocol-types.mjs';
+import { decryptData, encryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
 import { sendFileChannel, viewDownloadedFiles } from './ui-files.mjs';
 import { lookup } from './ui-lookup.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
@@ -113,11 +119,24 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
     sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
   } else if (getUserOpenChannel() !== undefined && message !== '') {
     clearScreen();
+
+    let msg: string | [string, string][] = message;
+    if (isEncryptedChannel()) {
+      const inputData = Buffer.from(msg);
+      const encrypted = new Map<string, string>();
+      const publicKeys = getPublicKeys();
+      for (const [userId, publicKey] of publicKeys) {
+        const encryptedData = encryptData(publicKey, inputData);
+        const encryptedMsg = encryptedData.toString('base64');
+        encrypted.set(userId, encryptedMsg);
+      }
+      msg = Array.from(encrypted.entries());
+    }
     const messageInfo: MessageInfo = MessageInfo.parse({
       M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
       time: new Date(Date.now()).toUTCString(),
       sender: '',
-      msg: message,
+      msg: msg,
       channel: getUserOpenChannel(),
       to: '',
       action: 'send',
@@ -129,12 +148,25 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
 }
 
 export function displayMessages(parsed: MessageResponse) {
+  let message = parsed.message;
+  if (parsed.isEncrypted && message !== '') {
+    // TODO: message should never be able to be empty
+    const privateKey = getUserPrivateKey();
+    if (privateKey !== undefined) {
+      const messageData = Buffer.from(message, 'base64');
+      const decryptedData = decryptData(privateKey, messageData);
+      const decryptedMsg = decryptedData.toString('utf-8');
+      message = decryptedMsg;
+    } else {
+      console.log('Error: no private key found.');
+    }
+  }
   const options = '|   Options  ';
   const messagePadding = process.stdout.columns - parsed.sender.length + 9;
   printOnScreenCoördinate(
     0,
     process.stdout.rows - 1,
-    '\r' + '\n' + getBoldMessage(parsed.sender) + ' ' + parsed.message.padEnd(messagePadding) + '\n',
+    '\r' + '\n' + getBoldMessage(parsed.sender) + ' ' + message.padEnd(messagePadding) + '\n',
   );
   console.log('');
   printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);

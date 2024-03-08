@@ -108,6 +108,9 @@ describe('Case tests', () => {
       password: 'test',
       salt: 'salt',
       nickname: 'haha',
+      publicKey: 'publicKey',
+      privateKey: 'privateKey',
+      iv: 'iv',
     };
     const registerCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Register')));
     const registerBytes = Buffer.concat([registerCommandByte, Buffer.from(JSON.stringify(register))]);
@@ -273,6 +276,7 @@ describe('Case tests', () => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(messageResponseBytes, ws);
+    // expect(consoleSpy).toHaveBeenCalledWith('You have a new notification.'.padEnd(process.stdout.columns));
     expect(consoleSpy).toHaveBeenCalledWith('\rYou have joined the following channels:');
   });
   it('throws error when no case is found', async () => {

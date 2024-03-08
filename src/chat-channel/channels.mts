@@ -24,7 +24,7 @@ interface OpenedChannel {
  * Creates a new channel.
  * Takes ChannelInfo, database and IWebSocket of user who creates channel as input.
  */
-export async function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket) {
+export async function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket, isEncrypted: boolean = false) {
   db.loadUsersAndChannels();
   const response: ChannelResponse = {
     goal: 'channel',
@@ -39,6 +39,7 @@ export async function createChannel(channel: ChannelInfo, db: Query, ws: IWebSoc
         users: [channel.user],
         messages: [],
         files: [],
+        isEncrypted: isEncrypted,
       };
       db.addChannel(newChannel);
       response.message = `Succesfully created and joined channel '${channel.channelName}'.`;
@@ -152,9 +153,23 @@ export async function openChannel(
     if (channel.users.indexOf(channelRequest.user) > -1) {
       response = {
         goal: 'open',
-        message: `You openened channel '` + channelRequest.channelName + `'.`,
+        message: `You opened channel '` + channelRequest.channelName + `'.`,
       };
       state = true;
+      if (channel.isEncrypted) {
+        const publicKeys = db.getPublicKeysFromUsers(channel.users);
+        if (publicKeys !== undefined && publicKeys.size > 0) {
+          const data = JSON.stringify(Array.from(publicKeys.entries()));
+          response.data = data;
+          response.message = `You opened encrypted channel '` + channelRequest.channelName + `'.`;
+        } else {
+          response = {
+            goal: 'open',
+            message: `Failed to open channel '` + channelRequest.channelName + `'. Reason: failed to load public keys.`,
+          };
+          state = false;
+        }
+      }
       await showAllChannelMessages(channelRequest.user, 'open', channel, db, chatServer);
     } else {
       response = {
@@ -217,6 +232,13 @@ function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer
     goal: 'allUsers',
     message: message,
   };
+
+  const publicKeys = db.getPublicKeysFromUsers([channelRequest.user]);
+  if (publicKeys !== undefined) {
+    const data = JSON.stringify(Array.from(publicKeys.entries()));
+    response.data = data;
+  }
+
   const channel = db.getChannel(channelRequest.channelID);
   if (channel !== undefined) {
     const channelUsers = channel.users;
@@ -306,8 +328,21 @@ function sendOpenChannelMessages(user: string, goal: string, message: MessageInf
     goal: goal,
     sender: currSender,
     channel: message.channel,
-    message: message.msg,
+    message: '',
   };
+  if (typeof message.msg === 'string') {
+    // not encrypted
+    response.message = message.msg;
+  } else {
+    // encrypted
+    const encryptedMsg: string | undefined = message.msg.find((element: [string, string]) => element[0] === user)?.[1];
+    if (encryptedMsg === undefined) {
+      return;
+    }
+    response.message = encryptedMsg;
+    response.isEncrypted = true;
+  }
+
   const client_ws = chatServer.getUserById(user);
   if (client_ws !== undefined) {
     sendData(JSON.stringify(response), 'MessageResponse', client_ws);
