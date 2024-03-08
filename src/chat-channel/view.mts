@@ -88,6 +88,26 @@ export function viewFriendRequests(viewFriendRequests: View, db: Query, ws: IWeb
 }
 
 /**
+ * Sends all the friend requests back a user has.
+ * Takes View, db & ws as input.
+ */
+export function viewDownloads(viewDownloadsRequests: View, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
+  const channel = db.getChannel(viewDownloadsRequests.channel);
+  if (channel !== undefined) {
+    const response: ViewResponse = ViewResponse.parse({
+      view: 'downloads',
+      action: viewDownloadsRequests.channel,
+      list: channel.files,
+    });
+    const responseString = JSON.stringify(response);
+    sendData(responseString, 'ViewResponse', ws);
+    return channel.users;
+  }
+  return [];
+}
+
+/**
  * Sends all the channel invites back a user has.
  * Takes View, db & ws as input.
  */

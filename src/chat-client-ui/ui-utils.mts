@@ -167,7 +167,7 @@ export async function createList(title: string, list: string[], options: OptionL
   let currChoiceLR = 0;
   let currChoiceUD = 0;
   let enterPressed = false;
-  const maxChoiceUD = options.length === 0 ? 0 : list.length - 1;
+  const maxChoiceUD = options.length === 0 ? 0 : list.length;
 
   const rl = readline.createInterface({
     input: process.stdin,

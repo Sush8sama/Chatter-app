@@ -136,7 +136,7 @@ describe('handleMessage tests', () => {
       channel: 'channelID',
     };
     await db.saveUsersAndChannels();
-    await handleSendMessage(testMessage3, db, cs);
+    await handleSendMessage(testMessage3, 'send', db, cs);
     expect(await db.getMessage('TestId100', 'channelID')).toEqual(expected);
   });
   it('doens`t work if sender is not in database', async () => {
@@ -150,7 +150,7 @@ describe('handleMessage tests', () => {
       to: '',
     };
     await db.saveUsersAndChannels();
-    await handleSendMessage(testMessage3, db, cs);
+    await handleSendMessage(testMessage3, 'send', db, cs);
     expect(await db.getMessage('TestId101', 'channelID')).toEqual(undefined);
   });
   it('doens`t work if sender is not in database', async () => {
@@ -176,7 +176,7 @@ describe('handleMessage tests', () => {
       to: '',
     };
     await db.saveUsersAndChannels();
-    await handleSendMessage(testMessage3, db, cs);
+    await handleSendMessage(testMessage3, 'send', db, cs);
     expect(await db.getMessage('TestId102', 'channelID')).toEqual(undefined);
   });
   it("doesn't work if receiver exist but not in channel", async () => {

@@ -3,7 +3,6 @@ import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 // import { connect } from '../help-functions/login/login.mjs';
 import { clearScreen, setCursorTopLeft, showCursor } from '../chat-client-ui/ui-commands.mjs';
 import { menu } from '../chat-client-ui/ui-menu.mjs';
-import { sendUserMessages } from './chat-client-send-messages.mjs';
 
 // import { sendUserMessages } from './chat-client-send-messages.mjs';
 let userOpenChannel: string | undefined;
