@@ -337,7 +337,7 @@ export async function createDynamicList(
 
   while (!enterPressed) {
     const currInput = getCurrUserInput();
-    currList = list.filter((item) => item.includes(currInput));
+    currList = list.filter((item) => item.toLowerCase().includes(currInput.toLowerCase()));
     const maxChoiceUD = currList.length;
     printDynamicList(title, currList, escape, currChoiceUD, maxChoiceUD);
     const newValues = await waitForUser(ws, rl, 'dynamic', 0, currChoiceUD, 0, maxChoiceUD, enterPressed);
