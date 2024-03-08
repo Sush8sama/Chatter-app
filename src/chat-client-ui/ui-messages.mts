@@ -5,6 +5,7 @@ import * as readline from 'readline';
 import type { WebSocket } from 'ws';
 import { getCurrUserInput, waitForUser, type Option, createMenu, type OptionList, createList } from './ui-utils.mjs';
 import {
+  clearScreen,
   getBoldMessage,
   hideCursor,
   printOnScreenCoördinate,
@@ -26,9 +27,8 @@ import {
   MessageResponse,
   View,
 } from '../help-functions/type-parsing/protocol-types.mjs';
-import * as os from 'os';
 import { decryptData, encryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
-import { downloadFile, sendFile } from './ui-files.mjs';
+import { sendFileChannel, viewDownloadedFiles } from './ui-files.mjs';
 import { lookup } from './ui-lookup.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { menu } from './ui-menu.mjs';
@@ -51,25 +51,65 @@ async function sendNewUserMessages(ws: WebSocket) {
     terminal: true,
   });
   while (!enterPressed) {
-    let options = '  Options  ';
-    const length = options.length;
-    if (currChoiceLR === 1) {
-      options = textWithBackgroundInColor(options, 'grey');
-      hideCursor();
-    } else if (currChoiceLR === 0) {
-      showCursor();
-    }
-    printOnScreenCoördinate(0, process.stdout.rows, ' '.repeat(process.stdout.columns));
-    printOnScreenCoördinate(process.stdout.columns - length - 2, process.stdout.rows, '| ' + options);
-    printOnScreenCoördinate(0, process.stdout.rows, printUserOpenChannel() + getCurrUserInput());
+    printRows(currChoiceLR);
     const newValues = await waitForUser(ws, rl, 'messages', currChoiceLR, 0, 1, 0, enterPressed);
     currChoiceLR = newValues[0];
     enterPressed = newValues[2];
   }
 }
 
+function printRows(currChoiceLR: number) {
+  let options = '  Options  ';
+  const length = options.length;
+  if (currChoiceLR === 1) {
+    options = textWithBackgroundInColor(options, 'grey');
+    hideCursor();
+  } else if (currChoiceLR === 0) {
+    showCursor();
+  }
+  if (getCurrUserInput().length <= process.stdout.columns - length - printUserOpenChannel().length - 5) {
+    printOnScreenCoördinate(0, process.stdout.rows, ' '.repeat(process.stdout.columns));
+    printOnScreenCoördinate(process.stdout.columns - length - 2, process.stdout.rows, '| ' + options);
+    printOnScreenCoördinate(0, process.stdout.rows, printUserOpenChannel() + getCurrUserInput());
+  } else if (getCurrUserInput().length > process.stdout.columns - printUserOpenChannel().length - length - 5) {
+    const numberOfRows =
+      Math.floor(getCurrUserInput().length / (process.stdout.columns - printUserOpenChannel().length - length - 5)) + 1;
+    let i = 0;
+
+    while (i <= numberOfRows - 1) {
+      const begin = i * (process.stdout.columns - printUserOpenChannel().length - length - 5);
+      const end = (i + 1) * (process.stdout.columns - printUserOpenChannel().length - length - 5);
+      let row = '';
+      if (i === 0) {
+        row = printUserOpenChannel() + getCurrUserInput().slice(begin, end);
+      } else {
+        row = getCurrUserInput().slice(begin, end);
+      }
+      printOnScreenCoördinate(0, process.stdout.rows - numberOfRows, ' '.repeat(process.stdout.columns));
+      printOnScreenCoördinate(0, process.stdout.rows - (numberOfRows - (i + 1)), ' '.repeat(process.stdout.columns));
+      if (i === 0) {
+        printOnScreenCoördinate(
+          process.stdout.columns - length - 2,
+          process.stdout.rows - (numberOfRows - (i + 1)),
+          '| ' + options,
+        );
+        printOnScreenCoördinate(0, process.stdout.rows - (numberOfRows - (i + 1)), row);
+      } else {
+        printOnScreenCoördinate(
+          process.stdout.columns - length - 2,
+          process.stdout.rows - (numberOfRows - (i + 1)),
+          '| ',
+        );
+        printOnScreenCoördinate(printUserOpenChannel().length + 1, process.stdout.rows - (numberOfRows - (i + 1)), row);
+      }
+      i++;
+    }
+  }
+}
+
 export function handleTypedMessage(message: string, ws: WebSocket) {
   if (message === 'close_channel' && getUserOpenChannel() !== undefined) {
+    clearScreen();
     const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
       channelName: getUserOpenChannel(),
       channelID: getUserOpenChannel(),
@@ -77,7 +117,9 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
       action: 'close',
     });
     sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
-  } else if (getUserOpenChannel() !== undefined) {
+  } else if (getUserOpenChannel() !== undefined && message !== '') {
+    clearScreen();
+
     let msg: string | [string, string][] = message;
     if (isEncryptedChannel()) {
       const inputData = Buffer.from(msg);
@@ -100,6 +142,8 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
       action: 'send',
     });
     sendData(JSON.stringify(messageInfo), 'MessageInfo', ws);
+  } else if (message === '') {
+    printOnScreenCoördinate(0, process.stdout.rows - 1, ' '.repeat(process.stdout.columns));
   }
 }
 
@@ -117,46 +161,24 @@ export function displayMessages(parsed: MessageResponse) {
       console.log('Error: no private key found.');
     }
   }
-  if (parsed.goal === 'all') {
-    console.log('\n');
-  }
-  if (getUserOpenChannel() === parsed.channel || parsed.goal === 'open') {
-    const messagePadding = process.stdout.columns - parsed.sender.length + 9;
-    if ((os.platform() === 'darwin' || os.platform() === 'linux') && parsed.goal === 'you') {
-      console.log('');
-    }
-    if (parsed.goal === 'you') {
-      printOnScreenCoördinate(0, process.stdout.rows - 1, ' '.repeat(process.stdout.columns));
-    }
-    printOnScreenCoördinate(
-      0,
-      process.stdout.rows - (parsed.goal === 'you' ? 2 : parsed.goal === 'open' ? 1 : 3),
-      '\r' +
-        (parsed.goal === 'you' ? '' : '\n') +
-        getBoldMessage(parsed.sender) +
-        ' ' +
-        message.padEnd(messagePadding) +
-        '\n' +
-        (parsed.goal === 'you' ? ' '.repeat(process.stdout.columns) : ''),
-    );
-    if (parsed.goal === 'you' || parsed.goal === 'open') {
-      console.log('');
-    }
-
-    if (parsed.goal !== 'open') {
-      const options = '|   Options  ';
-      printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
-      setCursorBottomLeft();
-      process.stdout.write(printUserOpenChannel() + getCurrUserInput());
-    }
-  }
+  const options = '|   Options  ';
+  const messagePadding = process.stdout.columns - parsed.sender.length + 9;
+  printOnScreenCoördinate(
+    0,
+    process.stdout.rows - 1,
+    '\r' + '\n' + getBoldMessage(parsed.sender) + ' ' + message.padEnd(messagePadding) + '\n',
+  );
+  console.log('');
+  printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
+  setCursorBottomLeft();
+  process.stdout.write(printUserOpenChannel() + getCurrUserInput());
 }
 
 export function handleChannelOptions(channel: string | undefined, ws: WebSocket) {
   const message = 'Do you want to send or download files, lookup messages, view users or close channel?';
   const options: Option[] = [
-    { label: ' Send file ', action: () => sendFile(ws) },
-    { label: ' Download file ', action: () => downloadFile(ws) },
+    { label: ' Send file ', action: () => void sendFileChannel(channel, ws) },
+    { label: ' Download file ', action: () => viewDownloadedFiles(channel, ws) },
     { label: ' Lookup ', action: () => lookup(ws) },
     { label: ' View users ', action: () => handleViewUsers(channel, ws) },
     { label: ' Close channel ', action: () => menu(ws) },

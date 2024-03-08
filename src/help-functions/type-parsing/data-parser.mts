@@ -25,7 +25,7 @@ import {
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
-import { closeChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
+import { closeChannel, createChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
 import { serverLogin, serverRegister } from '../login/server-login.mjs';
 import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
@@ -33,13 +33,13 @@ import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
 import {
   viewChannels,
   viewChannelsFriends,
+  viewDownloads,
   viewFriendRequests,
   viewFriends,
   viewInvites,
   viewUsers,
 } from '../../chat-channel/view.mjs';
 import { acceptFriend, addFriend, removeFriend, removeRequest } from '../friends/friends.mjs';
-import { createChannel } from '../../chat-message/create-channel.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
 
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
@@ -52,6 +52,7 @@ import { continueLogin } from '../login/login.mjs';
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
 import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
+import { displayDownloadCompleted, displayDownloadMessage, displaySendFile } from '../../chat-client-ui/ui-files.mjs';
 
 /**
  * Send data to the server or client.
@@ -195,6 +196,10 @@ export async function parseMessageFromClient(
           viewChannelsFriends(view, db, ws);
           break;
         }
+        case 'downloads': {
+          viewDownloads(view, db, ws);
+          break;
+        }
       }
       return;
     }
@@ -221,7 +226,7 @@ export async function parseMessageFromClient(
         message.sender = currUser;
       }
       if (message.action === 'send') {
-        await handleSendMessage(message, db, chatServer);
+        await handleSendMessage(message, 'send', db, chatServer);
       } else if (message.action === 'send_private') {
         await handleSendPrivateMessage(message, db, chatServer, ws);
       }
@@ -323,6 +328,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'FileSharing': {
       handleFileDownload(bytes);
+      void displayDownloadCompleted(ws);
       return;
     }
     case 'LoginResponse': {
@@ -405,17 +411,27 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
           void displayInviteViewMessage(parsed, ws);
           break;
         }
+        case 'downloads': {
+          void displayDownloadMessage(parsed, ws);
+          break;
+        }
       }
       return;
     }
     case 'MessageResponse': {
       const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
-      if (getUserOpenChannel() === undefined && parsed.goal !== 'open') {
+      if (getUserOpenChannel() === undefined && parsed.goal === 'send') {
         parsed.goal = 'message';
         parsed.message = parsed.channel;
         displayNotification(parsed, ws);
-      } else {
+      } else if (
+        parsed.goal === 'send' ||
+        (getUserOpenChannel() === undefined && parsed.goal === 'open') ||
+        (parsed.goal === 'files' && getUserOpenChannel() !== undefined)
+      ) {
         displayMessages(parsed);
+      } else if (parsed.goal === 'files' && getUserOpenChannel() === undefined) {
+        void displaySendFile(parsed, ws);
       }
       break;
     }

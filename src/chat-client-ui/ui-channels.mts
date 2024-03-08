@@ -16,17 +16,17 @@ import { ChannelInfoSchema, ChannelResponse, View } from '../help-functions/type
 export function channels(ws: WebSocket) {
   const message = 'Do you want to open, create, join or leave a channel?';
   const options: Option[] = [
-    { label: ' Open channel ', action: () => void getChannelUI('open_channel', ws) },
+    { label: ' Open channel ', action: () => void getChannelsUI('open_channel', ws) },
     { label: ' Create channel ', action: () => void createChannelUI(ws) },
     { label: ' Join channel ', action: () => void joinChannelUI(ws) },
-    { label: ' Leave channel ', action: () => void getChannelUI('leave_channel', ws) },
+    { label: ' Leave channel ', action: () => void getChannelsUI('leave_channel', ws) },
   ];
   const escape: Option = { label: ' Back to menu ', action: () => void menu(ws) };
 
   void createMenu(message, options, escape, ws);
 }
 
-function getChannelUI(action: string, ws: WebSocket) {
+function getChannelsUI(action: string, ws: WebSocket) {
   const view: View = View.parse({
     view: 'channels',
     action: action,
@@ -63,19 +63,23 @@ async function createChannelUI(ws: WebSocket) {
     terminal: true,
   });
   const channelName = await rl.question('Please enter a channel name (max 20 characters): ');
-  const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
-    channelName: channelName,
-    channelID: channelName,
-    user: '',
-    action: 'create',
-  });
-  const isEncrypted = await rl.question('Do you want to encrypt the channel? (y/n): ');
-  if (isEncrypted === 'y') {
-    channel.action = 'create_encrypted';
+  if (channelName === '') {
+    channels(ws);
+  } else {
+    const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
+      channelName: channelName,
+      channelID: channelName,
+      user: '',
+      action: 'create',
+    });
+    const isEncrypted = await rl.question('Do you want to encrypt the channel? (y/n): ');
+    if (isEncrypted === 'y') {
+      channel.action = 'create_encrypted';
+    }
+    rl.close();
+    clearScreen();
+    sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
   }
-  rl.close();
-  clearScreen();
-  sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
 }
 
 async function joinChannelUI(ws: WebSocket) {
@@ -145,7 +149,7 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     channels(ws);
   }
   if (response.goal === 'open') {
-    console.log('\r' + response.message + '\n');
+    // console.log('\r' + response.message + '\n');
     if (response.message !== undefined) {
       const tmp = response.message.split(' ').pop();
       if (tmp !== undefined && response.message.split(' ')[0] !== 'Failed') {

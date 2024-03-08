@@ -1,12 +1,108 @@
 // @author Luna Mei Baeyens
 // @date 2024-03-06
 
-import type { WebSocket } from 'ws';
+import { WebSocket } from 'ws';
+import { MessageResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
+import { createList, type Option, type OptionList } from './ui-utils.mjs';
+import { clearScreen, hideCursor, setCursorTopLeft, showCursor } from './ui-commands.mjs';
+import * as readline from 'readline/promises';
+import { handleOpenChannel } from './ui-channels.mjs';
+import { menu } from './ui-menu.mjs';
+import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
+import { handleChannelOptions } from './ui-messages.mjs';
 
-export function sendFile(ws: WebSocket) {
-  // TODO
+export async function sendFileChannel(channel: string | undefined, ws: WebSocket) {
+  showCursor();
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  const filePath = await rl.question('Please enter the path of the file: ');
+  if (filePath === '' && channel !== undefined) {
+    handleOpenChannel(channel, ws);
+  } else if (channel !== undefined) {
+    rl.close();
+    clearScreen();
+    void sendFile(channel, filePath, ws);
+  }
 }
 
-export function downloadFile(ws: WebSocket) {
-  // TODO
+export async function displaySendError(channel: string, msg: string, ws: WebSocket) {
+  const rlPromise = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  console.log(`\rThe file you provided didn't meet the correct criteria.\n`);
+  await rlPromise.question('Press enter to go back to the channel\n');
+  rlPromise.close();
+  handleOpenChannel(channel, ws);
+}
+
+export function viewDownloadedFiles(channel: string | undefined, ws: WebSocket) {
+  if (channel !== undefined) {
+    const viewDownloads: View = View.parse({
+      view: 'downloads',
+      action: '',
+      user: '',
+      channel: channel,
+    });
+    sendData(JSON.stringify(viewDownloads), 'View', ws);
+  }
+}
+
+function viewAllDownloads(list: string[], channel: string, ws: WebSocket) {
+  const message = 'This channel contains the following files:';
+  const options: OptionList[] = [
+    { label: ' View ', action: (chosenItem: string) => handleDownload(chosenItem, 'download', ws) },
+  ];
+  let escape: Option;
+  if (channel !== undefined) {
+    escape = { label: ' Back to menu ', action: () => handleChannelOptions(channel, ws) };
+  } else {
+    escape = { label: ' Back to menu ', action: () => menu(ws) };
+  }
+  void createList(message, list, options, escape, ws);
+}
+
+export async function displayDownloadMessage(response: ViewResponse, ws: WebSocket) {
+  setCursorTopLeft();
+  hideCursor();
+  if (response.list.length === 0) {
+    const rlPromise = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      terminal: true,
+    });
+    console.log('\rThere are no files in this channel that you can download.\n');
+    await rlPromise.question('Press enter to go back to the menu\n');
+    rlPromise.close();
+    handleOpenChannel(response.action, ws);
+  } else {
+    viewAllDownloads(response.list, response.action, ws);
+  }
+}
+
+export async function displayDownloadCompleted(ws: WebSocket) {
+  setCursorTopLeft();
+  hideCursor();
+  const rlPromise = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  console.log(`\rDownload succesfull, view map 'Downloads' to view your file.\n`);
+  await rlPromise.question('Press enter to go back to the menu\n');
+  rlPromise.close();
+  menu(ws);
+}
+
+function handleDownload(chosenItem: string, action: string, ws: WebSocket): void {
+  requestFile(chosenItem, ws);
+}
+
+export function displaySendFile(response: MessageResponse, ws: WebSocket) {
+  handleChannelOptions(response.channel, ws);
 }

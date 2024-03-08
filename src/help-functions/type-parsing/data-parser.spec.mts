@@ -26,6 +26,7 @@ import { Query } from '../../database/queries.mjs';
 import { bytesToString } from '../file-sharing/file-sharing.mjs';
 import { createSeparateFiles, createTestDb, deleteTestDb } from '../../database/db-helper.mjs';
 import type { User } from '../../database/interfaces.mjs';
+import { setUserOpenChannel } from '../../chat-client/chat-client.mjs';
 
 let username: string;
 if (__filename.endsWith('.mjs')) {
@@ -83,6 +84,7 @@ describe('Data parser', () => {
 });
 
 describe('Case tests', () => {
+  setUserOpenChannel('hello');
   it('Server receives Test data from client', async () => {
     await expect(parseMessageFromClient(testBytes, chatServer, ws)).resolves.not.toThrow();
     expect(() => {
@@ -274,7 +276,8 @@ describe('Case tests', () => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(messageResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('You have a new notification.'.padEnd(process.stdout.columns));
+    // expect(consoleSpy).toHaveBeenCalledWith('You have a new notification.'.padEnd(process.stdout.columns));
+    expect(consoleSpy).toHaveBeenCalledWith('\rYou have joined the following channels:');
   });
   it('throws error when no case is found', async () => {
     await expect(async () => {
