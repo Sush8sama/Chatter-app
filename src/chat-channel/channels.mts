@@ -32,24 +32,22 @@ export async function createChannel(channel: ChannelInfo, db: Query, ws: IWebSoc
   };
   const oldChannel = db.getChannel(channel.channelID);
   if (oldChannel === undefined) {
-    if (channel.channelName.length <= 20 && channel.channelName.length !== 0) {
+    if (channel.channelName.length <= 20) {
       const newChannel: Channel = {
         name: channel.channelName,
         id: channel.channelID,
         users: [channel.user],
         messages: [],
         files: [],
-        isEncrypted: isEncrypted,
+        isEncrypted: isEncrypted, // TODO: remove if false?
       };
       db.addChannel(newChannel);
       response.message = `Succesfully created and joined channel '${channel.channelName}'.`;
-    } else if (channel.channelName.length <= 20) {
+    } else {
       response.message =
         `Failed to create channel '` +
         channel.channelName +
         `'. Reason: channel name is too long (max. 20 characters).`;
-    } else if (channel.channelName.length === 0) {
-      response.message = `Failed to create channel '` + channel.channelName + `'. Reason: channel name is empty.`;
     }
   } else {
     response.message = `Failed to create channel '` + channel.channelName + `'. Reason: channel already exists.`;
