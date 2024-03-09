@@ -5,7 +5,7 @@ import * as readline from 'readline';
 import { WebSocket } from 'ws';
 import { getUserOpenChannel } from './chat-client.mjs';
 import { handleTypedUserMessage } from './type-commands.mjs';
-import { printOnScreenCoördinate, setCursorBottomLeft } from '../chat-client-ui/ui-commands.mjs';
+import { setCursorBottomLeft } from '../chat-client-ui/ui-commands.mjs';
 
 // let userInput = '';
 
@@ -43,8 +43,16 @@ async function sendUserMessage(ws: WebSocket): Promise<void> {
 }
 
 export function printUserOpenChannel(): string {
-  if (getUserOpenChannel() === undefined) return '> ';
-  return getUserOpenChannel() + ' > ';
+  const open_channel = getUserOpenChannel();
+  if (open_channel !== undefined) {
+    if (open_channel.length > 20) {
+      return '> ';
+    } else {
+      return open_channel + ' > ';
+    }
+  } else {
+    return '> ';
+  }
 }
 
 export async function sendUserMessages(ws: WebSocket) {

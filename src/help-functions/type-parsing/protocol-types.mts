@@ -73,6 +73,7 @@ export const ChannelInfoSchema = z.object({
   channelID: z.string(),
   user: z.string(),
   action: z.string(),
+  type: z.string().optional(),
 });
 export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
 

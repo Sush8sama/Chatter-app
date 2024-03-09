@@ -170,12 +170,13 @@ function handleFriendRequest(friend: string, action: string, ws: WebSocket) {
 }
 
 /**
- * shows the list of friends and lets user remove a friend
+ * shows the list of friends and lets user remove a friend and send a private message
  */
 function friendList(list: string[], ws: WebSocket) {
   const message = 'You are friends with the following users:';
   const options: OptionList[] = [
     { label: ' Remove ', action: (chosenItem: string) => handleFriend(chosenItem, 'remove', ws) },
+    { label: ' Send message ', action: (chosenItem: string) => handleFriend(chosenItem, 'send_private_message', ws) },
   ];
   const escape: Option = { label: ' Back to menu ', action: () => friends(ws) };
 
