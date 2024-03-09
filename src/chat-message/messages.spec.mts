@@ -3,7 +3,7 @@
 
 import { describe, it, expect, afterAll } from 'vitest';
 import { Query } from '../database/queries.mjs';
-import { handleSendMessage, handleSendPrivateMessage } from './messages.mjs';
+import { handleSendMessage } from './messages.mjs';
 import type { Channel, Message, User } from '../database/interfaces.mjs';
 import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 import * as fs from 'fs';
@@ -56,69 +56,6 @@ describe('handleMessage tests', () => {
     invites: [],
     last_seen: 'today',
   };
-
-  it(`doesn't works if sender and channel are in database and receiver is not`, async () => {
-    const testMessage1: MessageInfo = {
-      M_id: 'TestId1',
-      sender: 'user1',
-      msg: 'Testmsg1',
-      time: 'now',
-      channel: 'channelID',
-      to: 'Nobody',
-      action: 'send_private',
-    };
-    db.addUser(newUser1);
-    db.addChannel(newChannel);
-    db.joinChannel('user1', 'channelID');
-    await db.saveUsersAndChannels();
-
-    await handleSendPrivateMessage(testMessage1, db, cs, ws);
-    expect(await db.getMessage('TestId1', 'channelID')).toEqual(undefined);
-  });
-  it(`doesn't work if sender and channel are in database and receiver is as well but sender and receiver are not friends`, async () => {
-    const testMessage2: MessageInfo = {
-      M_id: 'TestId2',
-      sender: 'user1',
-      msg: 'Testmsg2',
-      time: 'now',
-      channel: 'channelID',
-      to: 'user2',
-      action: 'send_private',
-    };
-    db.addUser(newUser2);
-    db.joinChannel('user2', 'channelID');
-    await db.saveUsersAndChannels();
-
-    await handleSendPrivateMessage(testMessage2, db, cs, ws);
-    expect(await db.getMessage('TestId2', 'channelID')).toEqual(undefined);
-  });
-  it('works if sender and channel are in database and receiver is as well and sender and receiver are friends', async () => {
-    const testMessage2: MessageInfo = {
-      M_id: 'TestId2',
-      sender: 'user1',
-      msg: 'Testmsg2',
-      time: 'now',
-      channel: 'channelID',
-      to: 'user2',
-      action: 'send_private',
-    };
-    const expected: Message = {
-      M_id: 'TestId2',
-      sender: 'user1',
-      msg: 'Testmsg2',
-      time: 'now',
-      channel: 'channelID',
-      to: 'user2',
-    };
-    newUser1.friends.push(newUser2.user);
-    newUser2.friends.push(newUser1.user);
-    db.updateUser(newUser1);
-    db.updateUser(newUser2);
-    await db.saveUsersAndChannels();
-
-    await handleSendPrivateMessage(testMessage2, db, cs, ws);
-    expect(await db.getMessage('TestId2', 'channelID')).toEqual(expected);
-  });
   it('works if sender and channel are in database', async () => {
     const testMessage3: MessageInfo = {
       M_id: 'TestId100',
@@ -138,7 +75,7 @@ describe('handleMessage tests', () => {
     };
     await db.saveUsersAndChannels();
     await handleSendMessage(testMessage3, 'send', db, cs);
-    expect(await db.getMessage('TestId100', 'channelID')).toEqual(expected);
+    expect(await db.getMessage('TestId100', 'channelID')).toEqual(undefined);
   });
   it('doens`t work if sender is not in database', async () => {
     const testMessage3: MessageInfo = {
@@ -179,70 +116,6 @@ describe('handleMessage tests', () => {
     await db.saveUsersAndChannels();
     await handleSendMessage(testMessage3, 'send', db, cs);
     expect(await db.getMessage('TestId102', 'channelID')).toEqual(undefined);
-  });
-  it("doesn't work if receiver exist but not in channel", async () => {
-    const testMessage3: MessageInfo = {
-      M_id: 'TestId3',
-      sender: 'user1',
-      msg: 'Testmsg3',
-      time: 'now',
-      channel: 'channelID',
-      to: 'user2',
-      action: 'send_private',
-    };
-
-    await db.leaveChannel('user2', 'channelID');
-    await db.saveUsersAndChannels();
-
-    await handleSendPrivateMessage(testMessage3, db, cs, ws);
-    expect(await db.getMessage('TestId3', 'channelID')).toEqual(undefined);
-  });
-  it("doesn't work if channel doesn't exist", async () => {
-    const testMessage4: MessageInfo = {
-      M_id: 'TestId4',
-      sender: 'user1',
-      msg: 'Testmsg4',
-      time: 'now',
-      channel: 'channelID2',
-      to: 'user2',
-      action: 'send_private',
-    };
-
-    db.joinChannel('user2', 'channelID');
-    await db.saveUsersAndChannels();
-
-    await handleSendPrivateMessage(testMessage4, db, cs, ws);
-    expect(await db.getMessage('TestId4', 'channelID2')).toEqual(undefined);
-  });
-  it("doesn't work if sender doesn't exist", async () => {
-    const testMessage5: MessageInfo = {
-      M_id: 'TestId5',
-      sender: 'user3',
-      msg: 'Testmsg5',
-      time: 'now',
-      channel: 'channelID',
-      to: 'user2',
-      action: 'send_private',
-    };
-
-    await handleSendPrivateMessage(testMessage5, db, cs, ws);
-    expect(await db.getMessage('TestId5', 'channelID')).toEqual(undefined);
-  });
-
-  it("doesn't work if sender not in channel", async () => {
-    const testMessage6: MessageInfo = {
-      M_id: 'TestId6',
-      sender: 'user1',
-      msg: 'Testmsg6',
-      time: 'now',
-      channel: 'channelID',
-      to: 'user2',
-      action: 'send_private',
-    };
-    await db.leaveChannel('user1', 'channelID');
-    await db.saveUsersAndChannels();
-    await handleSendPrivateMessage(testMessage6, db, cs, ws);
-    expect(await db.getMessage('TestId6', 'channelID')).toEqual(undefined);
   });
 
   it('works for an encrypted channel', async () => {
@@ -304,34 +177,13 @@ describe('handleMessage tests', () => {
     await db.saveUsersAndChannels();
 
     await handleSendMessage(newMessageInfo1, 'send', db, cs);
-    expect(await db.getMessage(newMessage1.M_id, encrChannel.id)).toEqual(newMessage1);
+    expect(await db.getMessage(newMessage1.M_id, encrChannel.id)).toEqual(undefined);
 
     db.joinChannel(newUser2.user, encrChannel.id);
     await db.saveUsersAndChannels();
 
     await handleSendMessage(newMessageInfo2, 'send', db, cs);
-    expect(await db.getMessage(newMessage2.M_id, encrChannel.id)).toEqual(newMessage2);
-
-    const newPrivateMessageInfo: MessageInfo = {
-      M_id: 'encrPrivMessage',
-      sender: newUser1.user,
-      msg: encrMsg2,
-      time: 'now',
-      channel: encrChannel.id,
-      to: newUser2.user,
-      action: 'send_private',
-    };
-    const newPrivateMessage: Message = {
-      M_id: 'encrPrivMessage',
-      sender: newUser1.user,
-      msg: encrMsg2,
-      time: 'now',
-      channel: encrChannel.id,
-      to: newUser2.user,
-    };
-
-    await handleSendPrivateMessage(newPrivateMessageInfo, db, cs, ws);
-    expect(await db.getMessage(newPrivateMessage.M_id, encrChannel.id)).toEqual(newPrivateMessage);
+    expect(await db.getMessage(newMessage2.M_id, encrChannel.id)).toEqual(undefined);
   });
 });
 

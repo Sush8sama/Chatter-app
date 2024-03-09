@@ -15,14 +15,16 @@ export function viewChannels(viewChannel: View, db: Query, ws: IWebSocket): stri
   db.loadUsersAndChannels();
   const user: User | undefined = db.getUser(viewChannel.user);
   if (user !== undefined) {
+    const channels = user.channels.filter((channel) => channel.length <= 20);
+
     const response: ViewResponse = ViewResponse.parse({
       view: 'channels',
       action: viewChannel.action,
-      list: user.channels,
+      list: channels,
     });
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewResponse', ws);
-    return user.channels;
+    return channels;
   }
   return [];
 }
@@ -155,7 +157,7 @@ export function viewAllChannels(viewAllChannels: View, db: Query, ws: IWebSocket
   db.loadUsersAndChannels();
   const channels = db.channels;
   const currList = channels
-    .filter((channel) => channel.users.indexOf(viewAllChannels.user) === -1)
+    .filter((channel) => channel.users.indexOf(viewAllChannels.user) === -1 && channel.name.length <= 20)
     .map((channel) => channel.name);
   const response: ViewResponse = ViewResponse.parse({
     view: 'channels',

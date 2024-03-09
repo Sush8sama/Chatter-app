@@ -60,6 +60,7 @@ import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.
 import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
 import { displayDownloadCompleted, displayDownloadMessage, displaySendFile } from '../../chat-client-ui/ui-files.mjs';
+import { send_private } from '../../chat-message/private_messages.mjs';
 
 /**
  * Send data to the server or client.
@@ -303,6 +304,9 @@ export async function parseMessageFromClient(
           break;
         case 'remove_request':
           await removeRequest(friend, db, ws, chatServer);
+          break;
+        case 'send_private_message':
+          await send_private(friend, db, ws, chatServer, true);
           break;
       }
       return;

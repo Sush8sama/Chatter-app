@@ -40,4 +40,5 @@ export interface Channel {
   messages: MessageId[];
   files: FileId[];
   isEncrypted?: boolean;
+  channelType?: string;
 }
