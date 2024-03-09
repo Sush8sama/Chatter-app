@@ -1,4 +1,22 @@
 {
+  "channels": [
+    {
+      "name": "Sush",
+      "id": "Sush",
+      "users": [
+        "h.w@w.com"
+      ],
+      "messages": [
+        "message - Fri, 08 Mar 2024 15:32:41 GMT828",
+        "message - Sat, 09 Mar 2024 11:58:59 GMT370",
+        "message - Sat, 09 Mar 2024 12:34:31 GMT368",
+        "message - Sat, 09 Mar 2024 12:34:36 GMT303",
+        "message - Sat, 09 Mar 2024 12:34:39 GMT879",
+        "message - Sat, 09 Mar 2024 12:34:43 GMT447"
+      ],
+      "files": []
+    }
+  ],
   "clients": [
     {
       "user": "h.w@w.com",
@@ -11,20 +29,7 @@
       "friends": [],
       "friend_requests": [],
       "invites": [],
-      "last_seen": "Fri, 08 Mar 2024 15:33:09 GMT"
-    }
-  ],
-  "channels": [
-    {
-      "name": "Sush",
-      "id": "Sush",
-      "users": [
-        "h.w@w.com"
-      ],
-      "messages": [
-        "message - Fri, 08 Mar 2024 15:32:41 GMT828"
-      ],
-      "files": []
+      "last_seen": "Sat, 09 Mar 2024 12:40:35 GMT"
     }
   ]
 }
