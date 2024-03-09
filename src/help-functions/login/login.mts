@@ -4,6 +4,15 @@
 import readline from 'readline/promises';
 import type { WebSocket } from 'ws';
 import { validate } from 'email-validator';
+
+import { generateKeyPair } from '../crypto/asymmetric-encryption.mjs';
+import { setUserPrivateKey, setUserSymmetricKey } from '../../chat-client/chat-client.mjs';
+import {
+  encryptDataSymmetric,
+  generateIV,
+  generateSymmetricKeyFromPasswordAndUserId,
+} from '../crypto/symmetric-encryption.mjs';
+
 import { startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
 import { sendData } from '../type-parsing/data-parser.mjs';
 import type { Login, Register, Salt } from '../type-parsing/protocol-types.mjs';
@@ -27,6 +36,30 @@ export async function register(ws: WebSocket) {
     output: process.stdout,
     terminal: true,
   });
+  // const input = await rl.question('Do you want to login, register or exit?: ');
+  // if (input === 'login' || input === 'l') {
+  //   const username = await rl.question('\nUsername (email): ');
+  //   const passwordString = await rl.question('Password: ');
+  //   const password = passwordHash(passwordString);
+  //   const login: Login = {
+  //     username: username,
+  //     password: password,
+  //   };
+  //   rl.close();
+
+  //   const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(passwordString, username);
+  //   setUserSymmetricKey(symmetricKey);
+
+  //   sendData(JSON.stringify(login), 'Login', ws);
+  // } else if (input === 'register' || input === 'r') {
+  //   const accepted = await rl.question(
+  //     '\nFor correct functioning of our application, we store some of your data, including your email adress. Do you agree? (y/n): ',
+  //   );
+  //   if (accepted !== 'y') {
+  //     console.log('Registration aborted.');
+  //     rl.close();
+  //     return await ask(ws);
+  //   }
   const accepted = await rl.question(
     '\nFor correct functioning of our application, we store some of your data, including your email adress.\nDo you agree? (y/n): ',
   );
@@ -71,11 +104,25 @@ export async function register(ws: WebSocket) {
     console.log('Unexpected error, please try again.');
     return startScreen(ws);
   }
+
+  const keys = generateKeyPair();
+  if (keys === undefined) {
+    console.log('Error generating keys, please try again.');
+    return startScreen(ws);
+  }
+  setUserPrivateKey(keys.privateKey);
+  const iv = generateIV();
+  const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(password, username);
+  const encryptedPrivateKey = encryptDataSymmetric(symmetricKey, iv, Buffer.from(keys.privateKey));
+
   const register: Register = {
     username: username,
     password: hashPass,
     nickname: nickname,
     salt: salt,
+    publicKey: keys.publicKey,
+    privateKey: encryptedPrivateKey.toString('base64'),
+    iv: iv.toString('base64'),
   };
   sendData(JSON.stringify(register), 'Register', ws);
 }
@@ -138,5 +185,9 @@ export async function continueLogin(username: string, salt: string, ws: WebSocke
     password: hash,
   };
   rl.close();
+
+  const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(password, username);
+  setUserSymmetricKey(symmetricKey);
+
   sendData(JSON.stringify(login), 'Login', ws);
 }

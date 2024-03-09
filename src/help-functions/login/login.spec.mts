@@ -89,12 +89,18 @@ describe('serverRegister', () => {
     password: user1.hashed_pass,
     salt: 'salt',
     nickname: user1.username,
+    publicKey: '',
+    privateKey: '',
+    iv: '',
   };
   const register2: Register = {
     username: user2.user,
     password: user2.hashed_pass,
     salt: 'salt',
     nickname: user2.username,
+    publicKey: '',
+    privateKey: '',
+    iv: '',
   };
   it('Register without nickname', async () => {
     const loginResponse: LoginResponse = {
@@ -179,7 +185,7 @@ describe('serverLogin', () => {
     }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
-  it('Succesfull login', async () => {
+  it('Succesfull login after keys are set', async () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     user1.last_seen = yesterday.toUTCString();
@@ -188,6 +194,8 @@ describe('serverLogin', () => {
       goal: 'login',
       success: true,
       message: 'Login successful.',
+      privateKey: '',
+      iv: '',
     };
     const expected = Buffer.concat([
       Buffer.from(String.fromCharCode(typeNumber)),
@@ -195,6 +203,10 @@ describe('serverLogin', () => {
     ]);
     await expect(async () => {
       db.addUser(user1);
+      db.addKey(user1.user, '', 'public');
+      db.addKey(user1.user, '', 'private');
+      db.addKey(user1.user, '', 'iv');
+
       chatServer.userOffline(user1.user);
       await serverLogin(login1, chatServer, ws, db);
     }).rejects.toThrow('Send method on mockws not implemented.');

@@ -160,7 +160,7 @@ export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chat
     goal: 'private',
     sender: color + nickname + ' (private):' + white,
     channel: message.channel,
-    message: message.msg,
+    message: '',
   };
   let sendTo: string[];
   if (message.sender === message.to) {
@@ -171,6 +171,19 @@ export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chat
   for (const user of sendTo) {
     const client_ws = chatServer.getUserById(user);
     if (client_ws !== undefined) {
+      if (typeof message.msg === 'string') {
+        // not encrypted
+        response.message = message.msg;
+      } else {
+        // encrypted
+        // const encryptedMsg = message.msg.get(user);
+        const encryptedMsg = message.msg.find((element) => element[0] === user)?.[1];
+        if (encryptedMsg === undefined) {
+          continue;
+        }
+        response.message = encryptedMsg;
+        response.isEncrypted = true;
+      }
       sendData(JSON.stringify(response), 'MessageResponse', client_ws);
     }
   }

@@ -108,6 +108,9 @@ describe('Case tests', () => {
       password: 'test',
       salt: 'salt',
       nickname: 'haha',
+      publicKey: 'publicKey',
+      privateKey: 'privateKey',
+      iv: 'iv',
     };
     const registerCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Register')));
     const registerBytes = Buffer.concat([registerCommandByte, Buffer.from(JSON.stringify(register))]);

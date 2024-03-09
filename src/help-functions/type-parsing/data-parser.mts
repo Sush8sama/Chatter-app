@@ -43,6 +43,7 @@ import {
 } from '../../chat-channel/view.mjs';
 import { acceptFriend, addFriend, removeFriend, removeRequest } from '../friends/friends.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
+
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
 import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
 import {
@@ -56,7 +57,7 @@ import { displayInviteViewMessage, displayInviteMessage, inviteChannelUI } from 
 import { displayLoginMessage, startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
 import { continueLogin } from '../login/login.mjs';
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
-import { getUserOpenChannel } from '../../chat-client/chat-client.mjs';
+import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
 import { displayDownloadCompleted, displayDownloadMessage, displaySendFile } from '../../chat-client-ui/ui-files.mjs';
 
@@ -158,6 +159,9 @@ export async function parseMessageFromClient(
           break;
         case 'create':
           await createChannel(channel, db, ws);
+          break;
+        case 'create_encrypted':
+          await createChannel(channel, db, ws, true);
           break;
         case 'open':
           await openChannel(channel, db, ws, chatServer);
@@ -361,6 +365,19 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
       if (parsed.goal === 'allUsers') {
         displayNotification(parsed, ws);
+
+        if (parsed.data !== undefined && parsed.data !== null) {
+          // TODO: zod?
+          const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
+          if (parsed.message !== undefined) {
+            const userHasLeft = parsed.message.includes('left channel');
+            if (userHasLeft) {
+              removePublicKeys(publicKeys);
+            } else {
+              addPublicKeys(publicKeys);
+            }
+          }
+        }
       }
       void displayChannelMessage(parsed, ws);
       return;
