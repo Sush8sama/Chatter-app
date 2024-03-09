@@ -35,6 +35,9 @@ import { menu } from './ui-menu.mjs';
 
 let enterPressed = false;
 
+/**
+ * keeps asking for user input while user is in open channel
+ */
 export async function sendMessages(ws: WebSocket) {
   while (getUserOpenChannel() !== undefined) {
     enterPressed = false;
@@ -43,6 +46,9 @@ export async function sendMessages(ws: WebSocket) {
   }
 }
 
+/**
+ * keeps track of every keypress until user presses enter
+ */
 async function sendNewUserMessages(ws: WebSocket) {
   let currChoiceLR = 0;
   const rl = readline.createInterface({
@@ -58,6 +64,9 @@ async function sendNewUserMessages(ws: WebSocket) {
   }
 }
 
+/**
+ * prints the user input and splits it across multiple lines if user input is very long
+ */
 function printRows(currChoiceLR: number) {
   let options = '  Options  ';
   const length = options.length;
@@ -107,6 +116,9 @@ function printRows(currChoiceLR: number) {
   }
 }
 
+/**
+ * sends message to server unless message is ''
+ */
 export function handleTypedMessage(message: string, ws: WebSocket) {
   if (message === 'close_channel' && getUserOpenChannel() !== undefined) {
     clearScreen();
@@ -147,6 +159,9 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
   }
 }
 
+/**
+ * displays all messages
+ */
 export function displayMessages(parsed: MessageResponse) {
   let message = parsed.message;
   if (parsed.isEncrypted && message !== '') {
@@ -174,6 +189,9 @@ export function displayMessages(parsed: MessageResponse) {
   process.stdout.write(printUserOpenChannel() + getCurrUserInput());
 }
 
+/**
+ * channel options menu
+ */
 export function handleChannelOptions(channel: string | undefined, ws: WebSocket) {
   const message = 'Do you want to send or download files, lookup messages, view users or close channel?';
   const options: Option[] = [
@@ -193,6 +211,9 @@ export function handleChannelOptions(channel: string | undefined, ws: WebSocket)
   void createMenu(message, options, escape, ws);
 }
 
+/**
+ * asks server for all the users in the channel
+ */
 function handleViewUsers(channel: string | undefined, ws: WebSocket) {
   if (channel !== undefined) {
     const viewFriends: View = View.parse({
@@ -206,6 +227,9 @@ function handleViewUsers(channel: string | undefined, ws: WebSocket) {
   }
 }
 
+/**
+ * shows all the users that joined that channel
+ */
 export function displayUsers(list: string[], channel: string, ws: WebSocket) {
   const message = 'The folowing user joined this channel:';
   const options: OptionList[] = [];

@@ -10,6 +10,9 @@ import { menu } from './ui-menu.mjs';
 import { InviteInfo, InviteResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 
+/**
+ * invites menu
+ */
 export function invites(ws: WebSocket) {
   const message = 'Do you want to send an invite or view current invites?';
   const options: Option[] = [
@@ -21,6 +24,9 @@ export function invites(ws: WebSocket) {
   void createMenu(message, options, escape, ws);
 }
 
+/**
+ * asks server for all the channels and friends a user has joined
+ */
 function getChannelFriend(action: string, ws: WebSocket) {
   const view: View = View.parse({
     view: 'channels_friends',
@@ -31,6 +37,9 @@ function getChannelFriend(action: string, ws: WebSocket) {
   sendData(JSON.stringify(view), 'View', ws);
 }
 
+/**
+ * lets user view all the channels and select one to invite a friend to
+ */
 export function inviteChannelUI(list: string[], ws: WebSocket) {
   const message = 'Please select the channel:';
   const options: OptionList[] = [{ label: ' Invite ', action: (channel: string) => inviteFriendUI(channel, list, ws) }];
@@ -45,6 +54,9 @@ export function inviteChannelUI(list: string[], ws: WebSocket) {
   );
 }
 
+/**
+ * lets user view all the friends and select a friend to invite
+ */
 export function inviteFriendUI(channel: string, list: string[], ws: WebSocket) {
   const message = 'Please select the user you want to send an invite to:';
   const options: OptionList[] = [{ label: ' Invite ', action: (friend: string) => sendNewInvite(channel, friend, ws) }];
@@ -59,6 +71,9 @@ export function inviteFriendUI(channel: string, list: string[], ws: WebSocket) {
   );
 }
 
+/**
+ * sends invite info to the server
+ */
 export function sendNewInvite(channel: string, friend: string, ws: WebSocket) {
   clearScreen();
   setCursorBottomLeft();
@@ -72,6 +87,9 @@ export function sendNewInvite(channel: string, friend: string, ws: WebSocket) {
   sendData(inviteString, 'InviteInfo', ws);
 }
 
+/**
+ * asks server for all the invites a user has received
+ */
 export function viewAllInvites(ws: WebSocket) {
   const viewInvites: View = View.parse({
     view: 'invites',
@@ -83,6 +101,9 @@ export function viewAllInvites(ws: WebSocket) {
   sendData(viewInvitesString, 'View', ws);
 }
 
+/**
+ * displays invite messages
+ */
 export async function displayInviteMessage(response: InviteResponse, ws: WebSocket) {
   setCursorTopLeft();
   hideCursor();
@@ -97,6 +118,9 @@ export async function displayInviteMessage(response: InviteResponse, ws: WebSock
   invites(ws);
 }
 
+/**
+ * displays view invites messages
+ */
 export async function displayInviteViewMessage(response: ViewResponse, ws: WebSocket) {
   setCursorTopLeft();
   hideCursor();
@@ -115,6 +139,9 @@ export async function displayInviteViewMessage(response: ViewResponse, ws: WebSo
   }
 }
 
+/**
+ * lets user view all currect invite requests and select an invite to accept/remove
+ */
 function inviteRequests(list: string[], ws: WebSocket) {
   const message = 'You have invites for the following channels:';
   const options: OptionList[] = [
@@ -126,6 +153,9 @@ function inviteRequests(list: string[], ws: WebSocket) {
   void createList(message, list, options, escape, ws);
 }
 
+/**
+ * handles the chosen invite and sends it to the server
+ */
 function handleInvite(invite: string, action: string, ws: WebSocket) {
   const acceptInvite: InviteInfo = InviteInfo.parse({
     channel: invite.split(': ')[1],

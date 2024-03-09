@@ -150,3 +150,39 @@ export function viewChannelsFriends(viewChannelsFriends: View, db: Query, ws: IW
   }
   return [];
 }
+
+export function viewAllChannels(viewAllChannels: View, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
+  const channels = db.channels;
+  const currList = channels
+    .filter((channel) => channel.users.indexOf(viewAllChannels.user) === -1)
+    .map((channel) => channel.name);
+  const response: ViewResponse = ViewResponse.parse({
+    view: 'channels',
+    action: 'allChannels',
+    list: currList,
+  });
+  sendData(JSON.stringify(response), 'ViewResponse', ws);
+  return currList;
+}
+
+export function viewAllUsers(viewAllUsers: View, db: Query, ws: IWebSocket): string[] {
+  console.log(viewAllUsers.user);
+  db.loadUsersAndChannels();
+  const users = db.users;
+  const currList = users
+    .filter(
+      (user) =>
+        user.friends.indexOf(viewAllUsers.user) === -1 &&
+        user.friend_requests.indexOf(viewAllUsers.user) === -1 &&
+        user.user !== viewAllUsers.user,
+    )
+    .map((user) => user.user);
+  const response: ViewResponse = ViewResponse.parse({
+    view: 'allUsers',
+    action: 'allUsers',
+    list: currList,
+  });
+  sendData(JSON.stringify(response), 'ViewResponse', ws);
+  return currList;
+}

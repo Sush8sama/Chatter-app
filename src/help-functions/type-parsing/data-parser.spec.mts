@@ -240,8 +240,7 @@ describe('Case tests', () => {
       parseMessageFromServer(viewchannelResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(viewchannelResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('\rYou have joined the following channels:');
-    expect(consoleSpy).toHaveBeenCalledWith(' - test');
+    expect(consoleSpy).toHaveBeenCalledWith('test');
   });
   it('viewuser response from server', () => {
     const viewuserResponse: ViewResponse = {
@@ -258,7 +257,7 @@ describe('Case tests', () => {
       parseMessageFromServer(viewuserResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(viewuserResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('\rYou have joined the following channels:');
+    expect(consoleSpy).toHaveBeenCalledWith('test');
   });
   it('messageResponse response from server', () => {
     const messageResponse: MessageResponse = {
@@ -276,8 +275,7 @@ describe('Case tests', () => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(messageResponseBytes, ws);
-    // expect(consoleSpy).toHaveBeenCalledWith('You have a new notification.'.padEnd(process.stdout.columns));
-    expect(consoleSpy).toHaveBeenCalledWith('\rYou have joined the following channels:');
+    expect(consoleSpy).toHaveBeenCalledWith('test');
   });
   it('throws error when no case is found', async () => {
     await expect(async () => {

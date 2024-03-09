@@ -11,6 +11,9 @@ import { clientStop, enableMessaging, getUserSymmetricKey, setUserPrivateKey } f
 import type { LoginResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { decryptDataSymmetric } from '../help-functions/crypto/symmetric-encryption.mjs';
 
+/**
+ * startscreen
+ */
 export function startScreen(ws: WebSocket) {
   const message = 'Welcome to the Team 07 Chat App! Do you want to log in or register?';
   const options: Option[] = [
@@ -22,6 +25,9 @@ export function startScreen(ws: WebSocket) {
   void createMenu(message, options, escape, ws);
 }
 
+/**
+ * displays login messages
+ */
 export async function displayLoginMessage(message: LoginResponse, ws: WebSocket) {
   clearScreen();
   setCursorTopLeft();
