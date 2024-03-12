@@ -534,11 +534,12 @@ export function waitForUser(
         if (option === 'messages') {
           handleTypedMessage('close_channel', ws);
         }
-      } else if (key.sequence === '\r') {
+      } else if (key.name === 'return') {
         enterPressed = true;
         if (option === 'messages') {
           messageOptions(userInput, currChoiceLR, rl, ws);
         }
+        lastUserInput = userInput;
         userInput = '';
         rl.close();
       } else if (key.name === 'backspace') {

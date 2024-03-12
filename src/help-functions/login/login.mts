@@ -98,7 +98,7 @@ export async function registerFunction(ws: WebSocket) {
   if (username === '') {
     clearScreen();
     setCursorTopLeft();
-    return registerFunction(ws);
+    return startScreen(ws);
   }
   rl.close();
   const rlnick = readline.createInterface({
@@ -113,7 +113,7 @@ export async function registerFunction(ws: WebSocket) {
         clearScreen();
         setCursorTopLeft();
         console.log('Nickname has to be smaller than 20 characters');
-        console.log('Press enter to try again');
+        console.log('Press enter try again');
         const newValues = await waitForUser(ws, rlnick, '', 0, 0, 0, 0, enterPressed);
         enterPressed = newValues[2];
       }
@@ -127,13 +127,13 @@ export async function registerFunction(ws: WebSocket) {
         clearScreen();
         setCursorTopLeft();
         console.log("Nickname can't be empty");
-        console.log('Press enter to try again');
+        console.log('Press enter to go back');
         const newValues = await waitForUser(ws, rlnick, '', 0, 0, 0, 0, enterPressed);
         enterPressed = newValues[2];
       }
       clearScreen();
       setCursorTopLeft();
-      return registerFunction(ws);
+      return startScreen(ws);
     }
     nickname = await rlnick.question('Nickname:\n');
   }
