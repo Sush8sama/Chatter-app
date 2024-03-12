@@ -135,7 +135,6 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
     sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
   } else if (getUserOpenChannel() !== undefined && message !== '') {
     clearScreen();
-
     let msg: string | [string, string][] = message;
     if (isEncryptedChannel()) {
       const inputData = Buffer.from(msg);
@@ -167,6 +166,9 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
  * displays all messages
  */
 export function displayMessages(parsed: MessageResponse) {
+  if (parsed.goal.includes(`show:0:`)) {
+    clearScreen();
+  }
   let message = parsed.message;
   if (parsed.isEncrypted && message !== '') {
     // TODO: message should never be able to be empty

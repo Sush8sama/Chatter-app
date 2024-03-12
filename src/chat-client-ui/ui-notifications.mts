@@ -75,12 +75,14 @@ export function displayNotification(
   ws: WebSocket,
 ) {
   if (getUserOpenChannel() !== undefined) {
+    let message = '';
+    if (getUserOpenChannel() === response.message) {
+      message = response.message.padEnd(process.stdout.columns);
+    } else {
+      message = `You have a new message in channel ${response.message}`.padEnd(process.stdout.columns);
+    }
     console.log('\n');
-    printOnScreenCoördinate(
-      0,
-      process.stdout.rows - 3,
-      '\r' + '\n' + response.message.padEnd(process.stdout.columns) + '\n',
-    );
+    printOnScreenCoördinate(0, process.stdout.rows - 3, '\r' + '\n' + message + '\n');
     const options = '|   Options  ';
     printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
     setCursorBottomLeft();

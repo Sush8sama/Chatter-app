@@ -272,44 +272,38 @@ export async function showAllChannelMessages(
   db: Query,
   chatServer: ChatServer,
 ) {
-  const messages = await db.loadMessagesFrom(channel.id, 30);
-  if (messages !== undefined && messages.length > 0 && goal !== 'files') {
-    for (const message of messages) {
-      if (message.to === undefined) {
-        const currMessage: MessageInfo = MessageInfo.parse({
-          M_id: message.M_id,
-          time: message.time,
-          sender: message.sender,
-          to: user,
-          msg: message.msg,
-          channel: message.channel,
-          action: 'show',
-        });
-        sendOpenChannelMessages(user, goal, currMessage, db, chatServer);
-      } else if (message.to === user || message.sender === user) {
-        const currMessage: MessageInfo = MessageInfo.parse({
-          M_id: message.M_id,
-          time: message.time,
-          sender: message.sender,
-          to: message.to,
-          msg: message.msg,
-          channel: message.channel,
-          action: 'show_private',
-        });
-        sendOpenChannelMessages(user, goal, currMessage, db, chatServer);
+  const messages = await db.loadMessagesFrom(channel.id, 100);
+  if (messages !== undefined && messages.length > 0) {
+    let i = 0;
+    while (i < messages.length) {
+      const message = messages[i];
+      if (message !== undefined) {
+        if (message.to === undefined) {
+          const currMessage: MessageInfo = MessageInfo.parse({
+            M_id: message.M_id,
+            time: message.time,
+            sender: message.sender,
+            to: user,
+            msg: message.msg,
+            channel: message.channel,
+            action: 'show:' + i.toString() + ':' + (messages.length - 1).toString(),
+          });
+          sendOpenChannelMessages(user, goal, currMessage, db, chatServer);
+        } else if (message.to === user || message.sender === user) {
+          const currMessage: MessageInfo = MessageInfo.parse({
+            M_id: message.M_id,
+            time: message.time,
+            sender: message.sender,
+            to: message.to,
+            msg: message.msg,
+            channel: message.channel,
+            action: 'show_private',
+          });
+          sendOpenChannelMessages(user, goal, currMessage, db, chatServer);
+        }
       }
+      i++;
     }
-  } else {
-    const currMessage: MessageInfo = MessageInfo.parse({
-      M_id: '',
-      time: '',
-      sender: '',
-      to: user,
-      msg: '',
-      channel: channel.name,
-      action: 'show',
-    });
-    sendOpenChannelMessages(user, goal, currMessage, db, chatServer);
   }
 }
 
@@ -337,7 +331,7 @@ function sendOpenChannelMessages(user: string, goal: string, message: MessageInf
     currSender = color + nickname + ':' + white;
   }
   const response: MessageResponse = {
-    goal: goal,
+    goal: goal === 'open' ? goal : message.action,
     sender: currSender,
     channel: message.channel,
     message: '',

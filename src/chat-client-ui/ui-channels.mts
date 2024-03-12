@@ -2,7 +2,7 @@
 // @date 2024-02-24
 
 import readlinePromise from 'readline/promises';
-import { clearScreen, hideCursor, setCursorTopLeft, showCursor } from './ui-commands.mjs';
+import { clearScreen, hideCursor, setCursorBottomLeft, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
@@ -58,6 +58,7 @@ export function handleOpenChannel(channel: string, ws: WebSocket) {
     action: 'open',
   });
   clearScreen();
+  setCursorBottomLeft();
   sendData(JSON.stringify(channelInfo), 'ChannelInfoSchema', ws);
 }
 
@@ -65,13 +66,13 @@ export function handleOpenChannel(channel: string, ws: WebSocket) {
  * asks the name of the channel the user wants to create
  */
 async function handleCreateChannel(ws: WebSocket) {
-  showCursor();
   setCursorTopLeft();
   const rl = readlinePromise.createInterface({
     input: process.stdin,
     output: process.stdout,
     terminal: true,
   });
+  showCursor();
   const channelName = await rl.question('Please enter a channel name (max 20 characters): ');
   if (channelName === '') {
     channels(ws);

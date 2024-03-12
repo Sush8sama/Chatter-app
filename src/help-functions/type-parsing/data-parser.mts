@@ -301,7 +301,7 @@ export async function parseMessageFromClient(
           await removeRequest(friend, db, ws);
           break;
         case 'send_private_message':
-          await send_private(friend, db, ws, chatServer, true);
+          await send_private(friend, db, ws, chatServer, false);
           break;
       }
       return;
@@ -425,11 +425,14 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'MessageResponse': {
       const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
-      if (getUserOpenChannel() === undefined && parsed.goal === 'send') {
+      if (
+        (getUserOpenChannel() === undefined || getUserOpenChannel() !== parsed.channel) &&
+        parsed.goal.includes('show:0:')
+      ) {
         parsed.message = parsed.channel;
         displayNotification(parsed, ws);
       } else if (
-        parsed.goal === 'send' ||
+        (parsed.goal.includes('show') && getUserOpenChannel() === parsed.channel) ||
         (getUserOpenChannel() === undefined && parsed.goal === 'open') ||
         (parsed.goal === 'files' && getUserOpenChannel() !== undefined)
       ) {

@@ -125,11 +125,10 @@ async function sendToAllUsersInChannel(message: MessageInfo, goal: string, db: Q
   if (channel !== undefined) {
     const channelUsers = channel.users;
     for (const user of channelUsers) {
-      if (goal === 'files' && user !== message.sender) {
-        await showAllChannelMessages(user, 'send', channel, db, chatServer);
-      } else {
-        await showAllChannelMessages(user, goal, channel, db, chatServer);
+      if (goal !== 'open') {
+        goal = 'send';
       }
+      await showAllChannelMessages(user, goal, channel, db, chatServer);
     }
   }
 }
