@@ -2,8 +2,7 @@
 // @date 2024-02-27
 
 import { expect, describe, it } from 'vitest';
-import './huffman-code-v2.mjs';
-import { decode_huffman, encode_huffman, frequencyTable, huffman_tree, serialize_tree } from './huffman-code-v2.mjs';
+import { decode_huffman, encode_huffman, frequencyTable, huffman_tree, serialize_tree } from './huffman-code.mjs';
 import { Readable } from 'stream';
 import { readFileSync } from 'fs';
 import { BitWriter } from './huffman-classes/bitWriter.mjs';
@@ -38,8 +37,7 @@ describe('huffman encoding', () => {
     const file = readFileSync(file_path);
     const encoded = await encode_huffman(Readable.from(file));
     const decoded = decode_huffman(encoded);
-    console.log('compression: ' + file.length / encoded.data.length + '\n');
-    console.log('with decode info: ' + file.length / (encoded.data.length + encoded.decode_information.length));
+    console.log(encoded.decode_information, encoded.decode_information.length);
     expect(decoded).toEqual(file.toString());
   });
 

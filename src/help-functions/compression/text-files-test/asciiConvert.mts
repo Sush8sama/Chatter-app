@@ -14,8 +14,13 @@ export function main() {
           return;
         } else {
           let result: string = '';
+          console.log('start', file);
           for (const c of String(data)) {
-            if (c.charCodeAt(0) <= 127 && c.charCodeAt(0) >= 32) result = result + c;
+            if (c.charCodeAt(0) <= 255 && c.charCodeAt(0) >= 0) {
+              result = result + c;
+            } else {
+              console.log('PROBLEEM!', c, c.charCodeAt(0));
+            }
           }
           writeFileSync(dir + '/' + file, result, 'ascii');
         }

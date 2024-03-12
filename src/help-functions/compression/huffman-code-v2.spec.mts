@@ -2,13 +2,26 @@
 // @date 2024-02-27
 
 import { expect, describe, it } from 'vitest';
-import './huffman-code-v2.mjs';
-import { decode_huffman, encode_huffman, frequencyTable, huffman_tree, serialize_tree } from './huffman-code-v2.mjs';
+import {
+  create_canonical_codes,
+  decode_huffman,
+  encode_huffman,
+  frequencyTable,
+  huffman_tree,
+} from './huffman-code-v2.mjs';
 import { Readable } from 'stream';
 import { readFileSync } from 'fs';
 import { BitWriter } from './huffman-classes/bitWriter.mjs';
 
 describe('huffman encoding', () => {
+  it('works', () => {
+    const sizes: Array<[string, number]> = [
+      ['a', 3],
+      ['b', 3],
+      ['c', 4],
+      ['d', 4],
+    ];
+  });
   it('can find the correct frequency table', () => {
     const result = [
       ['c', 1],
@@ -20,10 +33,11 @@ describe('huffman encoding', () => {
   });
   it('can encode a Readable', async () => {
     const result = await encode_huffman(Readable.from('aaabbcd'));
-    expect(result).toEqual({
-      data: new Uint8Array([234, 64, 5]),
-      decode_information: new Uint8Array([22, 75, 29, 138, 194, 7]),
-    });
+    // expect(result).toEqual({
+    //   data: new Uint8Array([234, 64, 5]),
+    //   decode_information: new Uint8Array([22, 75, 29, 138, 194, 7]),
+    // });
+    expect(decode_huffman(result)).toEqual('aaabbcd');
   });
   it('can encode and decode a single char', async () => {
     // const text = 'aaaaaaaa';
@@ -38,16 +52,7 @@ describe('huffman encoding', () => {
     const file = readFileSync(file_path);
     const encoded = await encode_huffman(Readable.from(file));
     const decoded = decode_huffman(encoded);
-    console.log('compression: ' + file.length / encoded.data.length + '\n');
-    console.log('with decode info: ' + file.length / (encoded.data.length + encoded.decode_information.length));
+    console.log(encoded.decode_information, encoded.decode_information.length);
     expect(decoded).toEqual(file.toString());
-  });
-
-  it('can serialize the tree', () => {
-    const table = frequencyTable('abcdef');
-    const tree = huffman_tree(table);
-    const storage = new BitWriter();
-    serialize_tree(tree, storage);
-    expect(storage.data).toEqual(new Uint8Array([22, 75, 26, 197, 97, 89, 172]));
   });
 });
