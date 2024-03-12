@@ -27,6 +27,7 @@ describe('the database deletes inactive users and channels', () => {
     user: 'user-1@kuleuven.be',
     username: 'user1',
     hashed_pass: '1234',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],

@@ -45,6 +45,7 @@ const user: User = {
   user: userId,
   username: 'test',
   hashed_pass: 'test',
+  salt: 'test',
   channels: [],
   friends: [],
   friend_requests: [],
@@ -122,7 +123,7 @@ describe('File sharing', () => {
   it('Client sends a non existing file to the server', async () => {
     const spy = vi.spyOn(console, 'log');
     await sendFile(channelId, 'non-existing-file.txt', dws);
-    expect(spy).toHaveBeenCalledWith('Could not open file');
+    expect(spy).toHaveBeenCalledWith(`\rThe file you provided didn't meet the correct criteria.\n`);
   });
 
   it('Client sends an existing txt file', async () => {

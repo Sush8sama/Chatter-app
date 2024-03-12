@@ -20,6 +20,42 @@ interface OpenedChannel {
   [user: string]: { channel: string };
 }
 
+/**
+ * Creates a new channel.
+ * Takes ChannelInfo, database and IWebSocket of user who creates channel as input.
+ */
+export async function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket, isEncrypted: boolean = false) {
+  db.loadUsersAndChannels();
+  const response: ChannelResponse = {
+    goal: 'channel',
+    message: '',
+  };
+  const oldChannel = db.getChannel(channel.channelID);
+  if (oldChannel === undefined) {
+    if (channel.channelName.length <= 20) {
+      const newChannel: Channel = {
+        name: channel.channelName,
+        id: channel.channelID,
+        users: [channel.user],
+        messages: [],
+        files: [],
+        isEncrypted: isEncrypted, // TODO: remove if false?
+      };
+      db.addChannel(newChannel);
+      response.message = `Succesfully created and joined channel '${channel.channelName}'.`;
+    } else {
+      response.message =
+        `Failed to create channel '` +
+        channel.channelName +
+        `'. Reason: channel name is too long (max. 20 characters).`;
+    }
+  } else {
+    response.message = `Failed to create channel '` + channel.channelName + `'. Reason: channel already exists.`;
+  }
+  sendData(JSON.stringify(response), 'ChannelResponse', ws);
+  await db.saveUsersAndChannels();
+}
+
 const userOpenedChannel: OpenedChannel = {};
 
 /**
@@ -115,19 +151,33 @@ export async function openChannel(
     if (channel.users.indexOf(channelRequest.user) > -1) {
       response = {
         goal: 'open',
-        message: `You openened channel '` + channelRequest.channelName + `'.`,
+        message: `You opened channel '` + channelRequest.channelName + `'.`,
       };
       state = true;
-      await showAllChannelMessages(channelRequest.user, channel, db, chatServer);
+      if (channel.isEncrypted) {
+        const publicKeys = db.getPublicKeysFromUsers(channel.users);
+        if (publicKeys !== undefined && publicKeys.size > 0) {
+          const data = JSON.stringify(Array.from(publicKeys.entries()));
+          response.data = data;
+          response.message = `You opened encrypted channel '` + channelRequest.channelName + `'.`;
+        } else {
+          response = {
+            goal: 'open',
+            message: `Failed to open channel '` + channelRequest.channelName + `'. Reason: failed to load public keys.`,
+          };
+          state = false;
+        }
+      }
+      await showAllChannelMessages(channelRequest.user, 'open', channel, db, chatServer);
     } else {
       response = {
-        goal: 'open',
+        goal: 'channel',
         message: `Failed to open channel '` + channelRequest.channelName + `'. Reason: not in channel.`,
       };
     }
   } else {
     response = {
-      goal: 'open',
+      goal: 'channel',
       message: `Failed to open channel '` + channelRequest.channelName + `'. Reason: channel does not exist.`,
     };
   }
@@ -150,13 +200,13 @@ export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
       state = true;
     } else {
       response = {
-        goal: 'close',
+        goal: 'channel',
         message: `Failed to close channel '` + channelRequest.channelName + `'. Reason: not in channel.`,
       };
     }
   } else {
     response = {
-      goal: 'close',
+      goal: 'channel',
       message: `Failed to close channel '` + channelRequest.channelName + `'. Reason: channel does not exist.`,
     };
   }
@@ -176,10 +226,17 @@ function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer
   } else if (channelRequest.action === 'leave') {
     message = `'${channelRequest.user}' left channel '${channelRequest.channelName}'.`;
   }
-  const response = {
-    goal: 'channel',
+  const response: ChannelResponse = {
+    goal: 'allUsers',
     message: message,
   };
+
+  const publicKeys = db.getPublicKeysFromUsers([channelRequest.user]);
+  if (publicKeys !== undefined) {
+    const data = JSON.stringify(Array.from(publicKeys.entries()));
+    response.data = data;
+  }
+
   const channel = db.getChannel(channelRequest.channelID);
   if (channel !== undefined) {
     const channelUsers = channel.users;
@@ -194,9 +251,15 @@ function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer
   }
 }
 
-async function showAllChannelMessages(user: string, channel: Channel, db: Query, chatServer: ChatServer) {
-  const messages = await db.loadMessagesFrom(channel.id, 100);
-  if (messages !== undefined && messages.length > 0) {
+export async function showAllChannelMessages(
+  user: string,
+  goal: string,
+  channel: Channel,
+  db: Query,
+  chatServer: ChatServer,
+) {
+  const messages = await db.loadMessagesFrom(channel.id, 30);
+  if (messages !== undefined && messages.length > 0 && goal !== 'files') {
     for (const message of messages) {
       if (message.to === undefined) {
         const currMessage: MessageInfo = MessageInfo.parse({
@@ -208,7 +271,7 @@ async function showAllChannelMessages(user: string, channel: Channel, db: Query,
           channel: message.channel,
           action: 'show',
         });
-        sendOpenChannelMessages(user, currMessage, db, chatServer);
+        sendOpenChannelMessages(user, goal, currMessage, db, chatServer);
       } else if (message.to === user || message.sender === user) {
         const currMessage: MessageInfo = MessageInfo.parse({
           M_id: message.M_id,
@@ -219,13 +282,24 @@ async function showAllChannelMessages(user: string, channel: Channel, db: Query,
           channel: message.channel,
           action: 'show_private',
         });
-        sendOpenChannelMessages(user, currMessage, db, chatServer);
+        sendOpenChannelMessages(user, goal, currMessage, db, chatServer);
       }
     }
+  } else {
+    const currMessage: MessageInfo = MessageInfo.parse({
+      M_id: '',
+      time: '',
+      sender: '',
+      to: user,
+      msg: '',
+      channel: channel.name,
+      action: 'show',
+    });
+    sendOpenChannelMessages(user, goal, currMessage, db, chatServer);
   }
 }
 
-function sendOpenChannelMessages(user: string, message: MessageInfo, db: Query, chatServer: ChatServer) {
+function sendOpenChannelMessages(user: string, goal: string, message: MessageInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
   let nickname = '';
   const currUser = db.getUser(message.sender);
@@ -249,11 +323,24 @@ function sendOpenChannelMessages(user: string, message: MessageInfo, db: Query, 
     currSender = color + nickname + ':' + white;
   }
   const response: MessageResponse = {
-    action: 'open',
+    goal: goal,
     sender: currSender,
     channel: message.channel,
-    message: message.msg,
+    message: '',
   };
+  if (typeof message.msg === 'string') {
+    // not encrypted
+    response.message = message.msg;
+  } else {
+    // encrypted
+    const encryptedMsg: string | undefined = message.msg.find((element: [string, string]) => element[0] === user)?.[1];
+    if (encryptedMsg === undefined) {
+      return;
+    }
+    response.message = encryptedMsg;
+    response.isEncrypted = true;
+  }
+
   const client_ws = chatServer.getUserById(user);
   if (client_ws !== undefined) {
     sendData(JSON.stringify(response), 'MessageResponse', client_ws);

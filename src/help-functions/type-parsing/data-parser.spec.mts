@@ -12,19 +12,21 @@ import {
   ChannelResponse,
   Login,
   Register,
-  LoginResponse,
   LogoutInfo,
   MessageResponse,
   View,
   ViewResponse,
   MessageLookup,
   MessageLookupResponse,
+  Salt,
 } from './protocol-types.mjs';
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { Query } from '../../database/queries.mjs';
 import { bytesToString } from '../file-sharing/file-sharing.mjs';
 import { createSeparateFiles, createTestDb, deleteTestDb } from '../../database/db-helper.mjs';
+import type { User } from '../../database/interfaces.mjs';
+import { setUserOpenChannel } from '../../chat-client/chat-client.mjs';
 
 let username: string;
 if (__filename.endsWith('.mjs')) {
@@ -49,6 +51,7 @@ const chatServer = new ChatServer(wss, testDb);
 const ws = new DummyWebSocket(fakeURL);
 
 const consoleSpy = vi.spyOn(console, 'log');
+const sendSpy = vi.spyOn(ws, 'send');
 
 afterAll(() => {
   deleteTestDb(dbPath);
@@ -81,6 +84,7 @@ describe('Data parser', () => {
 });
 
 describe('Case tests', () => {
+  setUserOpenChannel('hello');
   it('Server receives Test data from client', async () => {
     await expect(parseMessageFromClient(testBytes, chatServer, ws)).resolves.not.toThrow();
     expect(() => {
@@ -102,7 +106,11 @@ describe('Case tests', () => {
     const register: Register = {
       username: username,
       password: 'test',
+      salt: 'salt',
       nickname: 'haha',
+      publicKey: 'publicKey',
+      privateKey: 'privateKey',
+      iv: 'iv',
     };
     const registerCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Register')));
     const registerBytes = Buffer.concat([registerCommandByte, Buffer.from(JSON.stringify(register))]);
@@ -110,19 +118,96 @@ describe('Case tests', () => {
       await parseMessageFromClient(registerBytes, chatServer, ws);
     }).rejects.toThrow('Send method on mockws not implemented.'); //sufficent to test that sendData is called
   });
-  it('login response from server', () => {
-    const loginResponse: LoginResponse = {
-      goal: 'login',
-      success: 'false',
-      message: 'test',
+  // it('login response from server', () => {
+  //   const loginResponse: LoginResponse = {
+  //     goal: 'login',
+  //     success: false,
+  //     message: 'test',
+  //   };
+  //   const loginResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('LoginResponse')));
+  //   const loginResponseBytes = Buffer.concat([loginResponseCommandByte, Buffer.from(JSON.stringify(loginResponse))]);
+  //   expect(() => {
+  //     parseMessageFromServer(loginResponseBytes, ws);
+  //   }).not.toThrow();
+  //   parseMessageFromServer(loginResponseBytes, ws);
+  //   expect(consoleSpy).toHaveBeenCalledWith('Failed to log in. Reason: ' + loginResponse.message + '\n');
+  // });
+  it('salt response on client', () => {
+    const salt: Salt = {
+      username: username,
     };
-    const loginResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('LoginResponse')));
-    const loginResponseBytes = Buffer.concat([loginResponseCommandByte, Buffer.from(JSON.stringify(loginResponse))]);
-    expect(() => {
-      parseMessageFromServer(loginResponseBytes, ws);
-    }).not.toThrow();
-    parseMessageFromServer(loginResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('Failed to log in. Reason: ' + loginResponse.message + '\n');
+    const saltCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Salt')));
+    const saltBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
+    parseMessageFromServer(saltBytes, ws);
+    expect(consoleSpy).toHaveBeenCalledWith(
+      'User does not exist. Please try again or register if you do not have an account yet.\n',
+    );
+  });
+  it('valid salt response on client', () => {
+    const salt: Salt = {
+      username: username,
+      salt: 'salt',
+    };
+    const saltCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Salt')));
+    const saltBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
+    parseMessageFromServer(saltBytes, ws);
+    expect(sendSpy).toBeCalled();
+  });
+  it('salt request on server', async () => {
+    const user: User = {
+      user: username,
+      username: 'test',
+      hashed_pass: 'test',
+      salt: 'salt',
+      channels: [],
+      friends: [],
+      friend_requests: [],
+      invites: [],
+      last_seen: 'test',
+    };
+    testDb.loadUsersAndChannels();
+    testDb.addUser(user);
+    await testDb.saveUsersAndChannels();
+    const salt: Salt = {
+      username: username,
+    };
+    const saltResponse: Salt = {
+      username: username,
+      salt: 'salt',
+    };
+    const saltCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Salt')));
+    const saltBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
+    const expectedBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(saltResponse))]);
+    await expect(async () => {
+      await parseMessageFromClient(saltBytes, chatServer, ws);
+    }).rejects.toThrow('Send method on mockws not implemented.');
+    expect(sendSpy).toHaveBeenCalledWith(expectedBytes);
+  });
+  it('salt request on server user doesnt exist', async () => {
+    const user: User = {
+      user: username,
+      username: 'test',
+      hashed_pass: 'test',
+      salt: 'salt',
+      channels: [],
+      friends: [],
+      friend_requests: [],
+      invites: [],
+      last_seen: 'test',
+    };
+    testDb.loadUsersAndChannels();
+    testDb.addUser(user);
+    await testDb.saveUsersAndChannels();
+    const salt: Salt = {
+      username: 'bestaat niet',
+    };
+    const saltCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Salt')));
+    const saltBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
+    const expectedBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
+    await expect(async () => {
+      await parseMessageFromClient(saltBytes, chatServer, ws);
+    }).rejects.toThrow('Send method on mockws not implemented.');
+    expect(sendSpy).toHaveBeenCalledWith(expectedBytes);
   });
   it('channel response from server', () => {
     const channelResponse: ChannelResponse = {
@@ -138,11 +223,12 @@ describe('Case tests', () => {
       parseMessageFromServer(channelResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(channelResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('\rtest\n');
+    expect(consoleSpy).toHaveBeenCalledWith('test');
   });
   it('viewchannel response from server', () => {
     const viewchannelResponse: ViewResponse = {
       view: 'channels',
+      action: '',
       list: ['test'],
     };
     const viewchannelResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewResponse')));
@@ -154,12 +240,12 @@ describe('Case tests', () => {
       parseMessageFromServer(viewchannelResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(viewchannelResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('\rYou have joined the following channels:');
-    expect(consoleSpy).toHaveBeenCalledWith(' - test');
+    expect(consoleSpy).toHaveBeenCalledWith('test');
   });
   it('viewuser response from server', () => {
     const viewuserResponse: ViewResponse = {
       view: 'users',
+      action: '',
       list: ['test'],
     };
     const viewuserResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ViewResponse')));
@@ -171,12 +257,12 @@ describe('Case tests', () => {
       parseMessageFromServer(viewuserResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(viewuserResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('\rThis channel has the following users:');
+    expect(consoleSpy).toHaveBeenCalledWith('test');
   });
   it('messageResponse response from server', () => {
     const messageResponse: MessageResponse = {
       message: 'test',
-      action: 'all',
+      goal: 'all',
       sender: 'test',
       channel: 'test',
     };
@@ -189,10 +275,7 @@ describe('Case tests', () => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(messageResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith(
-      '\rYou have a new message in channel \x1b[1m%s\x1b[0m.',
-      messageResponse.channel,
-    );
+    expect(consoleSpy).toHaveBeenCalledWith('test');
   });
   it('throws error when no case is found', async () => {
     await expect(async () => {
@@ -276,6 +359,7 @@ describe('Data parser test for ChannelInfoSchema', () => {
 describe('Data parser test for ViewUsers', () => {
   const viewUser: View = {
     view: 'channels',
+    action: '',
     channel: 'channel',
     user: '',
   };
@@ -293,7 +377,7 @@ describe('Data parser test for ViewUsers', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual([
       'View',
-      '{"view":"channels","channel":"channel","user":""}',
+      '{"view":"channels","action":"","channel":"channel","user":""}',
     ]);
   });
   it('Server receives MessageInfo data from client', async () => {
@@ -306,6 +390,7 @@ describe('Data parser test for ViewUsers', () => {
 describe('Data parser test for ViewChannel', () => {
   const viewChannel: View = {
     view: 'channels',
+    action: '',
     channel: 'channel',
     user: '',
   };
@@ -323,7 +408,7 @@ describe('Data parser test for ViewChannel', () => {
     const result = preParseMessage(testBytes);
     expect([result[0], bytesToString(result[1])]).toEqual([
       'View',
-      '{"view":"channels","channel":"channel","user":""}',
+      '{"view":"channels","action":"","channel":"channel","user":""}',
     ]);
   });
   it('Server receives ViewChannel data from client', async () => {

@@ -14,8 +14,9 @@ export interface DatabaseMessages {
 
 export interface User {
   user: UserId;
-  username?: UserNick;
+  username: UserNick;
   hashed_pass: string;
+  salt: string;
   channels: ChannelId[];
   friends: UserId[];
   friend_requests: UserId[];
@@ -28,7 +29,7 @@ export interface Message {
   time: string;
   sender: UserId;
   to?: UserId;
-  msg: string;
+  msg: string | [string, string][];
   channel: ChannelId;
 }
 
@@ -38,4 +39,6 @@ export interface Channel {
   users: UserId[];
   messages: MessageId[];
   files: FileId[];
+  isEncrypted?: boolean;
+  channelType?: string;
 }

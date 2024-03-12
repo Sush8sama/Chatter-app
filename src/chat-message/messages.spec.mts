@@ -9,6 +9,7 @@ import { MessageInfo } from '../help-functions/type-parsing/protocol-types.mjs';
 import * as fs from 'fs';
 import { ChatServer } from '../chat-server/chat-server.mjs';
 import { MockIWebSocket, MockWebSocketServer } from '../protocol/__mock__/ws-mock.mjs';
+import { encryptData, generateKeyPair } from '../help-functions/crypto/asymmetric-encryption.mjs';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
@@ -35,7 +36,9 @@ describe('handleMessage tests', () => {
   };
   const newUser1: User = {
     user: 'user1',
+    username: 'user1',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -44,7 +47,9 @@ describe('handleMessage tests', () => {
   };
   const newUser2: User = {
     user: 'user2',
+    username: 'user2',
     hashed_pass: 'paswoord2',
+    salt: 'salt2',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -132,7 +137,7 @@ describe('handleMessage tests', () => {
       channel: 'channelID',
     };
     await db.saveUsersAndChannels();
-    await handleSendMessage(testMessage3, db, cs);
+    await handleSendMessage(testMessage3, 'send', db, cs);
     expect(await db.getMessage('TestId100', 'channelID')).toEqual(expected);
   });
   it('doens`t work if sender is not in database', async () => {
@@ -146,13 +151,15 @@ describe('handleMessage tests', () => {
       to: '',
     };
     await db.saveUsersAndChannels();
-    await handleSendMessage(testMessage3, db, cs);
+    await handleSendMessage(testMessage3, 'send', db, cs);
     expect(await db.getMessage('TestId101', 'channelID')).toEqual(undefined);
   });
   it('doens`t work if sender is not in database', async () => {
     const newUser5: User = {
       user: 'user5',
+      username: 'user5',
       hashed_pass: 'paswoord',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],
@@ -170,7 +177,7 @@ describe('handleMessage tests', () => {
       to: '',
     };
     await db.saveUsersAndChannels();
-    await handleSendMessage(testMessage3, db, cs);
+    await handleSendMessage(testMessage3, 'send', db, cs);
     expect(await db.getMessage('TestId102', 'channelID')).toEqual(undefined);
   });
   it("doesn't work if receiver exist but not in channel", async () => {
@@ -237,6 +244,95 @@ describe('handleMessage tests', () => {
     await handleSendPrivateMessage(testMessage6, db, cs, ws);
     expect(await db.getMessage('TestId6', 'channelID')).toEqual(undefined);
   });
+
+  it('works for an encrypted channel', async () => {
+    const encrChannel: Channel = {
+      name: 'encrchannel',
+      id: 'encrchannelID',
+      users: [],
+      messages: [],
+      files: [],
+    };
+
+    const user1Keys = generateKeyPair();
+    const user2Keys = generateKeyPair();
+
+    const encrMsg1: [string, string][] = [
+      ['user1', encryptData(user1Keys.publicKey, Buffer.from('message')).toString('base64')],
+    ];
+    const encrMsg2: [string, string][] = [
+      ['user1', encryptData(user1Keys.publicKey, Buffer.from('message')).toString('base64')],
+      ['user2', encryptData(user2Keys.publicKey, Buffer.from('message')).toString('base64')],
+    ];
+
+    const newMessageInfo1: MessageInfo = {
+      M_id: 'message1',
+      time: 'now',
+      sender: newUser1.user,
+      msg: encrMsg1,
+      channel: encrChannel.id,
+      action: 'send',
+      to: '',
+    };
+    const newMessageInfo2: MessageInfo = {
+      M_id: 'message2',
+      time: 'now',
+      sender: newUser1.user,
+      msg: encrMsg2,
+      channel: encrChannel.id,
+      action: 'send',
+      to: '',
+    };
+    const newMessage1: Message = {
+      M_id: 'message1',
+      time: 'now',
+      sender: newUser1.user,
+      msg: encrMsg1,
+      channel: encrChannel.id,
+    };
+    const newMessage2: Message = {
+      M_id: 'message2',
+      time: 'now',
+      sender: newUser1.user,
+      msg: encrMsg2,
+      channel: encrChannel.id,
+    };
+
+    db.addChannel(encrChannel);
+
+    db.joinChannel(newUser1.user, encrChannel.id);
+    await db.saveUsersAndChannels();
+
+    await handleSendMessage(newMessageInfo1, 'send', db, cs);
+    expect(await db.getMessage(newMessage1.M_id, encrChannel.id)).toEqual(newMessage1);
+
+    db.joinChannel(newUser2.user, encrChannel.id);
+    await db.saveUsersAndChannels();
+
+    await handleSendMessage(newMessageInfo2, 'send', db, cs);
+    expect(await db.getMessage(newMessage2.M_id, encrChannel.id)).toEqual(newMessage2);
+
+    const newPrivateMessageInfo: MessageInfo = {
+      M_id: 'encrPrivMessage',
+      sender: newUser1.user,
+      msg: encrMsg2,
+      time: 'now',
+      channel: encrChannel.id,
+      to: newUser2.user,
+      action: 'send_private',
+    };
+    const newPrivateMessage: Message = {
+      M_id: 'encrPrivMessage',
+      sender: newUser1.user,
+      msg: encrMsg2,
+      time: 'now',
+      channel: encrChannel.id,
+      to: newUser2.user,
+    };
+
+    await handleSendPrivateMessage(newPrivateMessageInfo, db, cs, ws);
+    expect(await db.getMessage(newPrivateMessage.M_id, encrChannel.id)).toEqual(newPrivateMessage);
+  });
 });
 
 afterAll(() => {
@@ -248,5 +344,8 @@ afterAll(() => {
   fs.writeFileSync(filePath, JSON.stringify(originalContentChannels, null, 2));
   if (fs.existsSync('./database-files/database-test/database-handleMessagesTest-js/channelID.json')) {
     fs.unlinkSync('./database-files/database-test/database-handleMessagesTest-js/channelID.json');
+  }
+  if (fs.existsSync('./database-files/database-test/database-handleMessagesTest-js/encrchannelID.json')) {
+    fs.unlinkSync('./database-files/database-test/database-handleMessagesTest-js/encrchannelID.json');
   }
 });

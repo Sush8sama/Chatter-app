@@ -15,13 +15,16 @@ export function viewChannels(viewChannel: View, db: Query, ws: IWebSocket): stri
   db.loadUsersAndChannels();
   const user: User | undefined = db.getUser(viewChannel.user);
   if (user !== undefined) {
+    const channels = user.channels.filter((channel) => channel.length <= 20);
+
     const response: ViewResponse = ViewResponse.parse({
       view: 'channels',
-      list: user.channels,
+      action: viewChannel.action,
+      list: channels,
     });
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewResponse', ws);
-    return user.channels;
+    return channels;
   }
   return [];
 }
@@ -30,12 +33,13 @@ export function viewChannels(viewChannel: View, db: Query, ws: IWebSocket): stri
  * Sends all the users back who join the channel given in input.
  * Takes View, db & ws as input.
  */
-export function viewUsers(viewChannel: View, db: Query, ws: IWebSocket): string[] {
+export function viewUsers(viewUsers: View, db: Query, ws: IWebSocket): string[] {
   db.loadUsersAndChannels();
-  const channel = db.getChannel(viewChannel.channel);
+  const channel = db.getChannel(viewUsers.channel);
   if (channel !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
       view: 'users',
+      action: viewUsers.channel,
       list: channel.users,
     });
     const responseString = JSON.stringify(response);
@@ -55,6 +59,7 @@ export function viewFriends(viewFriends: View, db: Query, ws: IWebSocket): strin
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
       view: 'friends',
+      action: viewFriends.action,
       list: user.friends,
     });
     const responseString = JSON.stringify(response);
@@ -74,11 +79,32 @@ export function viewFriendRequests(viewFriendRequests: View, db: Query, ws: IWeb
   if (user !== undefined) {
     const response: ViewResponse = ViewResponse.parse({
       view: 'friend_requests',
+      action: viewFriendRequests.action,
       list: user.friend_requests,
     });
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewResponse', ws);
     return user.friend_requests;
+  }
+  return [];
+}
+
+/**
+ * Sends all the friend requests back a user has.
+ * Takes View, db & ws as input.
+ */
+export function viewDownloads(viewDownloadsRequests: View, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
+  const channel = db.getChannel(viewDownloadsRequests.channel);
+  if (channel !== undefined) {
+    const response: ViewResponse = ViewResponse.parse({
+      view: 'downloads',
+      action: viewDownloadsRequests.channel,
+      list: channel.files,
+    });
+    const responseString = JSON.stringify(response);
+    sendData(responseString, 'ViewResponse', ws);
+    return channel.users;
   }
   return [];
 }
@@ -99,6 +125,7 @@ export function viewInvites(viewInvites: View, db: Query, ws: IWebSocket): strin
     }
     const response: ViewResponse = ViewResponse.parse({
       view: 'invites',
+      action: viewInvites.action,
       list: currInvites,
     });
     const responseString = JSON.stringify(response);
@@ -106,4 +133,58 @@ export function viewInvites(viewInvites: View, db: Query, ws: IWebSocket): strin
     return currInvites;
   }
   return [];
+}
+
+export function viewChannelsFriends(viewChannelsFriends: View, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
+  const user: User | undefined = db.getUser(viewChannelsFriends.user);
+  if (user !== undefined) {
+    const response: ViewResponse = ViewResponse.parse({
+      view: 'channels_friends',
+      action: viewChannelsFriends.action,
+      list: user.channels
+        .map((channel) => 'channel:' + channel)
+        .concat(user.friends.map((friend) => 'friend:' + friend)),
+    });
+    const responseString = JSON.stringify(response);
+    sendData(responseString, 'ViewResponse', ws);
+    return user.channels;
+  }
+  return [];
+}
+
+export function viewAllChannels(viewAllChannels: View, db: Query, ws: IWebSocket): string[] {
+  db.loadUsersAndChannels();
+  const channels = db.channels;
+  const currList = channels
+    .filter((channel) => channel.users.indexOf(viewAllChannels.user) === -1 && channel.name.length <= 20)
+    .map((channel) => channel.name);
+  const response: ViewResponse = ViewResponse.parse({
+    view: 'channels',
+    action: 'allChannels',
+    list: currList,
+  });
+  sendData(JSON.stringify(response), 'ViewResponse', ws);
+  return currList;
+}
+
+export function viewAllUsers(viewAllUsers: View, db: Query, ws: IWebSocket): string[] {
+  console.log(viewAllUsers.user);
+  db.loadUsersAndChannels();
+  const users = db.users;
+  const currList = users
+    .filter(
+      (user) =>
+        user.friends.indexOf(viewAllUsers.user) === -1 &&
+        user.friend_requests.indexOf(viewAllUsers.user) === -1 &&
+        user.user !== viewAllUsers.user,
+    )
+    .map((user) => user.user);
+  const response: ViewResponse = ViewResponse.parse({
+    view: 'allUsers',
+    action: 'allUsers',
+    list: currList,
+  });
+  sendData(JSON.stringify(response), 'ViewResponse', ws);
+  return currList;
 }

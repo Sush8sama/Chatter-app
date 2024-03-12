@@ -1,4 +1,4 @@
-// @author Luna Mei Baeyens
+// @author Luna Mei Baeyens, Joran Dams
 // @date 2023-12-02
 
 import { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -33,6 +33,11 @@ export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, 
       response = {
         goal: 'addFriend',
         message: `Failed to send friend request to user '${request.receiver}'. Reason: already sent a friend request.`,
+      };
+    } else if (receiver.user === sender.user) {
+      response = {
+        goal: 'addFriend',
+        message: `You can't send a friend request to yourself.`,
       };
     } else {
       receiver.friend_requests.push(sender.user);
@@ -113,18 +118,54 @@ export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocke
   }
 }
 
+export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+  //load in sender and receiver from database
+  db.loadUsersAndChannels();
+  let response: FriendResponse;
+  const sender = db.getUser(request.sender);
+  const receiver = db.getUser(request.receiver);
+
+  //check if receiver exists
+  if (receiver === undefined) {
+    response = {
+      goal: 'removeFriendRequest',
+      message: `Failed to remove friend request from user '${request.receiver}'. Reason: user does not exist.`,
+    };
+
+    //check if their is a friend request
+  } else if (sender !== undefined) {
+    if (sender.friend_requests.indexOf(receiver.user) === -1) {
+      response = {
+        goal: 'removeFriendRequest',
+        message: `Failed to remove friend request from user '${request.receiver}'. Reason: ${receiver.user} did not send you a friend request, send a friend request instead.`,
+      };
+    } else {
+      //remove friend request and update database
+      sender.friend_requests.splice(sender.friend_requests.indexOf(receiver.user, 0), 1);
+      db.updateUser(sender);
+      await db.saveUsersAndChannels();
+      response = {
+        goal: 'removeFriendRequest',
+        message: `Succesfully removed the friend request from '${request.receiver}'.`,
+      };
+      sendToFriend(request, db, cs);
+    }
+    sendData(JSON.stringify(response), 'FriendResponse', ws);
+  }
+}
+
 function sendToFriend(request: FriendInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
   let message = '';
   if (request.action === 'add') {
-    message = `'${request.sender}' sent you a friend request. Type 'accept_friend ${request.sender}' to be friends.`;
+    message = `'${request.sender}' sent you a friend request.`;
   } else if (request.action === 'accept') {
-    message = `'${request.sender}' accepted your friend request. You are now friends.`;
+    message = `'${request.sender}' accepted your friend request.`;
   } else if (request.action === 'remove') {
-    message = `'${request.sender}' removed you as a friend. You are no longer friends`;
+    message = `'${request.sender}' removed you as a friend.`;
   }
   const response: FriendResponse = {
-    goal: 'friend',
+    goal: 'friendResponse',
     message: message,
   };
   const client_ws = chatServer.getUserById(request.receiver);

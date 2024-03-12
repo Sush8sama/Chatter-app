@@ -4,7 +4,7 @@
 import { expect, describe, it, beforeEach } from 'vitest';
 import type { User, Channel } from './interfaces.mjs';
 import { Query } from './queries.mjs';
-import { readFileSync, existsSync, readFile } from 'fs';
+import { existsSync, readFile } from 'fs';
 
 let db: Query;
 let file_name: string;
@@ -23,6 +23,7 @@ describe('we can give, get and remove files from the database', () => {
       user: 'user1',
       username: 'Kobe',
       hashed_pass: 'wajooo',
+      salt: 'salt',
       channels: [],
       friends: [],
       friend_requests: [],

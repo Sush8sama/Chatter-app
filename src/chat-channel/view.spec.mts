@@ -39,7 +39,9 @@ describe('ViewChannel test', async () => {
   };
   const newUser: User = {
     user: 'user1',
+    username: 'user1',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -48,7 +50,9 @@ describe('ViewChannel test', async () => {
   };
   const newUser2: User = {
     user: 'user2',
+    username: 'user2',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -57,7 +61,9 @@ describe('ViewChannel test', async () => {
   };
   const newUser3: User = {
     user: 'user3',
+    username: 'user3',
     hashed_pass: 'paswoord',
+    salt: 'salt',
     channels: [],
     friends: [],
     friend_requests: [],
@@ -81,6 +87,7 @@ describe('ViewChannel test', async () => {
   it(`returns the correct channels`, () => {
     const viewChannel: View = {
       view: 'channel',
+      action: '',
       channel: '',
       user: newUser.user,
     };
@@ -90,6 +97,7 @@ describe('ViewChannel test', async () => {
     await db.saveUsersAndChannels();
     const viewUser: View = {
       view: 'users',
+      action: '',
       channel: newChannel.id,
       user: '',
     };
@@ -99,11 +107,13 @@ describe('ViewChannel test', async () => {
     await db.saveUsersAndChannels();
     const viewFriend1: View = {
       view: 'friends',
+      action: '',
       channel: '',
       user: newUser.user,
     };
     const viewFriend2: View = {
       view: 'friends',
+      action: '',
       channel: '',
       user: newUser2.user,
     };
@@ -114,6 +124,7 @@ describe('ViewChannel test', async () => {
     await db.saveUsersAndChannels();
     const viewFriendsRequest: View = {
       view: 'friend_requests',
+      action: '',
       channel: '',
       user: newUser3.user,
     };
@@ -123,6 +134,7 @@ describe('ViewChannel test', async () => {
     await db.saveUsersAndChannels();
     const invite: View = {
       view: 'invites',
+      action: '',
       channel: '',
       user: newUser3.user,
     };
@@ -131,6 +143,7 @@ describe('ViewChannel test', async () => {
   it(`gives an empty array when user joined no channels`, () => {
     const viewChannel: View = {
       view: 'channels',
+      action: '',
       channel: '',
       user: newUser2.user,
     };
@@ -140,6 +153,7 @@ describe('ViewChannel test', async () => {
     await db.saveUsersAndChannels();
     const viewUser: View = {
       view: 'users',
+      action: '',
       channel: newChannel2.id,
       user: '',
     };
@@ -148,6 +162,7 @@ describe('ViewChannel test', async () => {
   it(`gives an empty array when user has no friends`, () => {
     const viewFriend: View = {
       view: 'friends',
+      action: '',
       channel: '',
       user: newUser3.user,
     };
@@ -156,6 +171,7 @@ describe('ViewChannel test', async () => {
   it(`gives an empty array when user has no friend_requests`, () => {
     const viewFriendsRequest: View = {
       view: 'friend_requests',
+      action: '',
       channel: '',
       user: newUser.user,
     };
@@ -164,6 +180,7 @@ describe('ViewChannel test', async () => {
   it(`gives an empty array when user has no invites`, () => {
     const viewFriendsRequest: View = {
       view: 'invites',
+      action: '',
       channel: '',
       user: newUser.user,
     };

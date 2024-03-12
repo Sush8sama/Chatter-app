@@ -47,7 +47,9 @@ const wsSpy = vi.spyOn(ws, 'send');
 
 const user1: User = {
   user: '$test1$',
+  username: '$test1$',
   hashed_pass: '123',
+  salt: 'salt',
   channels: [],
   friends: [],
   friend_requests: [],
@@ -59,6 +61,7 @@ const user2: User = {
   user: '$test2$',
   username: '$test2$',
   hashed_pass: '123',
+  salt: 'salt',
   channels: [],
   friends: [],
   friend_requests: [],
@@ -84,17 +87,25 @@ describe('serverRegister', () => {
   const register1: Register = {
     username: user1.user,
     password: user1.hashed_pass,
+    salt: 'salt',
     nickname: user1.username,
+    publicKey: '',
+    privateKey: '',
+    iv: '',
   };
   const register2: Register = {
     username: user2.user,
     password: user2.hashed_pass,
+    salt: 'salt',
     nickname: user2.username,
+    publicKey: '',
+    privateKey: '',
+    iv: '',
   };
   it('Register without nickname', async () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
-      success: 'true',
+      success: true,
       message: 'Registration successful, you are logged in.',
     };
     const expected = Buffer.concat([
@@ -110,7 +121,7 @@ describe('serverRegister', () => {
   it('Register with nickname', async () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
-      success: 'true',
+      success: true,
       message: 'Registration successful, you are logged in.',
     };
     const expected = Buffer.concat([
@@ -126,7 +137,7 @@ describe('serverRegister', () => {
   it('User already exists', async () => {
     const loginResponse: LoginResponse = {
       goal: 'register',
-      success: 'false',
+      success: false,
       message: 'User already exists.',
     };
     const expected = Buffer.concat([
@@ -158,7 +169,7 @@ describe('serverLogin', () => {
   it('User does not exist', async () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'User does not exist.',
     };
     const expected = Buffer.concat([
@@ -174,15 +185,17 @@ describe('serverLogin', () => {
     }).rejects.toThrow('Send method on mockws not implemented.');
     expect(wsSpy).toHaveBeenCalledWith(expected);
   });
-  it('Succesfull login', async () => {
+  it('Succesfull login after keys are set', async () => {
     const yesterday = new Date();
     yesterday.setDate(yesterday.getDate() - 1);
     user1.last_seen = yesterday.toUTCString();
     db.addUser(user1);
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'true',
+      success: true,
       message: 'Login successful.',
+      privateKey: '',
+      iv: '',
     };
     const expected = Buffer.concat([
       Buffer.from(String.fromCharCode(typeNumber)),
@@ -190,6 +203,10 @@ describe('serverLogin', () => {
     ]);
     await expect(async () => {
       db.addUser(user1);
+      db.addKey(user1.user, '', 'public');
+      db.addKey(user1.user, '', 'private');
+      db.addKey(user1.user, '', 'iv');
+
       chatServer.userOffline(user1.user);
       await serverLogin(login1, chatServer, ws, db);
     }).rejects.toThrow('Send method on mockws not implemented.');
@@ -203,7 +220,7 @@ describe('serverLogin', () => {
   it('User already logged in', async () => {
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'User already logged in.',
     };
     const expected = Buffer.concat([
@@ -225,7 +242,7 @@ describe('serverLogin', () => {
     };
     const loginResponse: LoginResponse = {
       goal: 'login',
-      success: 'false',
+      success: false,
       message: 'Wrong password.',
     };
     const expected = Buffer.concat([

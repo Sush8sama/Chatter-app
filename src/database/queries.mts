@@ -1,4 +1,5 @@
 //@authors Kobe Raspoet, Abtin Mojarad, Yusuf Taskiran
+import path from 'path';
 
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
 import type { ChannelId, UserId, MessageId, UserNick, ChannelName, FileId } from '../protocol/proto.mjs';
@@ -10,6 +11,7 @@ import {
   writeFileSync,
   unlinkSync,
   writeFile,
+  mkdirSync,
   promises as fsPromises,
 } from 'fs';
 import { debug, error } from 'console';
@@ -31,6 +33,8 @@ export class Query {
   database_messages: string;
   //path to shared files folder;
   database_files: string;
+  //path to user keys folder
+  database_keys: string;
   //users and channels
   users: User[];
   channels: Channel[];
@@ -42,6 +46,14 @@ export class Query {
     this.database_clients_channels = database_clients_channels;
     this.database_messages = database_messages;
     this.database_files = database_files;
+
+    // TODO: tmp solution
+    const root = path.dirname(database_clients_channels);
+    this.database_keys = path.join(root, 'database-keys');
+    if (!existsSync(this.database_keys)) {
+      mkdirSync(this.database_keys);
+    }
+
     this.users = [];
     this.channels = [];
   }
@@ -336,6 +348,45 @@ export class Query {
     return false;
   }
 
+  // /*
+  //  * Shortcuts for asynchronous file operations.
+  //  */
+  // async fileExistsAsync(path: string) {
+  //   return promises
+  //     .access(path, constants.F_OK)
+  //     .then(() => true)
+  //     .catch(() => false);
+  // }
+  // async writeFileAsync(path: string, data: string | Uint8Array) {
+  //   return promises
+  //     .writeFile(path, data)
+  //     .then(() => true)
+  //     .catch(() => false);
+  // }
+  // async deleteFileAsync(path: string) {
+  //   return promises
+  //     .unlink(path)
+  //     .then(() => true)
+  //     .catch(() => false);
+  // }
+
+  /**
+   * Adds a key to the database. The key can not already exist.
+   * @param userId an existing user
+   * @param key
+   * @param keyType 'public', 'private' or 'iv'
+   * @returns true if the key was added, false otherwise
+   */
+  addKey(userId: UserId, key: string, keyType: string) {
+    const keyPath = path.join(this.database_keys, userId + '_' + keyType);
+    const keyExists = existsSync(keyPath);
+    if (!['public', 'private', 'iv'].includes(keyType) || keyExists) {
+      return false;
+    }
+    writeFileSync(keyPath, key);
+    return true;
+  }
+
   /**
    * removes a user from the database, also removes user from channels he/she is in
    * @param userID
@@ -354,6 +405,7 @@ export class Query {
     for (const channel of this.channels) {
       //if user was a member of this channel
       if (filtered[0]!.channels.includes(channel.id)) {
+        const isEncrypted = channel.isEncrypted;
         const new_channel: Channel = {
           name: channel.name,
           id: channel.id,
@@ -361,6 +413,9 @@ export class Query {
           messages: channel.messages,
           files: channel.files,
         };
+        if (isEncrypted) {
+          new_channel.isEncrypted = true;
+        }
         //don't add empty channel
         if (new_channel.users.length !== 0) filtered_channels.push(new_channel);
       } else {
@@ -378,6 +433,14 @@ export class Query {
     }
     this.channels = filtered_channels;
     this.users = filtered_without_user;
+    // remove user keys
+    // TODO: async
+    for (const keyType of ['public', 'private', 'iv']) {
+      const keyPath = path.join(this.database_keys, userID + '_' + keyType);
+      if (existsSync(keyPath)) {
+        unlinkSync(keyPath);
+      }
+    }
     return true;
   }
 
@@ -507,6 +570,22 @@ export class Query {
   }
 
   /**
+   * Removes an existing key from the database.
+   * @param userId an existing user
+   * @param keyType 'public', 'private' or 'iv'
+   * @returns true if the key was removed, false otherwise
+   */
+  removeKey(userId: UserId, keyType: string): boolean {
+    const keyPath = path.join(this.database_keys, userId + '_' + keyType);
+    const keyExists = existsSync(keyPath);
+    if (!['public', 'private', 'iv'].includes(keyType) || !keyExists) {
+      return false;
+    }
+    unlinkSync(keyPath);
+    return true;
+  }
+
+  /**
    * updates a User in the database, keeping consistency is job of the caller!
    * @param client: User with updated fields (except id)
    */
@@ -608,6 +687,30 @@ export class Query {
   }
 
   /**
+   * get all public keys from users in a channel in a map with user id as key and the public key as value
+   * @param users
+   * @returns Map<string, string>
+   */
+  getPublicKeysFromUsers(users: string[]): Map<string, string> | undefined {
+    if (users === undefined) {
+      return undefined;
+    }
+    const publicKeys = new Map<string, string>();
+    for (const user of users) {
+      const client = this.getUser(user);
+      if (client === undefined) {
+        return undefined;
+      }
+      const publicKey = this.getKey(client.user, 'public');
+      if (publicKey === undefined) {
+        return undefined;
+      }
+      publicKeys.set(client.user, publicKey);
+    }
+    return publicKeys;
+  }
+
+  /**
    * gets file data
    * @param id
    * @returns file if it exists, undefined otherwise
@@ -627,6 +730,21 @@ export class Query {
         resolve(undefined);
       }
     });
+  }
+
+  /**
+   * Gets an existing key from the database.
+   * @param userId an existing user
+   * @param keyType 'public', 'private' or 'iv'
+   * @returns the key if it exists, undefined otherwise
+   */
+  getKey(userId: UserId, keyType: string): string | undefined {
+    const keyPath = path.join(this.database_keys, userId + '_' + keyType);
+    const keyExists = existsSync(keyPath);
+    if (!['public', 'private', 'iv'].includes(keyType) || !keyExists) {
+      return undefined;
+    }
+    return readFileSync(keyPath, 'utf-8');
   }
 
   /**

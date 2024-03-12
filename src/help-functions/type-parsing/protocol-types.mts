@@ -55,6 +55,7 @@ export type InviteResponse = z.infer<typeof InviteResponse>;
 
 export const View = z.object({
   view: z.string(),
+  action: z.string(),
   channel: z.string(),
   user: z.string(),
 });
@@ -62,6 +63,7 @@ export type View = z.infer<typeof View>;
 
 export const ViewResponse = z.object({
   view: z.string(),
+  action: z.string(),
   list: z.array(z.string()),
 });
 export type ViewResponse = z.infer<typeof ViewResponse>;
@@ -71,6 +73,7 @@ export const ChannelInfoSchema = z.object({
   channelID: z.string(),
   user: z.string(),
   action: z.string(),
+  type: z.string().optional(),
 });
 export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
 
@@ -79,7 +82,7 @@ export const MessageInfo = z.object({
   time: z.string(),
   sender: z.string(),
   to: z.string(),
-  msg: z.string(),
+  msg: z.union([z.string(), z.array(z.tuple([z.string(), z.string()]))]),
   channel: z.string(),
   action: z.string(),
 });
@@ -94,14 +97,26 @@ export type Login = z.infer<typeof Login>;
 export const Register = z.object({
   username: z.string(),
   password: z.string(),
-  nickname: z.string().optional(),
+  nickname: z.string(),
+  salt: z.string(),
+  publicKey: z.string(),
+  privateKey: z.string(),
+  iv: z.string(),
 });
 export type Register = z.infer<typeof Register>;
 
+export const Salt = z.object({
+  username: z.string(),
+  salt: z.string().optional(),
+});
+export type Salt = z.infer<typeof Salt>;
+
 export const LoginResponse = z.object({
   goal: z.string(),
-  success: z.string(),
+  success: z.boolean(),
   message: z.string(),
+  privateKey: z.string().optional(),
+  iv: z.string().optional(),
 });
 export type LoginResponse = z.infer<typeof LoginResponse>;
 
@@ -112,10 +127,11 @@ export const LoginInfo = z.string();
 export type LoginInfo = z.infer<typeof LogoutInfo>;
 
 export const MessageResponse = z.object({
-  action: z.string(),
+  goal: z.string(),
   sender: z.string(),
   channel: z.string(),
   message: z.string(),
+  isEncrypted: z.boolean().optional(),
 });
 export type MessageResponse = z.infer<typeof MessageResponse>;
 
@@ -128,6 +144,7 @@ export type FriendResponse = z.infer<typeof FriendResponse>;
 export const ChannelResponse = z.object({
   goal: z.string(),
   message: z.string(),
+  data: z.string().optional(),
 });
 export type ChannelResponse = z.infer<typeof ChannelResponse>;
 
@@ -149,6 +166,7 @@ export const typeList = [
   'MessageInfo',
   'Login',
   'Register',
+  'Salt',
   'LoginResponse',
   'UserInfo',
   'LogoutInfo',
