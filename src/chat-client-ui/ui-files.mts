@@ -12,6 +12,9 @@ import { menu } from './ui-menu.mjs';
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
 import { handleChannelOptions } from './ui-messages.mjs';
 
+/**
+ * asks for the path of the file the user wants to send and sends it to the server
+ */
 export async function sendFileChannel(channel: string | undefined, ws: WebSocket) {
   showCursor();
   const rl = readline.createInterface({
@@ -29,6 +32,9 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
   }
 }
 
+/**
+ * displays error message if file or filepath is not correct
+ */
 export async function displaySendError(channel: string, msg: string, ws: WebSocket) {
   const rlPromise = readline.createInterface({
     input: process.stdin,
@@ -41,6 +47,9 @@ export async function displaySendError(channel: string, msg: string, ws: WebSock
   handleOpenChannel(channel, ws);
 }
 
+/**
+ * asks server for all the files stored in the channel
+ */
 export function viewDownloadedFiles(channel: string | undefined, ws: WebSocket) {
   if (channel !== undefined) {
     const viewDownloads: View = View.parse({
@@ -53,6 +62,9 @@ export function viewDownloadedFiles(channel: string | undefined, ws: WebSocket) 
   }
 }
 
+/**
+ * lets user select a certain file
+ */
 function viewAllDownloads(list: string[], channel: string, ws: WebSocket) {
   const message = 'This channel contains the following files:';
   const options: OptionList[] = [
@@ -67,6 +79,9 @@ function viewAllDownloads(list: string[], channel: string, ws: WebSocket) {
   void createList(message, list, options, escape, ws);
 }
 
+/**
+ * gets list from server
+ */
 export async function displayDownloadMessage(response: ViewResponse, ws: WebSocket) {
   setCursorTopLeft();
   hideCursor();
@@ -85,6 +100,9 @@ export async function displayDownloadMessage(response: ViewResponse, ws: WebSock
   }
 }
 
+/**
+ * displays succes message after downloading a file
+ */
 export async function displayDownloadCompleted(ws: WebSocket) {
   setCursorTopLeft();
   hideCursor();
@@ -99,10 +117,16 @@ export async function displayDownloadCompleted(ws: WebSocket) {
   menu(ws);
 }
 
+/**
+ * sends the ID of the file the user wants to send to the server
+ */
 function handleDownload(chosenItem: string, action: string, ws: WebSocket): void {
   requestFile(chosenItem, ws);
 }
 
+/**
+ * goes back to previous menu
+ */
 export function displaySendFile(response: MessageResponse, ws: WebSocket) {
   handleChannelOptions(response.channel, ws);
 }

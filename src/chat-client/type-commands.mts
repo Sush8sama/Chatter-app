@@ -60,6 +60,7 @@ const validCommandsOpenChannel: string[] = [
 ];
 const validCommandsMain: string[] = [
   'create_channel',
+  'create_encrypted_channel',
   'create_user',
   'join',
   'leave',

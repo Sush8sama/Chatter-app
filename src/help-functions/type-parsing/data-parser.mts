@@ -31,6 +31,8 @@ import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
 import {
+  viewAllChannels,
+  viewAllUsers,
   viewChannels,
   viewChannelsFriends,
   viewDownloads,
@@ -41,18 +43,25 @@ import {
 } from '../../chat-channel/view.mjs';
 import { acceptFriend, addFriend, removeFriend, removeRequest } from '../friends/friends.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
+
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
 import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
-import { displayChannelMessage, leaveChannelUI, openChannelUI } from '../../chat-client-ui/ui-channels.mjs';
-import { displayFriendViewMessage, displayFriendMessage } from '../../chat-client-ui/ui-friends.mjs';
+import {
+  displayChannelMessage,
+  joinChannelUI,
+  leaveChannelUI,
+  openChannelUI,
+} from '../../chat-client-ui/ui-channels.mjs';
+import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '../../chat-client-ui/ui-friends.mjs';
 import { displayInviteViewMessage, displayInviteMessage, inviteChannelUI } from '../../chat-client-ui/ui-invites.mjs';
 import { displayLoginMessage, startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
 import { continueLogin } from '../login/login.mjs';
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
-import { getUserOpenChannel } from '../../chat-client/chat-client.mjs';
+import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
 import { displayDownloadCompleted, displayDownloadMessage, displaySendFile } from '../../chat-client-ui/ui-files.mjs';
 import { displayLookupMessages } from '../../chat-client-ui/ui-lookup.mjs';
+import { send_private } from '../../chat-message/private_messages.mjs';
 
 /**
  * Send data to the server or client.
@@ -153,6 +162,9 @@ export async function parseMessageFromClient(
         case 'create':
           await createChannel(channel, db, ws);
           break;
+        case 'create_encrypted':
+          await createChannel(channel, db, ws, true);
+          break;
         case 'open':
           await openChannel(channel, db, ws, chatServer);
           break;
@@ -196,6 +208,13 @@ export async function parseMessageFromClient(
         case 'downloads': {
           viewDownloads(view, db, ws);
           break;
+        }
+        case 'allChannels': {
+          viewAllChannels(view, db, ws);
+          break;
+        }
+        case 'allUsers': {
+          viewAllUsers(view, db, ws);
         }
       }
       return;
@@ -287,6 +306,9 @@ export async function parseMessageFromClient(
         case 'remove_request':
           await removeRequest(friend, db, ws, chatServer);
           break;
+        case 'send_private_message':
+          await send_private(friend, db, ws, chatServer, true);
+          break;
       }
       return;
     }
@@ -348,6 +370,19 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
       if (parsed.goal === 'allUsers') {
         displayNotification(parsed, ws);
+
+        if (parsed.data !== undefined && parsed.data !== null) {
+          // TODO: zod?
+          const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
+          if (parsed.message !== undefined) {
+            const userHasLeft = parsed.message.includes('left channel');
+            if (userHasLeft) {
+              removePublicKeys(publicKeys);
+            } else {
+              addPublicKeys(publicKeys);
+            }
+          }
+        }
       }
       void displayChannelMessage(parsed, ws);
       return;
@@ -362,25 +397,16 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
         }
         case 'channels': {
           if (parsed.action === 'open_channel') {
-            openChannelUI(parsed.list, ws);
+            openChannelUI(list, ws);
           } else if (parsed.action === 'leave_channel') {
-            leaveChannelUI(parsed.list, ws);
-          } else {
-            if (list.length === 0) {
-              console.log('\rYou have not joined any channels.');
-            } else {
-              console.log('\rYou have joined the following channels:');
-              for (const channel of list) {
-                console.log(' - ' + channel);
-              }
-            }
-            console.log('');
-            process.stdout.write(printUserOpenChannel());
+            leaveChannelUI(list, ws);
+          } else if (parsed.action === 'allChannels') {
+            joinChannelUI(list, ws);
           }
           break;
         }
         case 'users': {
-          displayUsers(parsed.list, parsed.action, ws);
+          displayUsers(list, parsed.action, ws);
           break;
         }
         case 'friends': {
@@ -398,6 +424,9 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
         case 'downloads': {
           void displayDownloadMessage(parsed, ws);
           break;
+        }
+        case 'allUsers': {
+          sendNewFriend(list, ws);
         }
       }
       return;

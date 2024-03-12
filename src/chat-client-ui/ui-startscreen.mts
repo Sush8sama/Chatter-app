@@ -7,9 +7,13 @@ import type { WebSocket } from 'ws';
 import { login, register } from '../help-functions/login/login.mjs';
 import { type Option, createMenu } from './ui-utils.mjs';
 import { clearScreen, setCursorTopLeft, hideCursor } from './ui-commands.mjs';
-import { clientStop, enableMessaging } from '../chat-client/chat-client.mjs';
+import { clientStop, enableMessaging, getUserSymmetricKey, setUserPrivateKey } from '../chat-client/chat-client.mjs';
 import type { LoginResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import { decryptDataSymmetric } from '../help-functions/crypto/symmetric-encryption.mjs';
 
+/**
+ * startscreen
+ */
 export function startScreen(ws: WebSocket) {
   const message = 'Welcome to the Team 07 Chat App! Do you want to log in or register?';
   const options: Option[] = [
@@ -21,12 +25,33 @@ export function startScreen(ws: WebSocket) {
   void createMenu(message, options, escape, ws);
 }
 
+/**
+ * displays login messages
+ */
 export async function displayLoginMessage(message: LoginResponse, ws: WebSocket) {
   clearScreen();
   setCursorTopLeft();
   hideCursor();
   if (message.goal === 'login') {
     if (message.success === true) {
+      const encryptedPrivateKey = message.privateKey;
+      const IV = message.iv;
+      if (encryptedPrivateKey === undefined || IV === undefined) {
+        console.log('Error: no private key or IV found.');
+        return;
+      }
+      const symmetricKey = getUserSymmetricKey();
+      if (symmetricKey === undefined) {
+        console.log('Error: no symmetric key found.');
+        return;
+      }
+      const decryptedPrivateKey = decryptDataSymmetric(
+        symmetricKey,
+        Buffer.from(IV, 'base64'),
+        Buffer.from(encryptedPrivateKey, 'base64'),
+      );
+      setUserPrivateKey(decryptedPrivateKey.toString('utf-8'));
+
       enableMessaging(ws);
     } else {
       console.log('Failed to log in. Reason: ' + message.message + '\n');

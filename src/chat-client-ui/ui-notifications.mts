@@ -24,6 +24,9 @@ export interface Notification {
 }
 let currNotifications: Notification[] = [];
 
+/**
+ * notification center
+ */
 export function notifications(ws: WebSocket) {
   let message: string;
   if (currNotifications.length === 0) {
@@ -46,11 +49,17 @@ export function notifications(ws: WebSocket) {
   );
 }
 
+/**
+ * removes selected notification
+ */
 function removeNotification(chosenItem: string, ws: WebSocket) {
   currNotifications = currNotifications.filter((notification) => notification.message !== chosenItem);
   notifications(ws);
 }
 
+/**
+ * opens notification and removes it from current notifications
+ */
 function handleNotification(chosenItem: string) {
   const currNotification = currNotifications.filter((notification) => (notification.message = chosenItem));
   if (currNotification[0] !== undefined) {
@@ -59,6 +68,9 @@ function handleNotification(chosenItem: string) {
   }
 }
 
+/**
+ * displays notifications depending on user in open channel or not and adds it to the notifications if necessary
+ */
 export function displayNotification(
   response: FriendResponse | InviteResponse | MessageResponse | ChannelResponse,
   ws: WebSocket,

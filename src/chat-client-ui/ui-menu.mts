@@ -9,6 +9,9 @@ import { type Option, createMenu } from './ui-utils.mjs';
 import { clientStop } from '../chat-client/chat-client.mjs';
 import { notifications } from './ui-notifications.mjs';
 
+/**
+ * general menu
+ */
 export function menu(ws: WebSocket) {
   const message = 'Welcome in the menu, please choose an option.';
   const options: Option[] = [
