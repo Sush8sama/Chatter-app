@@ -154,7 +154,11 @@ export const MessageLookup = z.object({
 });
 export type MessageLookup = z.infer<typeof MessageLookup>;
 
-export const MessageLookupResponse = z.array(z.string());
+export const MessageLookupResponse = z.object({
+  array: z.array(z.string()),
+  channel: z.string(),
+});
+
 export type MessageLookupResponse = z.infer<typeof MessageLookupResponse>;
 
 export const typeList = [

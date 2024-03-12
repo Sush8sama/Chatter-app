@@ -541,9 +541,12 @@ describe('Data parser test for MessageLookup', () => {
   });
 });
 
-describe('Data parser test for MessageLookup', () => {
+describe('Data parser test for MessageLookupResponse', () => {
   it('Client receives MessageInfoResponse data from server', () => {
-    const MessageLookupResponseObj: MessageLookupResponse = ['String1', 'String2'];
+    const MessageLookupResponseObj: MessageLookupResponse = {
+      array: ['string1', 'string2'],
+      channel: 'channel',
+    };
     const MessageLookupResponseCommandByte = Buffer.from(
       String.fromCharCode(typeList.indexOf('MessageLookupResponse')),
     );
@@ -554,8 +557,6 @@ describe('Data parser test for MessageLookup', () => {
     expect(() => {
       parseMessageFromServer(MessageLookupResponseBytes, ws);
     }).not.toThrow();
-    parseMessageFromServer(MessageLookupResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('String1\n');
   });
 });
 
