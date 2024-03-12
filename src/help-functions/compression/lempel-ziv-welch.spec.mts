@@ -4,6 +4,7 @@
 import { expect, describe, it } from 'vitest';
 import { decode, encode } from './lempel-ziv-welch.mjs';
 import { Readable } from 'stream';
+import { readFileSync } from 'fs';
 
 describe('lzw encoding', () => {
   it('can encode a simple ASCII string correctly', async () => {
@@ -16,5 +17,15 @@ describe('lzw encoding', () => {
     const text = 'to be or not to be that is the question!';
     const result1 = await encode(Readable.from(text));
     expect(decode(result1)).toEqual(text);
+  });
+  it('can encode + decode using lzw', async () => {
+    const text = 'aaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const result1 = await encode(Readable.from(text));
+    expect(decode(result1)).toEqual(text);
+  });
+  it('can encode + decode using lzw', async () => {
+    const text = readFileSync('./README.md');
+    const result1 = await encode(Readable.from(text));
+    expect(decode(result1)).toEqual(text.toString());
   });
 });
