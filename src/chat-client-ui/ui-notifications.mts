@@ -14,8 +14,8 @@ import {
   type MessageResponse,
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import { viewAllInvites } from './ui-invites.mjs';
-import { channels, handleOpenChannel } from './ui-channels.mjs';
-import { friends } from './ui-friends.mjs';
+import { handleOpenChannel } from './ui-channels.mjs';
+import { viewAllRequests } from './ui-friends.mjs';
 
 export interface Notification {
   message: string;
@@ -24,33 +24,41 @@ export interface Notification {
 }
 let currNotifications: Notification[] = [];
 
+/**
+ * notification center
+ */
 export function notifications(ws: WebSocket) {
-  let message: string;
-  if (currNotifications.length === 0) {
-    message = 'You have no new notifications.';
-  } else {
-    message = 'Here are your current notifications:';
-  }
-  const options: OptionList[] = [
+  const message = 'NOTIFICATIONS';
+  const emptyListMsg = 'You have no current notifications';
+  const optionList: OptionList[] = [
     { label: ' Remove ', action: (notification: string) => removeNotification(notification, ws) },
     { label: ' View ', action: (notification: string) => handleNotification(notification) },
   ];
+  const options: Option[] = [];
   const escape: Option = { label: 'Back to menu', action: () => menu(ws) };
   clearScreen();
   void createList(
     message,
+    emptyListMsg,
     currNotifications.map((notification) => notification.message),
+    optionList,
     options,
     escape,
     ws,
   );
 }
 
+/**
+ * removes selected notification
+ */
 function removeNotification(chosenItem: string, ws: WebSocket) {
   currNotifications = currNotifications.filter((notification) => notification.message !== chosenItem);
   notifications(ws);
 }
 
+/**
+ * opens notification and removes it from current notifications
+ */
 function handleNotification(chosenItem: string) {
   const currNotification = currNotifications.filter((notification) => (notification.message = chosenItem));
   if (currNotification[0] !== undefined) {
@@ -59,17 +67,22 @@ function handleNotification(chosenItem: string) {
   }
 }
 
+/**
+ * displays notifications depending on user in open channel or not and adds it to the notifications if necessary
+ */
 export function displayNotification(
   response: FriendResponse | InviteResponse | MessageResponse | ChannelResponse,
   ws: WebSocket,
 ) {
   if (getUserOpenChannel() !== undefined) {
+    let message = '';
+    if (getUserOpenChannel() === response.message) {
+      message = response.message.padEnd(process.stdout.columns);
+    } else {
+      message = `You have a new message in channel ${response.message}`.padEnd(process.stdout.columns);
+    }
     console.log('\n');
-    printOnScreenCoördinate(
-      0,
-      process.stdout.rows - 3,
-      '\r' + '\n' + response.message.padEnd(process.stdout.columns) + '\n',
-    );
+    printOnScreenCoördinate(0, process.stdout.rows - 3, '\r' + '\n' + message + '\n');
     const options = '|   Options  ';
     printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
     setCursorBottomLeft();
@@ -83,22 +96,34 @@ export function displayNotification(
       number: 0,
     };
     switch (response.goal) {
-      case 'inviteResponse': {
+      case 'join':
+      case 'leave': {
+        const channel = response.message.split(' ')[3];
+        if (channel !== undefined) {
+          currNotification.function = () => handleOpenChannel(channel.slice(1, channel.length - 1), ws);
+          currNotifications.push(currNotification);
+        }
+        break;
+      }
+      case 'inviteFriend': {
         currNotification.function = () => viewAllInvites(ws);
         currNotifications.push(currNotification);
         break;
       }
-      case 'friendResponse': {
-        currNotification.function = () => friends(ws);
+      case 'add': {
+        currNotification.function = () => viewAllRequests(ws);
         currNotifications.push(currNotification);
         break;
       }
       case 'allUsers': {
-        currNotification.function = () => channels(ws);
-        currNotifications.push(currNotification);
+        const channel = response.message.split(' ')[3];
+        if (channel !== undefined) {
+          currNotification.function = () => handleOpenChannel(channel.slice(1, channel.length - 1), ws);
+          currNotifications.push(currNotification);
+        }
         break;
       }
-      case 'message': {
+      case 'send': {
         const currNumber = currNotifications.filter((option) => option.message.endsWith(response.message + '.'));
         if (currNumber.length === 0) {
           const number = 1;

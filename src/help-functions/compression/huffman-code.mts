@@ -1,5 +1,5 @@
 // @author Kobe Raspoet
-// @date 2023-11-1
+// @date 2023-02-27
 //all methods based on: https://aquarchitect.github.io/swift-algorithm-club/Huffman%20Coding/
 
 import type { Readable } from 'stream';
@@ -81,7 +81,7 @@ export function huffman_tree(input: [string, number][] | Uint8Array) {
 /**
  * recursively serializes the tree
  * rules:
- * -leaf-node: 1bit + char 7 bits
+ * -leaf-node: 1bit + char 8 bits
  * -else: 0bit + left + right
  * @param tree: root Node of tree
  * @param storage: bitWriter to store the data
@@ -207,9 +207,9 @@ export function encode_huffman(text: Readable): Promise<encoded_huffman_type> {
         if (
           String(data)
             .split('')
-            .some((c) => c.charCodeAt(0) > 127)
+            .some((c) => c.charCodeAt(0) > 255)
         ) {
-          reject('File contained non basic ascii characters');
+          reject('File contained non ascii characters');
         }
         //construct frequency table of the data
         const charFrequencies = frequencyTable(String(data));
@@ -274,17 +274,17 @@ export function encode_huffman(text: Readable): Promise<encoded_huffman_type> {
 }
 
 /**
- * converts numbers in range [0, 127] to binary representation, 7 bits
+ * converts numbers in range [0, 255] to binary representation, 8 bits
  * @param num : input number to convert to binary
  * @returns an Array<number> with each element a 1 or a 0
- * e.g. toBits(8) = [0,0,0,1,0,0,0]
+ * e.g. toBits(8) = [0,0,0,0,1,0,0,0]
  */
 function LetterToBits(num: number): number[] {
-  if (num < 0 || num > 127) {
-    throw new Error('Number is out of range for 7 bits: ' + String(num));
+  if (num < 0 || num > 255) {
+    throw new Error('Number is out of range for 8 bits: ' + String(num));
   }
   const result: number[] = [];
-  for (let i = 6; i >= 0; i--) {
+  for (let i = 7; i >= 0; i--) {
     const bit = (num >> i) & 1;
     result.push(bit);
   }
@@ -339,10 +339,10 @@ export function decode_huffman(compressed: encoded_huffman_type) {
         bits_special_case.push(bit);
       }
     }
-    //letter is the first 7 bits
-    const letter_special_case = toLetter(bits_special_case.slice(0, 7));
+    //letter is the first 8 bits
+    const letter_special_case = toLetter(bits_special_case.slice(0, 8));
     //amount is given by all middle bits minus the non-usefull bits (8 - nBits) of the last byte in this range
-    bits_special_case = bits_special_case.slice(7, bits_special_case.length - (8 - nBits_special_case));
+    bits_special_case = bits_special_case.slice(8, bits_special_case.length - (8 - nBits_special_case));
     //determine the amount of times the character appears
     let count = 0;
     for (let i = 0; i < bits_special_case.length; i++) {

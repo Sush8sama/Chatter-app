@@ -14,7 +14,12 @@ import {
   textWithBackgroundInColor,
 } from './ui-commands.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
-import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
+import {
+  getPublicKeys,
+  getUserOpenChannel,
+  getUserPrivateKey,
+  isEncryptedChannel,
+} from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import {
   ChannelInfoSchema,
@@ -22,21 +27,30 @@ import {
   MessageResponse,
   View,
 } from '../help-functions/type-parsing/protocol-types.mjs';
+import { decryptData, encryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
 import { sendFileChannel, viewDownloadedFiles } from './ui-files.mjs';
 import { lookup } from './ui-lookup.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { menu } from './ui-menu.mjs';
+import { getChannelFriend } from './ui-invites.mjs';
 
 let enterPressed = false;
 
+/**
+ * keeps asking for user input while user is in open channel
+ */
 export async function sendMessages(ws: WebSocket) {
   while (getUserOpenChannel() !== undefined) {
     enterPressed = false;
     showCursor();
     await sendNewUserMessages(ws);
   }
+  hideCursor();
 }
 
+/**
+ * keeps track of every keypress until user presses enter
+ */
 async function sendNewUserMessages(ws: WebSocket) {
   let currChoiceLR = 0;
   const rl = readline.createInterface({
@@ -50,15 +64,20 @@ async function sendNewUserMessages(ws: WebSocket) {
     currChoiceLR = newValues[0];
     enterPressed = newValues[2];
   }
+  hideCursor();
+  rl.close();
 }
 
+/**
+ * prints the user input and splits it across multiple lines if user input is very long
+ */
 function printRows(currChoiceLR: number) {
   let options = '  Options  ';
   const length = options.length;
   if (currChoiceLR === 1) {
     options = textWithBackgroundInColor(options, 'grey');
     hideCursor();
-  } else if (currChoiceLR === 0) {
+  } else if (currChoiceLR === 0 && getUserOpenChannel() !== undefined) {
     showCursor();
   }
   if (getCurrUserInput().length <= process.stdout.columns - length - printUserOpenChannel().length - 5) {
@@ -101,6 +120,9 @@ function printRows(currChoiceLR: number) {
   }
 }
 
+/**
+ * sends message to server unless message is ''
+ */
 export function handleTypedMessage(message: string, ws: WebSocket) {
   if (message === 'close_channel' && getUserOpenChannel() !== undefined) {
     clearScreen();
@@ -113,11 +135,23 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
     sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
   } else if (getUserOpenChannel() !== undefined && message !== '') {
     clearScreen();
+    let msg: string | [string, string][] = message;
+    if (isEncryptedChannel()) {
+      const inputData = Buffer.from(msg);
+      const encrypted = new Map<string, string>();
+      const publicKeys = getPublicKeys();
+      for (const [userId, publicKey] of publicKeys) {
+        const encryptedData = encryptData(publicKey, inputData);
+        const encryptedMsg = encryptedData.toString('base64');
+        encrypted.set(userId, encryptedMsg);
+      }
+      msg = Array.from(encrypted.entries());
+    }
     const messageInfo: MessageInfo = MessageInfo.parse({
       M_id: 'message - ' + new Date(Date.now()).toUTCString() + new Date(Date.now()).getMilliseconds(),
       time: new Date(Date.now()).toUTCString(),
       sender: '',
-      msg: message,
+      msg: msg,
       channel: getUserOpenChannel(),
       to: '',
       action: 'send',
@@ -128,13 +162,32 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
   }
 }
 
+/**
+ * displays all messages
+ */
 export function displayMessages(parsed: MessageResponse) {
+  if (parsed.goal.includes(`show:0:`)) {
+    clearScreen();
+  }
+  let message = parsed.message;
+  if (parsed.isEncrypted && message !== '') {
+    // TODO: message should never be able to be empty
+    const privateKey = getUserPrivateKey();
+    if (privateKey !== undefined) {
+      const messageData = Buffer.from(message, 'base64');
+      const decryptedData = decryptData(privateKey, messageData);
+      const decryptedMsg = decryptedData.toString('utf-8');
+      message = decryptedMsg;
+    } else {
+      console.log('Error: no private key found.');
+    }
+  }
   const options = '|   Options  ';
   const messagePadding = process.stdout.columns - parsed.sender.length + 9;
   printOnScreenCoördinate(
     0,
     process.stdout.rows - 1,
-    '\r' + '\n' + getBoldMessage(parsed.sender) + ' ' + parsed.message.padEnd(messagePadding) + '\n',
+    '\r' + '\n' + getBoldMessage(parsed.sender) + ' ' + message.padEnd(messagePadding) + '\n',
   );
   console.log('');
   printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
@@ -142,14 +195,17 @@ export function displayMessages(parsed: MessageResponse) {
   process.stdout.write(printUserOpenChannel() + getCurrUserInput());
 }
 
-export function handleChannelOptions(channel: string | undefined, ws: WebSocket) {
-  const message = 'Do you want to send or download files, lookup messages, view users or close channel?';
+/**
+ * channel options menu
+ */
+export function handleChannelOptions(channel: string, ws: WebSocket) {
+  const message = 'Do you want to send or download files, lookup messages, view users or invite a friend?';
   const options: Option[] = [
     { label: ' Send file ', action: () => void sendFileChannel(channel, ws) },
     { label: ' Download file ', action: () => viewDownloadedFiles(channel, ws) },
-    { label: ' Lookup ', action: () => lookup(ws) },
+    { label: ' Lookup ', action: () => void lookup(channel, ws) },
     { label: ' View users ', action: () => handleViewUsers(channel, ws) },
-    { label: ' Close channel ', action: () => menu(ws) },
+    { label: ' Invite ', action: () => getChannelFriend(channel, ws) },
   ];
   let escape: Option;
   if (channel !== undefined) {
@@ -161,6 +217,9 @@ export function handleChannelOptions(channel: string | undefined, ws: WebSocket)
   void createMenu(message, options, escape, ws);
 }
 
+/**
+ * asks server for all the users in the channel
+ */
 function handleViewUsers(channel: string | undefined, ws: WebSocket) {
   if (channel !== undefined) {
     const viewFriends: View = View.parse({
@@ -174,10 +233,14 @@ function handleViewUsers(channel: string | undefined, ws: WebSocket) {
   }
 }
 
+/**
+ * shows all the users that joined that channel
+ */
 export function displayUsers(list: string[], channel: string, ws: WebSocket) {
-  const message = 'The folowing user joined this channel:';
-  const options: OptionList[] = [];
+  const message = 'The following user joined this channel:';
+  const optionList: OptionList[] = [];
+  const options: Option[] = [];
   const escape: Option = { label: ' Back to channel ', action: () => handleOpenChannel(channel, ws) };
 
-  void createList(message, list, options, escape, ws);
+  void createList(message, '', list, optionList, options, escape, ws);
 }

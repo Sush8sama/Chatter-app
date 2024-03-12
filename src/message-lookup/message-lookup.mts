@@ -194,15 +194,19 @@ export async function messageLookupWithDB(
 
   const timeAsked = new Date(time);
 
+  // const result = binarySearch(messageIds, timeAsked.getTime(), db, channelId);
+  // const resultArray = result.flatMap((x) => db.getMessage(x as string, channelId));
+  // const resultstrArray = resultArray.flatMap((x) => x?.sender + ' ~ ' + x?.time + ' > ' + (x?.msg as string));
+
   const result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
   const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));
-
-  const response: MessageLookupResponse = MessageLookupResponse.parse(
-    resultArray
-      .filter((message) => message) // Filter out undefined messages
-      .map((message) => message!.sender + ' ~ ' + message!.time + ' > ' + message!.msg),
-  );
-
+  const lastArray = resultArray
+    .filter((message) => message) // Filter out undefined messages
+    .map((message) => message!.sender + ' ~ ' + message!.time + ' > ' + (message!.msg as string));
+  const response: MessageLookupResponse = MessageLookupResponse.parse({
+    array: lastArray,
+    channel: channelId,
+  });
   const responsestr = JSON.stringify(response, null);
   sendData(responsestr, 'MessageLookupResponse', ws);
   return resultArray;

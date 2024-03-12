@@ -19,11 +19,20 @@ export async function serverLogin(login: Login, chatServer: ChatServer, ws: IWeb
       loginResponse.success = false;
       loginResponse.message = 'User already logged in.';
     } else {
+      const privateKey = db.getKey(login.username, 'private');
+      const iv = db.getKey(login.username, 'iv');
+      if (privateKey === undefined || iv === undefined) {
+        loginResponse.message = 'Error getting private key and iv.';
+        sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+        return;
+      }
       user.last_seen = new Date(Date.now()).toUTCString();
       db.updateUser(user);
       await db.saveUsersAndChannels();
       loginResponse.success = true;
       loginResponse.message = 'Login successful.';
+      loginResponse.privateKey = privateKey;
+      loginResponse.iv = iv;
     }
     sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
     return;
@@ -41,7 +50,6 @@ export async function serverRegister(register: Register, chatServer: ChatServer,
   let user: User;
   db.loadUsersAndChannels();
   if (db.getUser(register.username) !== undefined) {
-    console.log('test');
     loginResponse.message = 'User already exists.';
     sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
     return;
@@ -57,6 +65,9 @@ export async function serverRegister(register: Register, chatServer: ChatServer,
       invites: [],
       last_seen: time,
     };
+    db.addKey(register.username, register.publicKey, 'public');
+    db.addKey(register.username, register.privateKey, 'private');
+    db.addKey(register.username, register.iv, 'iv');
   }
   db.addUser(user);
   await db.saveUsersAndChannels();

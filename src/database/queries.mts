@@ -1,7 +1,7 @@
 //@authors Kobe Raspoet, Abtin Mojarad, Yusuf Taskiran
+import path from 'path';
 
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
-import lockfile from 'proper-lockfile';
 import type { ChannelId, UserId, MessageId, UserNick, ChannelName, FileId } from '../protocol/proto.mjs';
 import {
   unlink,
@@ -11,11 +11,11 @@ import {
   writeFileSync,
   unlinkSync,
   writeFile,
+  mkdirSync,
   promises as fsPromises,
 } from 'fs';
 import { debug, error } from 'console';
-import { commandRegistry } from '../chat-client/user-commands.mjs';
-import { resolve } from 'path';
+import { Locks } from './locks.mjs';
 
 //1 year in ms
 const PURGE_TIME = 365 * 24 * 60 * 60 * 1000;
@@ -33,23 +33,29 @@ export class Query {
   database_messages: string;
   //path to shared files folder;
   database_files: string;
+  //path to user keys folder
+  database_keys: string;
   //users and channels
   users: User[];
   channels: Channel[];
   //messages
   messsages = new Map<ChannelId, Message[]>();
   //lock
-  private users_channelsLockPath: string;
-  private messages_p_channelLockPath: string[];
 
   constructor(database_clients_channels: string, database_messages: string, database_files: string) {
     this.database_clients_channels = database_clients_channels;
     this.database_messages = database_messages;
     this.database_files = database_files;
+
+    // TODO: tmp solution
+    const root = path.dirname(database_clients_channels);
+    this.database_keys = path.join(root, 'database-keys');
+    if (!existsSync(this.database_keys)) {
+      mkdirSync(this.database_keys);
+    }
+
     this.users = [];
     this.channels = [];
-    this.users_channelsLockPath = '/team-07/database-files/database-clients-channels.json';
-    this.messages_p_channelLockPath = [];
   }
 
   /**
@@ -133,35 +139,45 @@ export class Query {
         this.messsages.set(channel, (this.messsages.get(channel) as Message[]).slice(len - count));
         //write msg to file
         const path = this.database_messages + '/' + channel + '.json';
-        // Turn the lock on or wait
-        if (existsSync(path)) {
-          readFile(path, 'utf8', (err, file) => {
-            if (err) {
-              // Turn lock off
-              reject(err);
-            }
-            const database = JSON.parse(file) as DatabaseMessages;
-            database.messages.push(...msg);
-            writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
-              if (err) {
+        // Lock the message file
+        Locks.getLock(path)
+          .then((lock) => {
+            // Turn the lock on or wait
+            if (existsSync(path)) {
+              readFile(path, 'utf8', (err, file) => {
+                if (err) {
+                  // Turn lock off
+                  lock.releaseLock();
+                  reject(err);
+                }
+                const database = JSON.parse(file) as DatabaseMessages;
+                database.messages.push(...msg);
+                writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
+                  if (err) {
+                    // Turn lock off
+                    lock.releaseLock();
+                    reject(err);
+                  }
+                  // Turn lock off
+                  lock.releaseLock();
+                  resolve(true);
+                });
+              });
+            } else {
+              const database: DatabaseMessages = { messages: msg };
+              writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
+                if (err) {
+                  // Turn lock off
+                  lock.releaseLock();
+                  reject(err);
+                }
                 // Turn lock off
-                reject(err);
-              }
-              // Turn lock off
-              resolve(true);
-            });
-          });
-        } else {
-          const database: DatabaseMessages = { messages: msg };
-          writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
-            if (err) {
-              // Turn lock off
-              reject(err);
+                lock.releaseLock();
+                resolve(true);
+              });
             }
-            // Turn lock off
-            resolve(true);
-          });
-        }
+          })
+          .catch((error) => reject(error));
       } else {
         // Turn lock off
         resolve(false);
@@ -170,57 +186,59 @@ export class Query {
   }
 
   // async storeMessages(channel: ChannelId, count: number): Promise<boolean | undefined> {
-  //   if (!this.channels.some((c) => c.id === channel)) {
-  //     debug('channel does not exist');
-  //     return false;
-  //   }
-  //   if (this.messsages.has(channel)) {
-  //     const len = (this.messsages.get(channel) as Message[]).length;
-  //     if (len < count) return false;
-  //     const msg = (this.messsages.get(channel) as Message[]).slice(0, len - count);
-  //     this.messsages.set(channel, (this.messsages.get(channel) as Message[]).slice(len - count));
-  //     //write msg to file
-  //     const path = this.database_messages + '/' + channel + '.json';
-  //     let messageRelease: (() => Promise<void>) | undefined;
-  //     try {
-  //       messageRelease = await lockfile.lock(path);
-  //       if (existsSync(path)) {
-  //         readFile(path, 'utf8', (err, file) => {
-  //           if (err) {
-  //             throw error(err);
-  //           }
-  //           const database = JSON.parse(file) as DatabaseMessages;
-  //           database.messages.push(...msg);
-  //           writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
-  //             if (err) {
-  //               throw error(err);
-  //             }
-  //             return true;
-  //           });
-  //           return true;
-  //         });
-  //       } else {
-  //         const database: DatabaseMessages = { messages: msg };
-  //         writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
-  //           if (err) {
-  //             throw error(err);
-  //           }
-  //           return true;
-  //         });
-  //       }
-  //     } catch (error) {
-  //       console.error('Error parsing or reading files:', error);
-  //       throw new Error('Error loading messages');
-  //     } finally {
-  //       // Release the locks in the finally block to ensure they happen even if there's an error
-  //       if (messageRelease) {
-  //         await messageRelease();
-  //       }
+  //   return new Promise((resolve, reject) => {
+  //     if (!this.channels.some((c) => c.id === channel)) {
+  //       debug('channel does not exist');
+  //       resolve(false);
+  //       return;
   //     }
-  //   } else {
-  //     // Turn lock off
-  //     return false;
-  //   }
+  //     if (this.messsages.has(channel)) {
+  //       const len = (this.messsages.get(channel) as Message[]).length;
+  //       if (len < count) {
+  //         resolve(false);
+  //         return;
+  //       }
+  //       const msg = (this.messsages.get(channel) as Message[]).slice(0, len - count);
+  //       this.messsages.set(channel, (this.messsages.get(channel) as Message[]).slice(len - count));
+  //       //write msg to file
+  //       const path = this.database_messages + '/' + channel + '.json';
+  //       lockfile
+  //         .lock(path)
+  //         .then((release) => {
+  //           if (existsSync(path)) {
+  //             readFile(path, 'utf8', (err, file) => {
+  //               if (err) {
+  //                 reject(err);
+  //                 return;
+  //               }
+  //               const database = JSON.parse(file) as DatabaseMessages;
+  //               database.messages.push(...msg);
+  //               writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
+  //                 if (err) {
+  //                   reject(err);
+  //                   return;
+  //                 }
+  //               });
+  //               resolve(true);
+  //             });
+  //           } else {
+  //             const database: DatabaseMessages = { messages: msg };
+  //             writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
+  //               if (err) {
+  //                 reject(err);
+  //                 return;
+  //               }
+  //               resolve(true);
+  //             });
+  //           }
+  //           return release();
+  //         })
+  //         .catch((e) => {
+  //           console.error(e);
+  //           return;
+  //         });
+  //     }
+  //   });
   // }
 
   /**
@@ -330,6 +348,45 @@ export class Query {
     return false;
   }
 
+  // /*
+  //  * Shortcuts for asynchronous file operations.
+  //  */
+  // async fileExistsAsync(path: string) {
+  //   return promises
+  //     .access(path, constants.F_OK)
+  //     .then(() => true)
+  //     .catch(() => false);
+  // }
+  // async writeFileAsync(path: string, data: string | Uint8Array) {
+  //   return promises
+  //     .writeFile(path, data)
+  //     .then(() => true)
+  //     .catch(() => false);
+  // }
+  // async deleteFileAsync(path: string) {
+  //   return promises
+  //     .unlink(path)
+  //     .then(() => true)
+  //     .catch(() => false);
+  // }
+
+  /**
+   * Adds a key to the database. The key can not already exist.
+   * @param userId an existing user
+   * @param key
+   * @param keyType 'public', 'private' or 'iv'
+   * @returns true if the key was added, false otherwise
+   */
+  addKey(userId: UserId, key: string, keyType: string) {
+    const keyPath = path.join(this.database_keys, userId + '_' + keyType);
+    const keyExists = existsSync(keyPath);
+    if (!['public', 'private', 'iv'].includes(keyType) || keyExists) {
+      return false;
+    }
+    writeFileSync(keyPath, key);
+    return true;
+  }
+
   /**
    * removes a user from the database, also removes user from channels he/she is in
    * @param userID
@@ -348,6 +405,7 @@ export class Query {
     for (const channel of this.channels) {
       //if user was a member of this channel
       if (filtered[0]!.channels.includes(channel.id)) {
+        const isEncrypted = channel.isEncrypted;
         const new_channel: Channel = {
           name: channel.name,
           id: channel.id,
@@ -355,6 +413,9 @@ export class Query {
           messages: channel.messages,
           files: channel.files,
         };
+        if (isEncrypted) {
+          new_channel.isEncrypted = true;
+        }
         //don't add empty channel
         if (new_channel.users.length !== 0) filtered_channels.push(new_channel);
       } else {
@@ -372,6 +433,14 @@ export class Query {
     }
     this.channels = filtered_channels;
     this.users = filtered_without_user;
+    // remove user keys
+    // TODO: async
+    for (const keyType of ['public', 'private', 'iv']) {
+      const keyPath = path.join(this.database_keys, userID + '_' + keyType);
+      if (existsSync(keyPath)) {
+        unlinkSync(keyPath);
+      }
+    }
     return true;
   }
 
@@ -501,6 +570,22 @@ export class Query {
   }
 
   /**
+   * Removes an existing key from the database.
+   * @param userId an existing user
+   * @param keyType 'public', 'private' or 'iv'
+   * @returns true if the key was removed, false otherwise
+   */
+  removeKey(userId: UserId, keyType: string): boolean {
+    const keyPath = path.join(this.database_keys, userId + '_' + keyType);
+    const keyExists = existsSync(keyPath);
+    if (!['public', 'private', 'iv'].includes(keyType) || !keyExists) {
+      return false;
+    }
+    unlinkSync(keyPath);
+    return true;
+  }
+
+  /**
    * updates a User in the database, keeping consistency is job of the caller!
    * @param client: User with updated fields (except id)
    */
@@ -602,6 +687,30 @@ export class Query {
   }
 
   /**
+   * get all public keys from users in a channel in a map with user id as key and the public key as value
+   * @param users
+   * @returns Map<string, string>
+   */
+  getPublicKeysFromUsers(users: string[]): Map<string, string> | undefined {
+    if (users === undefined) {
+      return undefined;
+    }
+    const publicKeys = new Map<string, string>();
+    for (const user of users) {
+      const client = this.getUser(user);
+      if (client === undefined) {
+        return undefined;
+      }
+      const publicKey = this.getKey(client.user, 'public');
+      if (publicKey === undefined) {
+        return undefined;
+      }
+      publicKeys.set(client.user, publicKey);
+    }
+    return publicKeys;
+  }
+
+  /**
    * gets file data
    * @param id
    * @returns file if it exists, undefined otherwise
@@ -621,6 +730,21 @@ export class Query {
         resolve(undefined);
       }
     });
+  }
+
+  /**
+   * Gets an existing key from the database.
+   * @param userId an existing user
+   * @param keyType 'public', 'private' or 'iv'
+   * @returns the key if it exists, undefined otherwise
+   */
+  getKey(userId: UserId, keyType: string): string | undefined {
+    const keyPath = path.join(this.database_keys, userId + '_' + keyType);
+    const keyExists = existsSync(keyPath);
+    if (!['public', 'private', 'iv'].includes(keyType) || !keyExists) {
+      return undefined;
+    }
+    return readFileSync(keyPath, 'utf-8');
   }
 
   /**

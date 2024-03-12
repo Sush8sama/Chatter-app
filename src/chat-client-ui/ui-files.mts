@@ -12,6 +12,9 @@ import { menu } from './ui-menu.mjs';
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
 import { handleChannelOptions } from './ui-messages.mjs';
 
+/**
+ * asks for the path of the file the user wants to send and sends it to the server
+ */
 export async function sendFileChannel(channel: string | undefined, ws: WebSocket) {
   showCursor();
   const rl = readline.createInterface({
@@ -29,6 +32,9 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
   }
 }
 
+/**
+ * displays error message if file or filepath is not correct
+ */
 export async function displaySendError(channel: string, msg: string, ws: WebSocket) {
   const rlPromise = readline.createInterface({
     input: process.stdin,
@@ -41,6 +47,9 @@ export async function displaySendError(channel: string, msg: string, ws: WebSock
   handleOpenChannel(channel, ws);
 }
 
+/**
+ * asks server for all the files stored in the channel
+ */
 export function viewDownloadedFiles(channel: string | undefined, ws: WebSocket) {
   if (channel !== undefined) {
     const viewDownloads: View = View.parse({
@@ -53,20 +62,27 @@ export function viewDownloadedFiles(channel: string | undefined, ws: WebSocket) 
   }
 }
 
+/**
+ * lets user select a certain file
+ */
 function viewAllDownloads(list: string[], channel: string, ws: WebSocket) {
   const message = 'This channel contains the following files:';
-  const options: OptionList[] = [
-    { label: ' View ', action: (chosenItem: string) => handleDownload(chosenItem, 'download', ws) },
+  const optionList: OptionList[] = [
+    { label: ' Download ', action: (chosenItem: string) => handleDownload(chosenItem, 'download', ws) },
   ];
+  const options: Option[] = [];
   let escape: Option;
   if (channel !== undefined) {
     escape = { label: ' Back to menu ', action: () => handleChannelOptions(channel, ws) };
   } else {
     escape = { label: ' Back to menu ', action: () => menu(ws) };
   }
-  void createList(message, list, options, escape, ws);
+  void createList(message, '', list, optionList, options, escape, ws);
 }
 
+/**
+ * gets list from server
+ */
 export async function displayDownloadMessage(response: ViewResponse, ws: WebSocket) {
   setCursorTopLeft();
   hideCursor();
@@ -85,6 +101,9 @@ export async function displayDownloadMessage(response: ViewResponse, ws: WebSock
   }
 }
 
+/**
+ * displays succes message after downloading a file
+ */
 export async function displayDownloadCompleted(ws: WebSocket) {
   setCursorTopLeft();
   hideCursor();
@@ -93,16 +112,22 @@ export async function displayDownloadCompleted(ws: WebSocket) {
     output: process.stdout,
     terminal: true,
   });
-  console.log(`\rDownload succesfull, view map 'Downloads' to view your file.\n`);
+  console.log(`\rDownload succesfull, view map 'downloads' to view your file.\n`);
   await rlPromise.question('Press enter to go back to the menu\n');
   rlPromise.close();
   menu(ws);
 }
 
+/**
+ * sends the ID of the file the user wants to send to the server
+ */
 function handleDownload(chosenItem: string, action: string, ws: WebSocket): void {
   requestFile(chosenItem, ws);
 }
 
+/**
+ * goes back to previous menu
+ */
 export function displaySendFile(response: MessageResponse, ws: WebSocket) {
   handleChannelOptions(response.channel, ws);
 }

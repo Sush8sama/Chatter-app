@@ -5,24 +5,7 @@ import * as readline from 'readline';
 import { WebSocket } from 'ws';
 import { getUserOpenChannel } from './chat-client.mjs';
 import { handleTypedUserMessage } from './type-commands.mjs';
-import { printOnScreenCoördinate, setCursorBottomLeft } from '../chat-client-ui/ui-commands.mjs';
-
-// let userInput = '';
-
-// readline.emitKeypressEvents(process.stdin);
-// readline.Interface.setMaxListeners(10000);
-
-// process.stdin.on('keypress', (ch, key: readline.Key) => {
-//   if (key.ctrl) {
-//     return;
-//   } else if (key.sequence === '\r') {
-//     userInput = '';
-//   } else if (key.sequence === '\x7F') {
-//     userInput = userInput.slice(0, -1);
-//   } else if (key.sequence !== undefined) {
-//     userInput += key.sequence;
-//   }
-// });
+import { setCursorBottomLeft } from '../chat-client-ui/ui-commands.mjs';
 
 async function sendUserMessage(ws: WebSocket): Promise<void> {
   return new Promise((resolve) => {
@@ -43,8 +26,16 @@ async function sendUserMessage(ws: WebSocket): Promise<void> {
 }
 
 export function printUserOpenChannel(): string {
-  if (getUserOpenChannel() === undefined) return '> ';
-  return getUserOpenChannel() + ' > ';
+  const open_channel = getUserOpenChannel();
+  if (open_channel !== undefined) {
+    if (open_channel.length > 20) {
+      return '> ';
+    } else {
+      return open_channel + ' > ';
+    }
+  } else {
+    return '> ';
+  }
 }
 
 export async function sendUserMessages(ws: WebSocket) {

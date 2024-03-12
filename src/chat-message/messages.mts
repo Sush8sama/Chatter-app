@@ -28,15 +28,12 @@ export async function handleSendMessage(message: MessageInfo, goal: string, db: 
   //if the person who it's send to doesn't exist, to-field is empty
   const getSender = db.getUser(message.sender);
   await db.saveUsersAndChannels();
-  if (channel_of_message === undefined) {
-    //if channel doesn't exist, message doesn't get added to database
-    console.log('Channel === undefined');
-  } else if (getSender === undefined) {
-    //if sender doesn't exist, message doesn't get added to database
-    console.log('Sender === undefined');
-  } else if (getSender.channels.indexOf(channel_of_message.id) === -1) {
-    //if sender not in channel, message doesn't get added to database
-    console.log('Sender not in channel');
+  if (
+    channel_of_message === undefined ||
+    getSender === undefined ||
+    getSender.channels.indexOf(channel_of_message.id) === -1
+  ) {
+    return;
   } else if (channel_of_message !== undefined) {
     const newMessage: Message = {
       //to-field undefined
@@ -66,21 +63,18 @@ export async function handleSendPrivateMessage(
   const getSender = db.getUser(message.sender);
 
   await db.saveUsersAndChannels();
-  if (channel_of_message === undefined) {
-    //if channel doesn't exist, message doesn't get added to database
-    console.log('Channel === undefined');
-  } else if (getSender === undefined) {
-    //if sender doesn't exist, message doesn't get added to database
-    console.log('Sender === undefined');
-  } else if (getSender.channels.indexOf(channel_of_message.id) === -1) {
-    //if sender not in channel, message doesn't get added to database
-    console.log('Sender not in channel');
+  if (
+    channel_of_message === undefined ||
+    getSender === undefined ||
+    getSender.channels.indexOf(channel_of_message.id) === -1
+  ) {
+    return;
   } else {
-    //if to-field is defined
     if (getReceiver === undefined) {
       const messageRespone: ChannelResponse = {
         goal: 'send_private',
         message: `Failed to send private message to '${message.to}'. Reason: user does not exist.`,
+        isSucces: false,
       };
       sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
     } else if (getReceiver !== undefined && channel_of_message !== undefined) {
@@ -88,17 +82,18 @@ export async function handleSendPrivateMessage(
         const messageRespone: ChannelResponse = {
           goal: 'send_private',
           message: `Failed to send private message to '${message.to}'. Reason: user not in channel.`,
+          isSucces: false,
         };
         sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
       } else if (getSender.friends.indexOf(getReceiver.user) === -1) {
         const messageRespone: ChannelResponse = {
           goal: 'send_private',
           message: `Failed to send private message to '${message.to}'. Reason: you are not friends.`,
+          isSucces: false,
         };
         sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
       } else {
         const newMessage: Message = {
-          //to-field defined
           M_id: message.M_id,
           sender: message.sender,
           msg: message.msg,
@@ -130,11 +125,10 @@ async function sendToAllUsersInChannel(message: MessageInfo, goal: string, db: Q
   if (channel !== undefined) {
     const channelUsers = channel.users;
     for (const user of channelUsers) {
-      if (goal === 'files' && user !== message.sender) {
-        await showAllChannelMessages(user, 'send', channel, db, chatServer);
-      } else {
-        await showAllChannelMessages(user, goal, channel, db, chatServer);
+      if (goal !== 'open') {
+        goal = 'send';
       }
+      await showAllChannelMessages(user, goal, channel, db, chatServer);
     }
   }
 }
@@ -160,7 +154,7 @@ export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chat
     goal: 'private',
     sender: color + nickname + ' (private):' + white,
     channel: message.channel,
-    message: message.msg,
+    message: '',
   };
   let sendTo: string[];
   if (message.sender === message.to) {
@@ -171,6 +165,19 @@ export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chat
   for (const user of sendTo) {
     const client_ws = chatServer.getUserById(user);
     if (client_ws !== undefined) {
+      if (typeof message.msg === 'string') {
+        // not encrypted
+        response.message = message.msg;
+      } else {
+        // encrypted
+        // const encryptedMsg = message.msg.get(user);
+        const encryptedMsg = message.msg.find((element) => element[0] === user)?.[1];
+        if (encryptedMsg === undefined) {
+          continue;
+        }
+        response.message = encryptedMsg;
+        response.isEncrypted = true;
+      }
       sendData(JSON.stringify(response), 'MessageResponse', client_ws);
     }
   }

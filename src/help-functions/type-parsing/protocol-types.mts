@@ -50,6 +50,7 @@ export type InviteInfo = z.infer<typeof InviteInfo>;
 export const InviteResponse = z.object({
   goal: z.string(),
   message: z.string(),
+  isSucces: z.boolean(),
 });
 export type InviteResponse = z.infer<typeof InviteResponse>;
 
@@ -73,6 +74,7 @@ export const ChannelInfoSchema = z.object({
   channelID: z.string(),
   user: z.string(),
   action: z.string(),
+  type: z.string().optional(),
 });
 export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
 
@@ -81,7 +83,7 @@ export const MessageInfo = z.object({
   time: z.string(),
   sender: z.string(),
   to: z.string(),
-  msg: z.string(),
+  msg: z.union([z.string(), z.array(z.tuple([z.string(), z.string()]))]),
   channel: z.string(),
   action: z.string(),
 });
@@ -98,6 +100,9 @@ export const Register = z.object({
   password: z.string(),
   nickname: z.string(),
   salt: z.string(),
+  publicKey: z.string(),
+  privateKey: z.string(),
+  iv: z.string(),
 });
 export type Register = z.infer<typeof Register>;
 
@@ -111,6 +116,8 @@ export const LoginResponse = z.object({
   goal: z.string(),
   success: z.boolean(),
   message: z.string(),
+  privateKey: z.string().optional(),
+  iv: z.string().optional(),
 });
 export type LoginResponse = z.infer<typeof LoginResponse>;
 
@@ -125,18 +132,22 @@ export const MessageResponse = z.object({
   sender: z.string(),
   channel: z.string(),
   message: z.string(),
+  isEncrypted: z.boolean().optional(),
 });
 export type MessageResponse = z.infer<typeof MessageResponse>;
 
 export const FriendResponse = z.object({
   goal: z.string(),
   message: z.string(),
+  isSucces: z.boolean(),
 });
 export type FriendResponse = z.infer<typeof FriendResponse>;
 
 export const ChannelResponse = z.object({
   goal: z.string(),
+  isSucces: z.boolean(),
   message: z.string(),
+  data: z.string().optional(),
 });
 export type ChannelResponse = z.infer<typeof ChannelResponse>;
 
@@ -146,7 +157,11 @@ export const MessageLookup = z.object({
 });
 export type MessageLookup = z.infer<typeof MessageLookup>;
 
-export const MessageLookupResponse = z.array(z.string());
+export const MessageLookupResponse = z.object({
+  array: z.array(z.string()),
+  channel: z.string(),
+});
+
 export type MessageLookupResponse = z.infer<typeof MessageLookupResponse>;
 
 export const typeList = [
