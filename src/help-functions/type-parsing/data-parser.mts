@@ -52,6 +52,7 @@ import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.
 import { getUserOpenChannel } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
 import { displayDownloadCompleted, displayDownloadMessage, displaySendFile } from '../../chat-client-ui/ui-files.mjs';
+import { displayLookupMessages } from '../../chat-client-ui/ui-lookup.mjs';
 
 /**
  * Send data to the server or client.
@@ -420,14 +421,8 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'MessageLookupResponse': {
       const parsed: MessageLookupResponse = MessageLookupResponse.parse(JSON.parse(string));
-      console.log('\x1b[36m', '\rThe message closest to the given time:', '\x1b[0m');
-      console.log(parsed[0] + '\n');
-      console.log('\x1b[36m', '\rOther messages close to the given time:', '\x1b[0m');
-      for (const str of parsed.slice(1)) {
-        console.log(str);
-      }
-      process.stdout.write(printUserOpenChannel());
-      return;
+      void displayLookupMessages(parsed, ws);
+      break;
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));

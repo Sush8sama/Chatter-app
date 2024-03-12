@@ -3,24 +3,21 @@
 import * as readline from 'readline/promises';
 
 import type { WebSocket } from 'ws';
-import { clearScreen, printOnScreenCoördinate, showCursor } from './ui-commands.mjs';
+import { clearScreen, printOnScreenCoördinate, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import { MessageLookup } from '../help-functions/type-parsing/protocol-types.mjs';
+import { MessageLookup, MessageLookupResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 // export function lookup(ws: WebSocket) {}
 
 export async function lookup(channel: string | undefined, ws: WebSocket) {
   showCursor();
-  const help = '|   Help  ';
-
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
     terminal: true,
   });
 
-  const timePrompt = await rl.question('Please give a time and date:');
-  printOnScreenCoördinate(100, 10, help);
+  const timePrompt = await rl.question('Please give a time and date: ');
   rl.close();
 
   const timePromptSplit = timePrompt.split(' ');
@@ -34,7 +31,28 @@ export async function lookup(channel: string | undefined, ws: WebSocket) {
     handleLookupCommand(timePromptSplit, ws, channel);
   }
 }
-export async function lookupRetry(channel: string | undefined, ws: WebSocket) {}
+export async function lookupRetry(channel: string | undefined, ws: WebSocket) {
+  setCursorTopLeft();
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  console.log('Please enter a valid time and date. Use help for more info.');
+  const timePrompt = await rl.question('Please give a time and date: ');
+  rl.close();
+
+  const timePromptSplit = timePrompt.split(' ');
+  if (timePrompt === '' && channel !== undefined) {
+    handleOpenChannel(channel, ws);
+  } else if (!checkValidityLookup(timePromptSplit.length, timePromptSplit) && channel !== undefined) {
+    clearScreen();
+    void lookupRetry(channel, ws);
+  } else if (channel !== undefined) {
+    clearScreen();
+    handleLookupCommand(timePromptSplit, ws, channel);
+  }
+}
 
 // export async function lookupHelp() {} //TODO
 
@@ -59,7 +77,23 @@ function handleLookupCommand(timePromptSplit: Array<string>, ws: WebSocket, chan
   sendData(messageLookupstr, 'MessageLookup', ws);
 }
 
-export async function displayLookupMessages() {}
+export async function displayLookupMessages(parsed: MessageLookupResponse, ws: WebSocket) {
+  console.log('\x1b[36m', '\rThe message closest to the given time:', '\x1b[0m');
+  console.log(parsed.array[0] + '\n');
+  console.log('\x1b[36m', '\rOther messages close to the given time:', '\x1b[0m');
+  for (const str of parsed.array.slice(1)) {
+    console.log(str);
+  }
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+
+  await rl.question('Press enter to go back to the channel\n');
+  rl.close();
+  handleOpenChannel(parsed.channel, ws);
+}
 
 function checkValidityLookup(paramsLength: number, params: string[]): boolean {
   if (paramsLength > 2 || paramsLength <= 0) {
