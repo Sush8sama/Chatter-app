@@ -15,8 +15,7 @@ import {
   promises as fsPromises,
 } from 'fs';
 import { debug, error } from 'console';
-import { commandRegistry } from '../chat-client/user-commands.mjs';
-import { resolve } from 'path';
+import { Locks } from './locks.mjs';
 
 //1 year in ms
 const PURGE_TIME = 365 * 24 * 60 * 60 * 1000;
@@ -43,8 +42,6 @@ export class Query {
   messsages = new Map<ChannelId, Message[]>();
   channel_map = new Map<ChannelId, Channel>();
   //lock
-  private users_channelsLockPath: string;
-  private messages_p_channelLockPath: string[];
 
   constructor(database_clients_channels: string, database_messages: string, database_files: string) {
     this.database_clients_channels = database_clients_channels;
@@ -60,8 +57,6 @@ export class Query {
 
     this.users = [];
     this.channels = [];
-    this.users_channelsLockPath = '/team-07/database-files/database-clients-channels.json';
-    this.messages_p_channelLockPath = [];
   }
 
   /**
@@ -149,35 +144,45 @@ export class Query {
         this.messsages.set(channel, (this.messsages.get(channel) as Message[]).slice(len - count));
         //write msg to file
         const path = this.database_messages + '/' + channel + '.json';
-        // Turn the lock on or wait
-        if (existsSync(path)) {
-          readFile(path, 'utf8', (err, file) => {
-            if (err) {
-              // Turn lock off
-              reject(err);
-            }
-            const database = JSON.parse(file) as DatabaseMessages;
-            database.messages.push(...msg);
-            writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
-              if (err) {
+        // Lock the message file
+        Locks.getLock(path)
+          .then((lock) => {
+            // Turn the lock on or wait
+            if (existsSync(path)) {
+              readFile(path, 'utf8', (err, file) => {
+                if (err) {
+                  // Turn lock off
+                  lock.releaseLock();
+                  reject(err);
+                }
+                const database = JSON.parse(file) as DatabaseMessages;
+                database.messages.push(...msg);
+                writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
+                  if (err) {
+                    // Turn lock off
+                    lock.releaseLock();
+                    reject(err);
+                  }
+                  // Turn lock off
+                  lock.releaseLock();
+                  resolve(true);
+                });
+              });
+            } else {
+              const database: DatabaseMessages = { messages: msg };
+              writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
+                if (err) {
+                  // Turn lock off
+                  lock.releaseLock();
+                  reject(err);
+                }
                 // Turn lock off
-                reject(err);
-              }
-              // Turn lock off
-              resolve(true);
-            });
-          });
-        } else {
-          const database: DatabaseMessages = { messages: msg };
-          writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
-            if (err) {
-              // Turn lock off
-              reject(err);
+                lock.releaseLock();
+                resolve(true);
+              });
             }
-            // Turn lock off
-            resolve(true);
-          });
-        }
+          })
+          .catch((error) => reject(error));
       } else {
         // Turn lock off
         resolve(false);
