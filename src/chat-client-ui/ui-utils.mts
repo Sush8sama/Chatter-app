@@ -513,6 +513,7 @@ export function waitForUser(
     readline.emitKeypressEvents(process.stdin);
     process.stdin.once('keypress', (ch, key: readline.Key) => {
       enterPressed = false;
+      let lastUserInput = '';
       if (key.name === 'left') {
         if (currChoiceLR > 0) {
           currChoiceLR -= 1;

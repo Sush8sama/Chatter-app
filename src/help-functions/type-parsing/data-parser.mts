@@ -45,12 +45,11 @@ import { acceptFriend, addFriend, removeFriend, removeRequest } from '../friends
 import { clientLogout } from '../../chat-message/logout.mjs';
 
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
-import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
 import { displayChannelMenu, displayChannelMessage, joinChannelUI } from '../../chat-client-ui/ui-channels.mjs';
 import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '../../chat-client-ui/ui-friends.mjs';
 
-import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI, inviteChannelUI } from '../../chat-client-ui/ui-invites.mjs';
-import { displayLoginMessage, startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
+import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '../../chat-client-ui/ui-invites.mjs';
+import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
 import { continueLogin, invalidEmail } from '../login/login.mjs';
 
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
