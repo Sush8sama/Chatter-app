@@ -7,23 +7,6 @@ import { getUserOpenChannel } from './chat-client.mjs';
 import { handleTypedUserMessage } from './type-commands.mjs';
 import { setCursorBottomLeft } from '../chat-client-ui/ui-commands.mjs';
 
-// let userInput = '';
-
-// readline.emitKeypressEvents(process.stdin);
-// readline.Interface.setMaxListeners(10000);
-
-// process.stdin.on('keypress', (ch, key: readline.Key) => {
-//   if (key.ctrl) {
-//     return;
-//   } else if (key.sequence === '\r') {
-//     userInput = '';
-//   } else if (key.sequence === '\x7F') {
-//     userInput = userInput.slice(0, -1);
-//   } else if (key.sequence !== undefined) {
-//     userInput += key.sequence;
-//   }
-// });
-
 async function sendUserMessage(ws: WebSocket): Promise<void> {
   return new Promise((resolve) => {
     const rl = readline.createInterface({

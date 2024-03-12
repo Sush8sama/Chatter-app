@@ -4,30 +4,18 @@
 import * as readline from 'readline/promises';
 import { clearScreen, hideCursor, setCursorBottomLeft, setCursorTopLeft } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
-import { createMenu, type Option, createList, type OptionList } from './ui-utils.mjs';
+import { type Option, createList, type OptionList } from './ui-utils.mjs';
 
-import { menu } from './ui-menu.mjs';
 import { InviteInfo, InviteResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-
-/**
- * invites menu
- */
-export function invites(ws: WebSocket) {
-  const message = 'Do you want to send an invite or view current invites?';
-  const options: Option[] = [
-    { label: ' Send invite ', action: () => getChannelFriend('invite', ws) },
-    { label: ' View invites ', action: () => void viewAllInvites(ws) },
-  ];
-  const escape: Option = { label: ' Back to menu ', action: () => menu(ws) };
-
-  void createMenu(message, options, escape, ws);
-}
+import { channels } from './ui-channels.mjs';
+import { viewAllFriends } from './ui-friends.mjs';
+import { handleChannelOptions } from './ui-messages.mjs';
 
 /**
  * asks server for all the channels and friends a user has joined
  */
-function getChannelFriend(action: string, ws: WebSocket) {
+export function getChannelFriend(action: string, ws: WebSocket) {
   const view: View = View.parse({
     view: 'channels_friends',
     action: action,
@@ -38,33 +26,21 @@ function getChannelFriend(action: string, ws: WebSocket) {
 }
 
 /**
- * lets user view all the channels and select one to invite a friend to
- */
-export function inviteChannelUI(list: string[], ws: WebSocket) {
-  const message = 'Please select the channel:';
-  const options: OptionList[] = [{ label: ' Invite ', action: (channel: string) => inviteFriendUI(channel, list, ws) }];
-  const escape: Option = { label: 'Back to menu', action: () => invites(ws) };
-
-  void createList(
-    message,
-    list.filter((str) => str.startsWith('channel:')).map((str) => str.replace('channel:', '')),
-    options,
-    escape,
-    ws,
-  );
-}
-
-/**
  * lets user view all the friends and select a friend to invite
  */
 export function inviteFriendUI(channel: string, list: string[], ws: WebSocket) {
-  const message = 'Please select the user you want to send an invite to:';
-  const options: OptionList[] = [{ label: ' Invite ', action: (friend: string) => sendNewInvite(channel, friend, ws) }];
-  const escape: Option = { label: 'Back to menu', action: () => invites(ws) };
+  const message = 'Please select the friend you want to send an invite to:';
+  const optionList: OptionList[] = [
+    { label: ' Invite ', action: (friend: string) => sendNewInvite(channel, friend, ws) },
+  ];
+  const options: Option[] = [];
+  const escape: Option = { label: 'Back to menu', action: () => handleChannelOptions(channel, ws) };
 
   void createList(
     message,
+    'You have no friends.',
     list.filter((str) => str.startsWith('friend:')).map((str) => str.replace('friend:', '')),
+    optionList,
     options,
     escape,
     ws,
@@ -115,7 +91,7 @@ export async function displayInviteMessage(response: InviteResponse, ws: WebSock
   });
   await rlPromise.question('Press enter to go back to the menu\n');
   rlPromise.close();
-  invites(ws);
+  viewAllFriends(ws);
 }
 
 /**
@@ -133,7 +109,7 @@ export async function displayInviteViewMessage(response: ViewResponse, ws: WebSo
     console.log('\rYou have no invites.\n');
     await rlPromise.question('Press enter to go back to the menu\n');
     rlPromise.close();
-    invites(ws);
+    channels(ws);
   } else {
     inviteRequests(response.list, ws);
   }
@@ -144,13 +120,14 @@ export async function displayInviteViewMessage(response: ViewResponse, ws: WebSo
  */
 function inviteRequests(list: string[], ws: WebSocket) {
   const message = 'You have invites for the following channels:';
-  const options: OptionList[] = [
+  const optionList: OptionList[] = [
     { label: ' Remove ', action: (chosenItem: string) => handleInvite(chosenItem, 'remove', ws) },
     { label: ' Accept ', action: (chosenItem: string) => handleInvite(chosenItem, 'accept', ws) },
   ];
-  const escape: Option = { label: ' Back to menu ', action: () => invites(ws) };
+  const options: Option[] = [];
+  const escape: Option = { label: ' Back to menu ', action: () => channels(ws) };
 
-  void createList(message, list, options, escape, ws);
+  void createList(message, '', list, optionList, options, escape, ws);
 }
 
 /**

@@ -2,7 +2,6 @@
 import path from 'path';
 
 import type { User, Channel, Message, DatabaseMessages, DatabaseClientsChannels } from './interfaces.mjs';
-import lockfile from 'proper-lockfile';
 import type { ChannelId, UserId, MessageId, UserNick, ChannelName, FileId } from '../protocol/proto.mjs';
 import {
   unlink,
@@ -16,8 +15,7 @@ import {
   promises as fsPromises,
 } from 'fs';
 import { debug, error } from 'console';
-import { commandRegistry } from '../chat-client/user-commands.mjs';
-import { resolve } from 'path';
+import { Locks } from './locks.mjs';
 
 //1 year in ms
 const PURGE_TIME = 365 * 24 * 60 * 60 * 1000;
@@ -43,8 +41,6 @@ export class Query {
   //messages
   messsages = new Map<ChannelId, Message[]>();
   //lock
-  private users_channelsLockPath: string;
-  private messages_p_channelLockPath: string[];
 
   constructor(database_clients_channels: string, database_messages: string, database_files: string) {
     this.database_clients_channels = database_clients_channels;
@@ -60,8 +56,6 @@ export class Query {
 
     this.users = [];
     this.channels = [];
-    this.users_channelsLockPath = '/team-07/database-files/database-clients-channels.json';
-    this.messages_p_channelLockPath = [];
   }
 
   /**
@@ -145,35 +139,45 @@ export class Query {
         this.messsages.set(channel, (this.messsages.get(channel) as Message[]).slice(len - count));
         //write msg to file
         const path = this.database_messages + '/' + channel + '.json';
-        // Turn the lock on or wait
-        if (existsSync(path)) {
-          readFile(path, 'utf8', (err, file) => {
-            if (err) {
-              // Turn lock off
-              reject(err);
-            }
-            const database = JSON.parse(file) as DatabaseMessages;
-            database.messages.push(...msg);
-            writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
-              if (err) {
+        // Lock the message file
+        Locks.getLock(path)
+          .then((lock) => {
+            // Turn the lock on or wait
+            if (existsSync(path)) {
+              readFile(path, 'utf8', (err, file) => {
+                if (err) {
+                  // Turn lock off
+                  lock.releaseLock();
+                  reject(err);
+                }
+                const database = JSON.parse(file) as DatabaseMessages;
+                database.messages.push(...msg);
+                writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
+                  if (err) {
+                    // Turn lock off
+                    lock.releaseLock();
+                    reject(err);
+                  }
+                  // Turn lock off
+                  lock.releaseLock();
+                  resolve(true);
+                });
+              });
+            } else {
+              const database: DatabaseMessages = { messages: msg };
+              writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
+                if (err) {
+                  // Turn lock off
+                  lock.releaseLock();
+                  reject(err);
+                }
                 // Turn lock off
-                reject(err);
-              }
-              // Turn lock off
-              resolve(true);
-            });
-          });
-        } else {
-          const database: DatabaseMessages = { messages: msg };
-          writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
-            if (err) {
-              // Turn lock off
-              reject(err);
+                lock.releaseLock();
+                resolve(true);
+              });
             }
-            // Turn lock off
-            resolve(true);
-          });
-        }
+          })
+          .catch((error) => reject(error));
       } else {
         // Turn lock off
         resolve(false);
@@ -182,57 +186,59 @@ export class Query {
   }
 
   // async storeMessages(channel: ChannelId, count: number): Promise<boolean | undefined> {
-  //   if (!this.channels.some((c) => c.id === channel)) {
-  //     debug('channel does not exist');
-  //     return false;
-  //   }
-  //   if (this.messsages.has(channel)) {
-  //     const len = (this.messsages.get(channel) as Message[]).length;
-  //     if (len < count) return false;
-  //     const msg = (this.messsages.get(channel) as Message[]).slice(0, len - count);
-  //     this.messsages.set(channel, (this.messsages.get(channel) as Message[]).slice(len - count));
-  //     //write msg to file
-  //     const path = this.database_messages + '/' + channel + '.json';
-  //     let messageRelease: (() => Promise<void>) | undefined;
-  //     try {
-  //       messageRelease = await lockfile.lock(path);
-  //       if (existsSync(path)) {
-  //         readFile(path, 'utf8', (err, file) => {
-  //           if (err) {
-  //             throw error(err);
-  //           }
-  //           const database = JSON.parse(file) as DatabaseMessages;
-  //           database.messages.push(...msg);
-  //           writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
-  //             if (err) {
-  //               throw error(err);
-  //             }
-  //             return true;
-  //           });
-  //           return true;
-  //         });
-  //       } else {
-  //         const database: DatabaseMessages = { messages: msg };
-  //         writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
-  //           if (err) {
-  //             throw error(err);
-  //           }
-  //           return true;
-  //         });
-  //       }
-  //     } catch (error) {
-  //       console.error('Error parsing or reading files:', error);
-  //       throw new Error('Error loading messages');
-  //     } finally {
-  //       // Release the locks in the finally block to ensure they happen even if there's an error
-  //       if (messageRelease) {
-  //         await messageRelease();
-  //       }
+  //   return new Promise((resolve, reject) => {
+  //     if (!this.channels.some((c) => c.id === channel)) {
+  //       debug('channel does not exist');
+  //       resolve(false);
+  //       return;
   //     }
-  //   } else {
-  //     // Turn lock off
-  //     return false;
-  //   }
+  //     if (this.messsages.has(channel)) {
+  //       const len = (this.messsages.get(channel) as Message[]).length;
+  //       if (len < count) {
+  //         resolve(false);
+  //         return;
+  //       }
+  //       const msg = (this.messsages.get(channel) as Message[]).slice(0, len - count);
+  //       this.messsages.set(channel, (this.messsages.get(channel) as Message[]).slice(len - count));
+  //       //write msg to file
+  //       const path = this.database_messages + '/' + channel + '.json';
+  //       lockfile
+  //         .lock(path)
+  //         .then((release) => {
+  //           if (existsSync(path)) {
+  //             readFile(path, 'utf8', (err, file) => {
+  //               if (err) {
+  //                 reject(err);
+  //                 return;
+  //               }
+  //               const database = JSON.parse(file) as DatabaseMessages;
+  //               database.messages.push(...msg);
+  //               writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
+  //                 if (err) {
+  //                   reject(err);
+  //                   return;
+  //                 }
+  //               });
+  //               resolve(true);
+  //             });
+  //           } else {
+  //             const database: DatabaseMessages = { messages: msg };
+  //             writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
+  //               if (err) {
+  //                 reject(err);
+  //                 return;
+  //               }
+  //               resolve(true);
+  //             });
+  //           }
+  //           return release();
+  //         })
+  //         .catch((e) => {
+  //           console.error(e);
+  //           return;
+  //         });
+  //     }
+  //   });
   // }
 
   /**
