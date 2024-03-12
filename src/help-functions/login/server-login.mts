@@ -55,7 +55,6 @@ export async function serverRegister(register: Register, chatServer: ChatServer,
   let user: User;
   db.loadUsersAndChannels();
   if (db.getUser(register.username) !== undefined) {
-    console.log('test');
     loginResponse.message = 'User already exists.';
     sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
     return;

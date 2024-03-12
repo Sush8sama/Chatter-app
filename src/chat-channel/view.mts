@@ -104,7 +104,7 @@ export function viewDownloads(viewDownloadsRequests: View, db: Query, ws: IWebSo
     });
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewResponse', ws);
-    return channel.users;
+    return channel.files;
   }
   return [];
 }
@@ -139,16 +139,17 @@ export function viewChannelsFriends(viewChannelsFriends: View, db: Query, ws: IW
   db.loadUsersAndChannels();
   const user: User | undefined = db.getUser(viewChannelsFriends.user);
   if (user !== undefined) {
+    const channels_friends = user.channels
+      .map((channel) => 'channel:' + channel)
+      .concat(user.friends.map((friend) => 'friend:' + friend));
     const response: ViewResponse = ViewResponse.parse({
       view: 'channels_friends',
       action: viewChannelsFriends.action,
-      list: user.channels
-        .map((channel) => 'channel:' + channel)
-        .concat(user.friends.map((friend) => 'friend:' + friend)),
+      list: channels_friends,
     });
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewResponse', ws);
-    return user.channels;
+    return channels_friends;
   }
   return [];
 }

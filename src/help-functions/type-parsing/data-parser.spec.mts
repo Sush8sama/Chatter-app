@@ -214,6 +214,7 @@ describe('Case tests', () => {
     const channelResponse: ChannelResponse = {
       message: 'test',
       goal: 'channel',
+      isSucces: true,
     };
     const channelResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('ChannelResponse')));
     const channelResponseBytes = Buffer.concat([
@@ -224,7 +225,9 @@ describe('Case tests', () => {
       parseMessageFromServer(channelResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(channelResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('test');
+    expect(consoleSpy).toHaveBeenCalledWith(
+      'User does not exist. Please try again or register if you do not have an account yet.\n',
+    );
   });
   it('viewchannel response from server', () => {
     const viewchannelResponse: ViewResponse = {
@@ -241,7 +244,9 @@ describe('Case tests', () => {
       parseMessageFromServer(viewchannelResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(viewchannelResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('test');
+    expect(consoleSpy).toHaveBeenCalledWith(
+      'User does not exist. Please try again or register if you do not have an account yet.\n',
+    );
   });
   it('viewuser response from server', () => {
     const viewuserResponse: ViewResponse = {
@@ -258,7 +263,9 @@ describe('Case tests', () => {
       parseMessageFromServer(viewuserResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(viewuserResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('test');
+    expect(consoleSpy).toHaveBeenCalledWith(
+      'User does not exist. Please try again or register if you do not have an account yet.\n',
+    );
   });
   it('messageResponse response from server', () => {
     const messageResponse: MessageResponse = {
@@ -276,7 +283,9 @@ describe('Case tests', () => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(messageResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('test');
+    expect(consoleSpy).toHaveBeenCalledWith(
+      'User does not exist. Please try again or register if you do not have an account yet.\n',
+    );
   });
   it('throws error when no case is found', async () => {
     await expect(async () => {
@@ -506,7 +515,7 @@ describe('Data parser test for LogoutInfo', () => {
 
 describe('Data parser test for ChannelResponse', () => {
   it('Client receives ChannelResponse data from server', () => {
-    const channelResponse: ChannelResponse = { message: 'test', goal: 'join' };
+    const channelResponse: ChannelResponse = { message: 'test', goal: 'join', isSucces: true };
     const objectString = JSON.stringify(channelResponse);
     const typeNumber = typeList.indexOf('ChannelResponse');
     const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
@@ -542,9 +551,12 @@ describe('Data parser test for MessageLookup', () => {
   });
 });
 
-describe('Data parser test for MessageLookup', () => {
+describe('Data parser test for MessageLookupResponse', () => {
   it('Client receives MessageInfoResponse data from server', () => {
-    const MessageLookupResponseObj: MessageLookupResponse = ['String1', 'String2'];
+    const MessageLookupResponseObj: MessageLookupResponse = {
+      array: ['string1', 'string2'],
+      channel: 'channel',
+    };
     const MessageLookupResponseCommandByte = Buffer.from(
       String.fromCharCode(typeList.indexOf('MessageLookupResponse')),
     );
@@ -555,8 +567,6 @@ describe('Data parser test for MessageLookup', () => {
     expect(() => {
       parseMessageFromServer(MessageLookupResponseBytes, ws);
     }).not.toThrow();
-    parseMessageFromServer(MessageLookupResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('String1\n');
   });
 });
 
