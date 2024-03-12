@@ -108,6 +108,7 @@ describe('Case tests', () => {
       password: 'test',
       salt: 'salt',
       nickname: 'haha',
+      otk: 123456,
       publicKey: 'publicKey',
       privateKey: 'privateKey',
       iv: 'iv',

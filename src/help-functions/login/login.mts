@@ -30,36 +30,31 @@ export async function login(ws: WebSocket) {
   rl.close();
 }
 
+export async function continueLogin(username: string, salt: string, ws: WebSocket) {
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+  const password = await rl.question('Password: ');
+  const hash = fastHash(password.concat(salt));
+  const login: Login = {
+    username: username,
+    password: hash,
+  };
+  rl.close();
+
+  const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(password, username);
+  setUserSymmetricKey(symmetricKey);
+
+  sendData(JSON.stringify(login), 'Login', ws);
+}
+
 export async function register(ws: WebSocket) {
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
     terminal: true,
   });
-  // const input = await rl.question('Do you want to login, register or exit?: ');
-  // if (input === 'login' || input === 'l') {
-  //   const username = await rl.question('\nUsername (email): ');
-  //   const passwordString = await rl.question('Password: ');
-  //   const password = passwordHash(passwordString);
-  //   const login: Login = {
-  //     username: username,
-  //     password: password,
-  //   };
-  //   rl.close();
-
-  //   const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(passwordString, username);
-  //   setUserSymmetricKey(symmetricKey);
-
-  //   sendData(JSON.stringify(login), 'Login', ws);
-  // } else if (input === 'register' || input === 'r') {
-  //   const accepted = await rl.question(
-  //     '\nFor correct functioning of our application, we store some of your data, including your email adress. Do you agree? (y/n): ',
-  //   );
-  //   if (accepted !== 'y') {
-  //     console.log('Registration aborted.');
-  //     rl.close();
-  //     return await ask(ws);
-  //   }
   const accepted = await rl.question(
     '\nFor correct functioning of our application, we store some of your data, including your email adress.\nDo you agree? (y/n): ',
   );
@@ -74,6 +69,8 @@ export async function register(ws: WebSocket) {
     console.log('');
     return startScreen(ws);
   }
+  verifyEmail(username, ws);
+  const otk = await askOtk();
   const rlnick = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
@@ -104,7 +101,6 @@ export async function register(ws: WebSocket) {
     console.log('Unexpected error, please try again.');
     return startScreen(ws);
   }
-
   const keys = generateKeyPair();
   if (keys === undefined) {
     console.log('Error generating keys, please try again.');
@@ -120,6 +116,7 @@ export async function register(ws: WebSocket) {
     password: hashPass,
     nickname: nickname,
     salt: salt,
+    otk: otk,
     publicKey: keys.publicKey,
     privateKey: encryptedPrivateKey.toString('base64'),
     iv: iv.toString('base64'),
@@ -173,21 +170,34 @@ function getSalt(username: string, ws: WebSocket) {
   sendData(JSON.stringify(s), 'Salt', ws);
 }
 
-export async function continueLogin(username: string, salt: string, ws: WebSocket) {
+export function checkSalt(username: string, salt: string | undefined, ws: WebSocket) {
+  if (salt !== undefined) {
+    void continueLogin(username, salt, ws);
+  } else {
+    // user does not exist if salt is undefined
+    console.log('User does not exist. Please try again or register if you do not have an account yet.\n');
+    startScreen(ws);
+  }
+}
+
+function verifyEmail(email: string, ws: WebSocket) {
+  const Otk = {
+    email: email,
+  };
+  sendData(JSON.stringify(Otk), 'Otk', ws);
+}
+
+export async function askOtk(): Promise<number> {
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
   });
-  const password = await rl.question('Password: ');
-  const hash = fastHash(password.concat(salt));
-  const login: Login = {
-    username: username,
-    password: hash,
-  };
+  const input: string = await rl.question('You receveid an email with a One Time Key, please input it here: ');
   rl.close();
-
-  const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(password, username);
-  setUserSymmetricKey(symmetricKey);
-
-  sendData(JSON.stringify(login), 'Login', ws);
+  const otk: number = Number(input);
+  if (otk < 100000 || otk > 999999) {
+    console.log('Invalid input, please try again.');
+    return askOtk();
+  }
+  return otk;
 }

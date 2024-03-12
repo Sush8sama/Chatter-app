@@ -99,6 +99,7 @@ export const Register = z.object({
   password: z.string(),
   nickname: z.string(),
   salt: z.string(),
+  otk: z.number(),
   publicKey: z.string(),
   privateKey: z.string(),
   iv: z.string(),
@@ -119,6 +120,11 @@ export const LoginResponse = z.object({
   iv: z.string().optional(),
 });
 export type LoginResponse = z.infer<typeof LoginResponse>;
+
+export const Otk = z.object({
+  email: z.string(),
+});
+export type Otk = z.infer<typeof Otk>;
 
 export const LogoutInfo = z.string();
 export type LogoutInfo = z.infer<typeof LogoutInfo>;
@@ -168,6 +174,7 @@ export const typeList = [
   'Register',
   'Salt',
   'LoginResponse',
+  'Otk',
   'UserInfo',
   'LogoutInfo',
   'ChannelResponse',

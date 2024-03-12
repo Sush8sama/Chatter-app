@@ -1,10 +1,15 @@
+// @author Lars Jacobs
+// @Date  2024-03-12
+
 import { sendData } from '../type-parsing/data-parser.mjs';
-import { Login, LoginResponse, Register } from '../type-parsing/protocol-types.mjs';
+import { Login, LoginResponse, Register, Salt } from '../type-parsing/protocol-types.mjs';
 import type { User } from '../../database/interfaces.mjs';
 import { Query } from '../../database/queries.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { passwordCompare, passwordHash } from '../../password-hash/password-hash.mjs';
+import { sendVerMailEmail } from '../../send-mail/send-mail.mjs';
+import crypto from 'crypto';
 
 export async function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket, db: Query) {
   db.loadUsersAndChannels();
@@ -54,6 +59,10 @@ export async function serverRegister(register: Register, chatServer: ChatServer,
     loginResponse.message = 'User already exists.';
     sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
     return;
+  } else if (register.otk !== chatServer.getOtk(register.username)) {
+    loginResponse.message = 'Wrong one time password.';
+    sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+    return;
   } else {
     user = {
       user: register.username,
@@ -79,4 +88,24 @@ export async function serverRegister(register: Register, chatServer: ChatServer,
     loginResponse.message = 'Registration successful, you are logged in.';
   }
   sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+}
+
+export function verifyEmail(email: string, chatServer: ChatServer): void {
+  console.log('sending email');
+  console.log(email);
+  const otk: number = crypto.randomInt(100000, 999999) * 1000000; //thx wouter
+  chatServer.setOtk(email, otk);
+  sendVerMailEmail(email);
+}
+
+export function getSalt(username: string, salt: string | undefined, ws: IWebSocket, db: Query): void {
+  db.loadUsersAndChannels();
+  const user = db.getUser(username);
+  if (user !== undefined) {
+    const s: Salt = { username: username, salt: user.salt };
+    sendData(JSON.stringify(s), 'Salt', ws);
+  } else {
+    const s: Salt = { username: username };
+    sendData(JSON.stringify(s), 'Salt', ws);
+  }
 }

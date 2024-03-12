@@ -18,6 +18,7 @@ export class ChatServer {
   server: IWebSocketServer;
   channels = new Map<ChannelId, ChannelName>();
   users = new Map<string, IWebSocket>(); // email -> ws
+  otk = new Map<string, number>(); // email -> otk
   db: Query;
   isTest: boolean;
 
@@ -129,5 +130,13 @@ export class ChatServer {
       }
     }
     return undefined;
+  }
+
+  getOtk(email: string) {
+    return this.otk.get(email);
+  }
+
+  setOtk(email: string, otk: number) {
+    this.otk.set(email, otk);
   }
 }
