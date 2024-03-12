@@ -31,8 +31,6 @@ export async function send_private(
   };
 
   if (channels.length === 0) {
-    console.log('TEST');
-
     const newChannel: Channel = {
       name: chan_name,
       id: chan_name,
@@ -46,6 +44,5 @@ export async function send_private(
 
     await db.saveUsersAndChannels();
   }
-  console.log('TEST');
   await openChannel(channel_request, db, ws, cs);
 }
