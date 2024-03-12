@@ -202,7 +202,7 @@ export async function messageLookupWithDB(
   const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));
   const lastArray = resultArray
     .filter((message) => message) // Filter out undefined messages
-    .map((message) => message!.sender + ' ~ ' + message!.time + ' > ' + message!.msg);
+    .map((message) => message!.sender + ' ~ ' + message!.time + ' > ' + (message!.msg as string));
   const response: MessageLookupResponse = MessageLookupResponse.parse({
     array: lastArray,
     channel: channelId,
