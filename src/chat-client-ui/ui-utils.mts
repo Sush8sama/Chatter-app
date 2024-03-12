@@ -434,7 +434,7 @@ export function waitForUser(
   maxLR: number,
   maxUD: number,
   enterPressed: boolean,
-): Promise<[number, number, boolean]> {
+): Promise<[number, number, boolean, string]> {
   return new Promise((resolve) => {
     readline.emitKeypressEvents(process.stdin);
     process.stdin.once('keypress', (ch, key: readline.Key) => {
@@ -467,17 +467,19 @@ export function waitForUser(
         lastUserInput = userInput;
         userInput = '';
         rl.close();
-      } else if (key.sequence === '\x7F') {
+      } else if (key.name === 'backspace') {
         userInput = userInput.slice(0, -1);
+        lastUserInput = userInput;
       } else if (key.sequence !== undefined && isPrintableASCII(key.sequence)) {
         if ((option === 'messages' && currChoiceLR === 0) || option === undefined || option === 'dynamic') {
           userInput += key.sequence;
+          lastUserInput = userInput;
         }
         if (option === 'dynamic') {
           currChoiceUD = 0;
         }
       }
-      resolve([currChoiceLR, currChoiceUD, enterPressed]);
+      resolve([currChoiceLR, currChoiceUD, enterPressed, lastUserInput]);
     });
   });
 }
