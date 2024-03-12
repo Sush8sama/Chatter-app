@@ -14,8 +14,8 @@ import {
   type MessageResponse,
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import { viewAllInvites } from './ui-invites.mjs';
-import { channels, handleOpenChannel } from './ui-channels.mjs';
-import { friends } from './ui-friends.mjs';
+import { handleOpenChannel } from './ui-channels.mjs';
+import { viewAllRequests } from './ui-friends.mjs';
 
 export interface Notification {
   message: string;
@@ -28,21 +28,20 @@ let currNotifications: Notification[] = [];
  * notification center
  */
 export function notifications(ws: WebSocket) {
-  let message: string;
-  if (currNotifications.length === 0) {
-    message = 'You have no new notifications.';
-  } else {
-    message = 'Here are your current notifications:';
-  }
-  const options: OptionList[] = [
+  const message = 'NOTIFICATIONS';
+  const emptyListMsg = 'You have no current notifications';
+  const optionList: OptionList[] = [
     { label: ' Remove ', action: (notification: string) => removeNotification(notification, ws) },
     { label: ' View ', action: (notification: string) => handleNotification(notification) },
   ];
+  const options: Option[] = [];
   const escape: Option = { label: 'Back to menu', action: () => menu(ws) };
   clearScreen();
   void createList(
     message,
+    emptyListMsg,
     currNotifications.map((notification) => notification.message),
+    optionList,
     options,
     escape,
     ws,
@@ -95,22 +94,34 @@ export function displayNotification(
       number: 0,
     };
     switch (response.goal) {
-      case 'inviteResponse': {
+      case 'join':
+      case 'leave': {
+        const channel = response.message.split(' ')[3];
+        if (channel !== undefined) {
+          currNotification.function = () => handleOpenChannel(channel.slice(1, channel.length - 1), ws);
+          currNotifications.push(currNotification);
+        }
+        break;
+      }
+      case 'inviteFriend': {
         currNotification.function = () => viewAllInvites(ws);
         currNotifications.push(currNotification);
         break;
       }
-      case 'friendResponse': {
-        currNotification.function = () => friends(ws);
+      case 'add': {
+        currNotification.function = () => viewAllRequests(ws);
         currNotifications.push(currNotification);
         break;
       }
       case 'allUsers': {
-        currNotification.function = () => channels(ws);
-        currNotifications.push(currNotification);
+        const channel = response.message.split(' ')[3];
+        if (channel !== undefined) {
+          currNotification.function = () => handleOpenChannel(channel.slice(1, channel.length - 1), ws);
+          currNotifications.push(currNotification);
+        }
         break;
       }
-      case 'message': {
+      case 'send': {
         const currNumber = currNotifications.filter((option) => option.message.endsWith(response.message + '.'));
         if (currNumber.length === 0) {
           const number = 1;

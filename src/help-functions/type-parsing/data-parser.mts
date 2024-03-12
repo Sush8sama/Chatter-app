@@ -46,14 +46,9 @@ import { clientLogout } from '../../chat-message/logout.mjs';
 
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
 import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
-import {
-  displayChannelMessage,
-  joinChannelUI,
-  leaveChannelUI,
-  openChannelUI,
-} from '../../chat-client-ui/ui-channels.mjs';
+import { displayChannelMenu, displayChannelMessage, joinChannelUI } from '../../chat-client-ui/ui-channels.mjs';
 import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '../../chat-client-ui/ui-friends.mjs';
-import { displayInviteViewMessage, displayInviteMessage, inviteChannelUI } from '../../chat-client-ui/ui-invites.mjs';
+import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '../../chat-client-ui/ui-invites.mjs';
 import { displayLoginMessage, startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
 import { continueLogin } from '../login/login.mjs';
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
@@ -230,7 +225,7 @@ export async function parseMessageFromClient(
       } else if (invite.action === 'accept') {
         await acceptInvite(invite, db, ws, chatServer);
       } else if (invite.action === 'remove') {
-        await removeInvite(invite, db, ws, chatServer);
+        await removeInvite(invite, db, ws);
       }
       return;
     }
@@ -297,13 +292,13 @@ export async function parseMessageFromClient(
           await addFriend(friend, db, ws, chatServer);
           break;
         case 'accept':
-          await acceptFriend(friend, db, ws, chatServer);
+          await acceptFriend(friend, db, ws);
           break;
         case 'remove':
-          await removeFriend(friend, db, ws, chatServer);
+          await removeFriend(friend, db, ws);
           break;
         case 'remove_request':
-          await removeRequest(friend, db, ws, chatServer);
+          await removeRequest(friend, db, ws);
           break;
         case 'send_private_message':
           await send_private(friend, db, ws, chatServer, true);
@@ -367,9 +362,8 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
-      if (parsed.goal === 'allUsers') {
+      if (parsed.goal === 'join' || parsed.goal === 'leave') {
         displayNotification(parsed, ws);
-
         if (parsed.data !== undefined && parsed.data !== null) {
           // TODO: zod?
           const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
@@ -382,8 +376,9 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
             }
           }
         }
+      } else {
+        void displayChannelMessage(parsed, ws);
       }
-      void displayChannelMessage(parsed, ws);
       return;
     }
     case 'ViewResponse': {
@@ -391,16 +386,14 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       const list = parsed.list;
       switch (parsed.view) {
         case 'channels_friends': {
-          inviteChannelUI(parsed.list, ws);
+          inviteFriendUI(parsed.action, parsed.list, ws);
           break;
         }
         case 'channels': {
-          if (parsed.action === 'open_channel') {
-            openChannelUI(list, ws);
-          } else if (parsed.action === 'leave_channel') {
-            leaveChannelUI(list, ws);
-          } else if (parsed.action === 'allChannels') {
+          if (parsed.action === 'allChannels') {
             joinChannelUI(list, ws);
+          } else if (parsed.action === 'channels') {
+            displayChannelMenu(list, ws);
           }
           break;
         }
@@ -433,7 +426,6 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     case 'MessageResponse': {
       const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
       if (getUserOpenChannel() === undefined && parsed.goal === 'send') {
-        parsed.goal = 'message';
         parsed.message = parsed.channel;
         displayNotification(parsed, ws);
       } else if (
@@ -460,7 +452,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));
-      if (parsed.goal === 'friendResponse') {
+      if (parsed.goal === 'add') {
         displayNotification(parsed, ws);
       } else {
         void displayFriendMessage(parsed, ws);
@@ -469,7 +461,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'InviteResponse': {
       const parsed: InviteResponse = InviteResponse.parse(JSON.parse(string));
-      if (parsed.goal === 'inviteResponse') {
+      if (parsed.goal === 'inviteFriend') {
         displayNotification(parsed, ws);
       } else {
         void displayInviteMessage(parsed, ws);

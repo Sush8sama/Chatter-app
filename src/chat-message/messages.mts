@@ -28,15 +28,12 @@ export async function handleSendMessage(message: MessageInfo, goal: string, db: 
   //if the person who it's send to doesn't exist, to-field is empty
   const getSender = db.getUser(message.sender);
   await db.saveUsersAndChannels();
-  if (channel_of_message === undefined) {
-    //if channel doesn't exist, message doesn't get added to database
-    console.log('Channel === undefined');
-  } else if (getSender === undefined) {
-    //if sender doesn't exist, message doesn't get added to database
-    console.log('Sender === undefined');
-  } else if (getSender.channels.indexOf(channel_of_message.id) === -1) {
-    //if sender not in channel, message doesn't get added to database
-    console.log('Sender not in channel');
+  if (
+    channel_of_message === undefined ||
+    getSender === undefined ||
+    getSender.channels.indexOf(channel_of_message.id) === -1
+  ) {
+    return;
   } else if (channel_of_message !== undefined) {
     const newMessage: Message = {
       //to-field undefined
@@ -66,21 +63,18 @@ export async function handleSendPrivateMessage(
   const getSender = db.getUser(message.sender);
 
   await db.saveUsersAndChannels();
-  if (channel_of_message === undefined) {
-    //if channel doesn't exist, message doesn't get added to database
-    console.log('Channel === undefined');
-  } else if (getSender === undefined) {
-    //if sender doesn't exist, message doesn't get added to database
-    console.log('Sender === undefined');
-  } else if (getSender.channels.indexOf(channel_of_message.id) === -1) {
-    //if sender not in channel, message doesn't get added to database
-    console.log('Sender not in channel');
+  if (
+    channel_of_message === undefined ||
+    getSender === undefined ||
+    getSender.channels.indexOf(channel_of_message.id) === -1
+  ) {
+    return;
   } else {
-    //if to-field is defined
     if (getReceiver === undefined) {
       const messageRespone: ChannelResponse = {
         goal: 'send_private',
         message: `Failed to send private message to '${message.to}'. Reason: user does not exist.`,
+        isSucces: false,
       };
       sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
     } else if (getReceiver !== undefined && channel_of_message !== undefined) {
@@ -88,17 +82,18 @@ export async function handleSendPrivateMessage(
         const messageRespone: ChannelResponse = {
           goal: 'send_private',
           message: `Failed to send private message to '${message.to}'. Reason: user not in channel.`,
+          isSucces: false,
         };
         sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
       } else if (getSender.friends.indexOf(getReceiver.user) === -1) {
         const messageRespone: ChannelResponse = {
           goal: 'send_private',
           message: `Failed to send private message to '${message.to}'. Reason: you are not friends.`,
+          isSucces: false,
         };
         sendData(JSON.stringify(messageRespone), 'ChannelResponse', ws);
       } else {
         const newMessage: Message = {
-          //to-field defined
           M_id: message.M_id,
           sender: message.sender,
           msg: message.msg,
