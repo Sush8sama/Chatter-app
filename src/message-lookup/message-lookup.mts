@@ -209,5 +209,5 @@ export async function messageLookupWithDB(
   });
   const responsestr = JSON.stringify(response, null);
   sendData(responsestr, 'MessageLookupResponse', ws);
-  return lastArray;
+  return resultArray;
 }
