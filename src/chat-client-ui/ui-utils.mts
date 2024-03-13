@@ -16,6 +16,8 @@ import {
   setCursorBottomLeft,
 } from './ui-commands.mjs';
 import { getUserOpenChannel, setUserOpenChannel } from '../chat-client/chat-client.mjs';
+import { startScreen } from './ui-startscreen.mjs';
+import { registerFunction } from '../help-functions/login/login.mjs';
 
 /**
  * keeps track of current userInput, gets resetted when user presses enter.
@@ -508,11 +510,12 @@ export function waitForUser(
   maxLR: number,
   maxUD: number,
   enterPressed: boolean,
-): Promise<[number, number, boolean]> {
+): Promise<[number, number, boolean, string]> {
   return new Promise((resolve) => {
     readline.emitKeypressEvents(process.stdin);
     process.stdin.once('keypress', (ch, key: readline.Key) => {
       enterPressed = false;
+      let lastUserInput = '';
       if (key.name === 'left') {
         if (currChoiceLR > 0) {
           currChoiceLR -= 1;
@@ -533,24 +536,27 @@ export function waitForUser(
         if (option === 'messages') {
           handleTypedMessage('close_channel', ws);
         }
-      } else if (key.sequence === '\r') {
+      } else if (key.name === 'return') {
         enterPressed = true;
         if (option === 'messages') {
           messageOptions(userInput, currChoiceLR, rl, ws);
         }
+        lastUserInput = userInput;
         userInput = '';
         rl.close();
-      } else if (key.sequence === '\x7F') {
+      } else if (key.name === 'backspace') {
         userInput = userInput.slice(0, -1);
+        lastUserInput = userInput;
       } else if (key.sequence !== undefined && isPrintableASCII(key.sequence)) {
         if ((option === 'messages' && currChoiceLR === 0) || option === undefined || option === 'dynamic') {
           userInput += key.sequence;
+          lastUserInput = userInput;
         }
         if (option === 'dynamic') {
           currChoiceUD = 0;
         }
       }
-      resolve([currChoiceLR, currChoiceUD, enterPressed]);
+      resolve([currChoiceLR, currChoiceUD, enterPressed, lastUserInput]);
     });
   });
 }
@@ -577,6 +583,34 @@ function messageOptions(userInput: string, currChoiceLR: number, rl: readline.In
       handleChannelOptions(channel, ws);
     }
   }
+}
+
+export async function showLoginError(
+  ws: WebSocket,
+  rl: readline.ReadLine,
+  type: string,
+  message: string,
+): Promise<undefined> {
+  let enterPressed = false;
+
+  while (!enterPressed) {
+    clearScreen();
+    setCursorTopLeft();
+    console.log(message);
+    console.log('Press enter to go back!');
+    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
+    enterPressed = newValues[2];
+  }
+
+  rl.close();
+  clearScreen();
+  setCursorTopLeft();
+  if (type === 'startscreen') {
+    startScreen(ws);
+  } else if (type === 'register') {
+    await registerFunction(ws);
+  }
+  return;
 }
 
 /**

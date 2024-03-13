@@ -45,12 +45,13 @@ import { acceptFriend, addFriend, removeFriend, removeRequest } from '../friends
 import { clientLogout } from '../../chat-message/logout.mjs';
 
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
-import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
 import { displayChannelMenu, displayChannelMessage, joinChannelUI } from '../../chat-client-ui/ui-channels.mjs';
 import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '../../chat-client-ui/ui-friends.mjs';
+
 import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '../../chat-client-ui/ui-invites.mjs';
-import { displayLoginMessage, startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
-import { continueLogin } from '../login/login.mjs';
+import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
+import { continueLogin, invalidEmail } from '../login/login.mjs';
+
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
 import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
@@ -355,11 +356,9 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       if (parsed.salt !== undefined) {
         void continueLogin(parsed.username, parsed.salt, ws);
       } else {
-        // user does not exist if salt is undefined
-        console.log('User does not exist. Please try again or register if you do not have an account yet.\n');
-        startScreen(ws);
+        void invalidEmail(ws);
       }
-      return;
+      break;
     }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
