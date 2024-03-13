@@ -16,6 +16,8 @@ import {
   setCursorBottomLeft,
 } from './ui-commands.mjs';
 import { getUserOpenChannel, setUserOpenChannel } from '../chat-client/chat-client.mjs';
+import { startScreen } from './ui-startscreen.mjs';
+import { registerFunction } from '../help-functions/login/login.mjs';
 
 /**
  * keeps track of current userInput, gets resetted when user presses enter.
@@ -581,6 +583,34 @@ function messageOptions(userInput: string, currChoiceLR: number, rl: readline.In
       handleChannelOptions(channel, ws);
     }
   }
+}
+
+export async function showLoginError(
+  ws: WebSocket,
+  rl: readline.ReadLine,
+  type: string,
+  message: string,
+): Promise<undefined> {
+  let enterPressed = false;
+
+  while (!enterPressed) {
+    clearScreen();
+    setCursorTopLeft();
+    console.log(message);
+    console.log('Press enter to go back!');
+    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
+    enterPressed = newValues[2];
+  }
+
+  rl.close();
+  clearScreen();
+  setCursorTopLeft();
+  if (type === 'startscreen') {
+    startScreen(ws);
+  } else if (type === 'register') {
+    await registerFunction(ws);
+  }
+  return;
 }
 
 /**

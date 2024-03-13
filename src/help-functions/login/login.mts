@@ -12,11 +12,10 @@ import {
   generateSymmetricKeyFromPasswordAndUserId,
 } from '../crypto/symmetric-encryption.mjs';
 import { validate } from 'email-validator';
-import { startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
 import { sendData } from '../type-parsing/data-parser.mjs';
 import { Register, type Login, type Salt } from '../type-parsing/protocol-types.mjs';
 import { fastHash, fastHashSalt } from '../../password-hash/fast-password-hash.mjs';
-import { waitForUser } from '../../chat-client-ui/ui-utils.mjs';
+import { showLoginError, waitForUser } from '../../chat-client-ui/ui-utils.mjs';
 import { clearScreen, printOnScreenCoördinate, setCursorTopLeft } from '../../chat-client-ui/ui-commands.mjs';
 
 export async function login(ws: WebSocket) {
@@ -65,40 +64,15 @@ export async function registerFunction(ws: WebSocket) {
     '\nFor correct functioning of our application, we store some of your data, including your email adress.\nDo you agree? (y/n): ',
   );
   if (accepted === 'n' || accepted === 'no') {
-    let enterPressed = false;
-    while (!enterPressed) {
-      clearScreen();
-      setCursorTopLeft();
-      console.log('Registration aborted');
-      const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
-      enterPressed = newValues[2];
-    }
-    clearScreen();
-    rl.close();
-    setCursorTopLeft();
-    return registerFunction(ws);
+    return await showLoginError(ws, rl, 'startscreen', 'Registration aborted.');
   } else if (accepted !== 'y' && accepted !== 'yes') {
-    let enterPressed = false;
-    while (!enterPressed) {
-      clearScreen();
-      setCursorTopLeft();
-      console.log('please type "y" or "n" \n');
-      console.log('press enter to go back.');
-      const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
-      enterPressed = newValues[2];
-    }
-    clearScreen();
-    rl.close();
-    setCursorTopLeft();
-    return registerFunction(ws);
+    return await showLoginError(ws, rl, 'register', 'Please type "y" or "n".');
   }
 
   rl.close();
   const username: string = await askEmail(ws);
   if (username === '') {
-    clearScreen();
-    setCursorTopLeft();
-    return startScreen(ws);
+    return;
   }
   rl.close();
   const rlnick = readline.createInterface({
@@ -108,41 +82,17 @@ export async function registerFunction(ws: WebSocket) {
   let nickname = await rlnick.question('Nickname: ');
   while (nickname.length > 20 || nickname === '') {
     if (nickname.length > 20) {
-      let enterPressed = false;
-      while (!enterPressed) {
-        clearScreen();
-        setCursorTopLeft();
-        console.log('Nickname has to be smaller than 20 characters');
-        console.log('Press enter try again');
-        const newValues = await waitForUser(ws, rlnick, '', 0, 0, 0, 0, enterPressed);
-        enterPressed = newValues[2];
-      }
-      clearScreen();
-      setCursorTopLeft();
-      return registerFunction(ws);
+      return await showLoginError(ws, rlnick, 'register', 'Nickname must be shorter than 20 characters');
     }
     if (nickname === '') {
-      let enterPressed = false;
-      while (!enterPressed) {
-        clearScreen();
-        setCursorTopLeft();
-        console.log("Nickname can't be empty");
-        console.log('Press enter to go back');
-        const newValues = await waitForUser(ws, rlnick, '', 0, 0, 0, 0, enterPressed);
-        enterPressed = newValues[2];
-      }
-      clearScreen();
-      setCursorTopLeft();
-      return startScreen(ws);
+      return await showLoginError(ws, rlnick, 'startscreen', 'No nickname entered.');
     }
     nickname = await rlnick.question('Nickname:\n');
   }
   rlnick.close();
   const password = await askPassword(ws);
   if (password === '') {
-    console.log('');
-    rl.close();
-    return startScreen(ws);
+    return;
   }
   const hashSalt = fastHashSalt(password);
   let hashPass;
@@ -151,14 +101,12 @@ export async function registerFunction(ws: WebSocket) {
     hashPass = hashSalt[0];
     salt = hashSalt[1];
   } else {
-    console.log('Unexpected error, please try again.');
-    return startScreen(ws);
+    return await showLoginError(ws, rlnick, 'startscreen', 'Unexpected error, please try again.');
   }
 
   const keys = generateKeyPair();
   if (keys === undefined) {
-    console.log('Error generating keys, please try again.');
-    return startScreen(ws);
+    return await showLoginError(ws, rlnick, 'startscreen', 'Error generating keys, please try again.');
   }
   setUserPrivateKey(keys.privateKey);
   const iv = generateIV();
@@ -185,22 +133,13 @@ async function askEmail(ws: WebSocket): Promise<string> {
     input: process.stdin,
     output: process.stdout,
   });
-  const email = await rl.question('Please input your email, press enter to abort: ');
+  const email = await rl.question('Please input your email: ');
   if (email === '') {
-    rl.close();
+    await showLoginError(ws, rl, 'startscreen', 'No email entered.');
     return email;
   }
   if (!validate(email)) {
-    let enterPressed = false;
-
-    while (!enterPressed) {
-      clearScreen();
-      setCursorTopLeft();
-      console.log('invalid email! Press enter to go back');
-      const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
-      enterPressed = newValues[2];
-    }
-    rl.close();
+    await showLoginError(ws, rl, 'register', 'Not a valid email.');
     return '';
   }
   rl.close();
@@ -219,9 +158,9 @@ async function askPassword(ws: WebSocket): Promise<string> {
   let repeat = '';
 
   while (!enterPressed) {
-    printOnScreenCoördinate(0, 6, 'Please input your password, press enter to abort: ');
+    printOnScreenCoördinate(0, 6, 'Please input your password: ');
     if (password.length !== 0) {
-      printOnScreenCoördinate(51, 6, '*'.repeat(password.length));
+      printOnScreenCoördinate(29, 6, '*'.repeat(password.length));
     }
     const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed);
     enterPressed = newValues[2];
@@ -229,11 +168,17 @@ async function askPassword(ws: WebSocket): Promise<string> {
   }
   enterPressed = false;
 
+  const rlempty = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+  });
+
   if (password === '') {
-    rl.close();
-    console.log('test');
+    clearScreen();
+    await showLoginError(ws, rlempty, 'startscreen', 'No password entered');
     return password;
   }
+  rlempty.close();
   rl.close();
 
   const rl2 = readline.createInterface({
@@ -314,21 +259,16 @@ export async function continueLogin(username: string, salt: string, ws: WebSocke
 }
 
 export async function invalidEmail(ws: WebSocket) {
-  let enterPressed = false;
   // user does not exist if salt is undefined
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
   });
 
-  while (!enterPressed) {
-    clearScreen();
-    setCursorTopLeft();
-    console.log('User does not exist. Please try again or register if you do not have an account yet.\n');
-    console.log('Press enter to exit');
-    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
-    enterPressed = newValues[2];
-  }
-  enterPressed = false;
-  startScreen(ws);
+  await showLoginError(
+    ws,
+    rl,
+    'startscreen',
+    'User does not exist. Please try again or register if you do not have an account yet.',
+  );
 }
