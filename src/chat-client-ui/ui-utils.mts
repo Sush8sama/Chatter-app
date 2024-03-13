@@ -16,6 +16,7 @@ import {
   setCursorBottomLeft,
 } from './ui-commands.mjs';
 import { getUserOpenChannel, setUserOpenChannel } from '../chat-client/chat-client.mjs';
+import type { Help } from './ui-help.mjs';
 
 /**
  * keeps track of current userInput, gets resetted when user presses enter.
@@ -485,6 +486,68 @@ function printDynamicList(
   printOnScreenCoördinate(pageXPos, pageYpos, pageIndicator);
   printOnScreenCoördinate(backXPos, backYPos, back);
   printOnScreenCoördinate(messageXPos, messageYPos, message + ' ' + getCurrUserInput());
+}
+
+/**
+ * Will create a dynamic list that changes when user is typing and waits until user presses enter and then call the right function
+ *
+ * @param title Welcome message for this screen
+ * @param list The list that will be chosen from
+ * @param options The options the user can choose on this screen (accept and/or remove), together with the function that will be called when this option is chosen
+ * @param escape The option to log out/exit/go back to menu, together with the function that will be called when this option is chosen
+ * @param ws Websocket
+ */
+export async function createHelp(title: string, list: Help[], escape: Option, ws: WebSocket) {
+  let enterPressed = false;
+
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+
+  while (!enterPressed) {
+    printHelp(title, list, escape);
+    const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed);
+    enterPressed = newValues[2];
+  }
+  escape.action();
+}
+
+/**
+ * Prints the dynamic list on the correct way and rescales after each keypress when necessary
+ *
+ * @param message Message for this screen
+ * @param list The list that will be printed out
+ * @param options The options (accept and/or remove) the user can choose on this screen
+ * @param escape The option to log out/exit/go back to menu
+ * @param currChoiceLR Where the user is located in terms of left and right on the screen
+ * @param currChoiceUD Where the user is located in terms of up and down on the screen
+ */
+function printHelp(message: string, list: Help[], escape: Option) {
+  clearScreen();
+  showCursor();
+  const back = textWithBackgroundInColor(escape.label, 'grey');
+  const availableRows = process.stdout.rows - 4;
+  const middleColumn = Math.floor(process.stdout.columns / 2);
+
+  const page = 1;
+
+  const messageXPos = Math.max(0, middleColumn - Math.floor(message.length / 2));
+  const messageYPos = 0;
+  const optionXPos = 0;
+  const backXPos = Math.max(0, middleColumn - Math.floor(back.length / 2));
+  const backYPos = process.stdout.rows - 1;
+
+  const longestWordLength = Math.max(...list.map((option) => option.name.length));
+
+  const pageIndicator = `Page ${page} of ${list.length === 0 ? 1 : Math.floor((list.length - 1) / availableRows + 1)}.`;
+  const pageXPos = Math.max(0, middleColumn - Math.floor(pageIndicator.length / 2));
+  const pageYpos = process.stdout.rows - 2;
+
+  printOnScreenCoördinate(pageXPos, pageYpos, pageIndicator);
+  printOnScreenCoördinate(backXPos, backYPos, back);
+  printOnScreenCoördinate(messageXPos, messageYPos, message);
 }
 
 /**

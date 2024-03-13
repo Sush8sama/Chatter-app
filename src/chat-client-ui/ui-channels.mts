@@ -2,12 +2,19 @@
 // @date 2024-02-24
 
 import readlinePromise from 'readline/promises';
-import { clearScreen, hideCursor, setCursorBottomLeft, setCursorTopLeft, showCursor } from './ui-commands.mjs';
+import {
+  clearScreen,
+  hideCursor,
+  printOnScreenCoördinate,
+  setCursorBottomLeft,
+  setCursorTopLeft,
+  showCursor,
+} from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
 
-import { createDynamicList, createList, type Option, type OptionList } from './ui-utils.mjs';
+import { createDynamicList, createList, getCurrUserInput, type Option, type OptionList } from './ui-utils.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import { addPublicKeys, flushPublicKeys, removePublicKeys, setUserOpenChannel } from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
@@ -198,6 +205,17 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     }
     process.stdout.write(printUserOpenChannel());
     void sendMessages(ws);
+  } else if (response.goal === 'join' || response.goal === 'leave') {
+    const options = '|   Options  ';
+    printOnScreenCoördinate(
+      0,
+      process.stdout.rows - 1,
+      '\r' + '\n' + response.message.padEnd(process.stdout.columns) + '\n',
+    );
+    console.log('');
+    printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
+    setCursorBottomLeft();
+    process.stdout.write(printUserOpenChannel() + getCurrUserInput());
   } else {
     menu(ws);
   }

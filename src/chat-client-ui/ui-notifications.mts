@@ -78,7 +78,7 @@ export function displayNotification(
     let message = '';
     if (getUserOpenChannel() === response.message) {
       message = response.message.padEnd(process.stdout.columns);
-    } else {
+    } else if (getUserOpenChannel() !== response.message) {
       message = `You have a new message in channel ${response.message}`.padEnd(process.stdout.columns);
     }
     console.log('\n');

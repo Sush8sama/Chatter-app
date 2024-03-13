@@ -33,6 +33,7 @@ import { lookup } from './ui-lookup.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { menu } from './ui-menu.mjs';
 import { getChannelFriend } from './ui-invites.mjs';
+import { notifications } from './ui-notifications.mjs';
 
 let enterPressed = false;
 
@@ -206,6 +207,7 @@ export function handleChannelOptions(channel: string, ws: WebSocket) {
     { label: ' Lookup ', action: () => lookup(ws) },
     { label: ' View users ', action: () => handleViewUsers(channel, ws) },
     { label: ' Invite ', action: () => getChannelFriend(channel, ws) },
+    { label: ' Notifications ', action: () => notifications(ws) },
   ];
   let escape: Option;
   if (channel !== undefined) {
