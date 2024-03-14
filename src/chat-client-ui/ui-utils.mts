@@ -16,7 +16,7 @@ import {
   setCursorBottomLeft,
 } from './ui-commands.mjs';
 import { getUserOpenChannel, setUserOpenChannel } from '../chat-client/chat-client.mjs';
-import type { Help } from './ui-help.mjs';
+import { type Help } from './ui-help.mjs';
 
 /**
  * keeps track of current userInput, gets resetted when user presses enter.
@@ -123,13 +123,26 @@ export function print(
   const middleColumn = Math.floor(process.stdout.columns / 2);
   const columns = Math.floor(process.stdout.columns / (options.length + 1));
 
-  const messageXpos = Math.max(0, middleColumn - Math.floor(welcomeMessage.length / 2));
-  const messageYpos = Math.max(0, middleRow - 4);
+  let messageYpos = Math.max(0, middleRow - 4);
   const escapeXpos = Math.max(0, middleColumn - Math.floor(escape.length / 2));
   const escapeYpos = process.stdout.rows - 1;
   const YPosOptions = Math.min(process.stdout.rows - 2, middleRow + 3);
 
-  printOnScreenCoördinate(messageXpos, messageYpos, getBoldMessage(welcomeMessage));
+  if (welcomeMessage.includes('$')) {
+    const splittedMessage = welcomeMessage.split('$');
+    for (const message of splittedMessage) {
+      const messageXpos = Math.max(0, middleColumn - Math.floor(message.length / 2));
+      if (messageYpos === Math.max(0, middleRow - 4)) {
+        printOnScreenCoördinate(messageXpos, messageYpos, getBoldMessage(message));
+      } else {
+        printOnScreenCoördinate(messageXpos, messageYpos, message);
+      }
+      messageYpos += 1;
+    }
+  } else {
+    const messageXpos = Math.max(0, middleColumn - Math.floor(welcomeMessage.length / 2));
+    printOnScreenCoördinate(messageXpos, messageYpos, getBoldMessage(welcomeMessage));
+  }
 
   let i = 0;
   for (const option of options) {
@@ -499,6 +512,7 @@ function printDynamicList(
  */
 export async function createHelp(title: string, list: Help[], escape: Option, ws: WebSocket) {
   let enterPressed = false;
+  let currChoiceUD = 0;
 
   const rl = readline.createInterface({
     input: process.stdin,
@@ -507,11 +521,19 @@ export async function createHelp(title: string, list: Help[], escape: Option, ws
   });
 
   while (!enterPressed) {
-    printHelp(title, list, escape);
-    const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed);
+    printHelp(title, list, currChoiceUD, escape);
+    const newValues = await waitForUser(ws, rl, undefined, 0, currChoiceUD, 0, list.length, enterPressed);
+    currChoiceUD = newValues[1];
     enterPressed = newValues[2];
   }
-  escape.action();
+  if (currChoiceUD === list.length) {
+    escape.action();
+  } else {
+    const chosen = list[currChoiceUD];
+    if (chosen !== undefined) {
+      chosen.action();
+    }
+  }
 }
 
 /**
@@ -524,30 +546,90 @@ export async function createHelp(title: string, list: Help[], escape: Option, ws
  * @param currChoiceLR Where the user is located in terms of left and right on the screen
  * @param currChoiceUD Where the user is located in terms of up and down on the screen
  */
-function printHelp(message: string, list: Help[], escape: Option) {
+function printHelp(message: string, list: Help[], currChoiceUD: number, escape: Option) {
   clearScreen();
-  showCursor();
-  const back = textWithBackgroundInColor(escape.label, 'grey');
-  const availableRows = process.stdout.rows - 4;
+  hideCursor();
+  const copiedList = list.map((item) => ({ ...item }));
+  let back = escape.label;
+  let availableRows = process.stdout.rows - 4;
   const middleColumn = Math.floor(process.stdout.columns / 2);
-
-  const page = 1;
+  let page = 0;
 
   const messageXPos = Math.max(0, middleColumn - Math.floor(message.length / 2));
   const messageYPos = 0;
-  const optionXPos = 0;
   const backXPos = Math.max(0, middleColumn - Math.floor(back.length / 2));
   const backYPos = process.stdout.rows - 1;
 
-  const longestWordLength = Math.max(...list.map((option) => option.name.length));
+  const longestWordLength = Math.max(...copiedList.map((option) => option.name.length));
 
-  const pageIndicator = `Page ${page} of ${list.length === 0 ? 1 : Math.floor((list.length - 1) / availableRows + 1)}.`;
+  let totalPages = 1;
+  for (const helpItem of copiedList) {
+    helpItem.substring = splitString(helpItem.description, process.stdout.columns - longestWordLength - 3);
+    availableRows -= helpItem.substring.length + 1;
+    if (availableRows < 0) {
+      totalPages++;
+      helpItem.page = totalPages;
+      availableRows = process.stdout.rows - 4;
+    } else {
+      helpItem.page = totalPages;
+    }
+  }
+
+  let chosenItem;
+  if (currChoiceUD < copiedList.length) {
+    chosenItem = copiedList[currChoiceUD];
+  } else {
+    back = textWithBackgroundInColor(back, 'grey');
+    page = totalPages;
+  }
+
+  if (chosenItem !== undefined) {
+    page = chosenItem.page;
+    chosenItem.name = textWithBackgroundInColor(chosenItem.name, 'grey');
+  }
+
+  const filteredList = copiedList.filter((helpItem) => helpItem.page === page);
+  let row = 3;
+  const startDescription = longestWordLength + 3;
+
+  for (const item of filteredList) {
+    printOnScreenCoördinate(0, row, item.name);
+    for (const description of item.substring) {
+      printOnScreenCoördinate(startDescription, row, description);
+      row++;
+    }
+    row++;
+  }
+
+  const pageIndicator = `Page ${page} of ${totalPages}.`;
   const pageXPos = Math.max(0, middleColumn - Math.floor(pageIndicator.length / 2));
   const pageYpos = process.stdout.rows - 2;
 
   printOnScreenCoördinate(pageXPos, pageYpos, pageIndicator);
   printOnScreenCoördinate(backXPos, backYPos, back);
-  printOnScreenCoördinate(messageXPos, messageYPos, message);
+  printOnScreenCoördinate(messageXPos, messageYPos, getBoldMessage(message));
+}
+
+function splitString(input: string, substringLength: number): string[] {
+  const substrings: string[] = [];
+  let currentSubstring: string = '';
+
+  const words: string[] = input.split(' ');
+
+  for (const word of words) {
+    if (currentSubstring.length + word.length <= substringLength) {
+      currentSubstring += (currentSubstring ? ' ' : '') + word;
+    } else {
+      substrings.push(currentSubstring);
+      currentSubstring = word;
+    }
+  }
+
+  if (currentSubstring) {
+    substrings.push(currentSubstring);
+  }
+
+  return substrings;
 }
 
 /**

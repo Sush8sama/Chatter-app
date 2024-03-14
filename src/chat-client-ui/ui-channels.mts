@@ -20,6 +20,7 @@ import { addPublicKeys, flushPublicKeys, removePublicKeys, setUserOpenChannel } 
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { ChannelInfoSchema, ChannelResponse, View } from '../help-functions/type-parsing/protocol-types.mjs';
 import { viewAllInvites } from './ui-invites.mjs';
+import { help } from './ui-help.mjs';
 
 /**
  * menu for channels
@@ -35,6 +36,7 @@ export function displayChannelMenu(list: string[], ws: WebSocket) {
     { label: ' Invites ', action: () => viewAllInvites(ws) },
     { label: ' Create ', action: () => void handleCreateChannel(ws) },
     { label: ' Join ', action: () => viewAllChannels(ws) },
+    { label: ' Help ', action: () => void help('channels', ws) },
   ];
   const escape: Option = { label: ' Back to menu ', action: () => void menu(ws) };
 
@@ -72,7 +74,7 @@ export function handleOpenChannel(channel: string, ws: WebSocket) {
 /**
  * asks the name of the channel the user wants to create
  */
-async function handleCreateChannel(ws: WebSocket) {
+export async function handleCreateChannel(ws: WebSocket) {
   setCursorTopLeft();
   const rl = readlinePromise.createInterface({
     input: process.stdin,
@@ -100,7 +102,7 @@ async function handleCreateChannel(ws: WebSocket) {
   }
 }
 
-function viewAllChannels(ws: WebSocket) {
+export function viewAllChannels(ws: WebSocket) {
   const view: View = View.parse({
     view: 'allChannels',
     action: 'allChannels',
