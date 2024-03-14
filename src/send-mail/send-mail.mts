@@ -34,6 +34,7 @@ export function sendCustomMailEmail(targetMail: string, subject: string, customh
   transporter.sendMail(mailOptions, (error) => {
     if (error) {
       console.error('Email sending failed:', error);
+      //throw new Error('Email sending failed:', error);
     }
   });
 }
