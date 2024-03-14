@@ -362,7 +362,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
-      if (parsed.goal === 'join' || parsed.goal === 'leave') {
+      if ((parsed.goal === 'join' || parsed.goal === 'leave') && getUserOpenChannel() === undefined) {
         displayNotification(parsed, ws);
         if (parsed.data !== undefined && parsed.data !== null) {
           // TODO: zod?

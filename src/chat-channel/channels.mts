@@ -245,14 +245,16 @@ function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer
     isSucces: true,
   };
 
-  const publicKeys = db.getPublicKeysFromUsers([channelRequest.user]);
-  if (publicKeys !== undefined) {
-    const data = JSON.stringify(Array.from(publicKeys.entries()));
-    response.data = data;
-  }
-
   const channel = db.getChannel(channelRequest.channelID);
   if (channel !== undefined) {
+    if (channel.isEncrypted) {
+      const publicKeys = db.getPublicKeysFromUsers([channelRequest.user]);
+      if (publicKeys !== undefined) {
+        const data = JSON.stringify(Array.from(publicKeys.entries()));
+        response.data = data;
+      }
+    }
+
     const channelUsers = channel.users;
     channelUsers
       .filter((user) => user !== channelRequest.user)

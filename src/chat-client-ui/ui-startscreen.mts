@@ -15,7 +15,8 @@ import { decryptDataSymmetric } from '../help-functions/crypto/symmetric-encrypt
  * startscreen
  */
 export function startScreen(ws: WebSocket) {
-  const message = 'Welcome to the Team 07 Chat App! Do you want to log in or register?';
+  const message =
+    'Welcome to the Team 07 Chat App! Do you want to log in or register?$Please use arrows and enter to navigate!';
   const options: Option[] = [
     { label: ' Login ', action: () => void login(ws) },
     { label: ' Register ', action: () => void registerFunction(ws) },
