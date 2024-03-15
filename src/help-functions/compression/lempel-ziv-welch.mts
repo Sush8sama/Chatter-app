@@ -12,7 +12,7 @@ type CallbackType = (error: Error | null, data: string | null) => void;
 export type encoded_lzw_type = Uint8Array;
 
 //CONSTANTS
-const MAX_CODE_SIZE = 12;
+const MAX_CODE_SIZE = 18;
 
 /**
  * this function works very closely with encode function
@@ -41,7 +41,7 @@ function readableToString(readable: Readable, callback: CallbackType): void {
  * @param text : Readable of text (ASCII) you want to compress
  * @returns a Promise of the compressed veresion of the data
  */
-export function encode(text: Readable): Promise<encoded_lzw_type> {
+export function encode(text: Readable, max_size = MAX_CODE_SIZE): Promise<encoded_lzw_type> {
   return new Promise((resolve, reject) => {
     readableToString(text, (err, data) => {
       if (err) {
@@ -68,13 +68,13 @@ export function encode(text: Readable): Promise<encoded_lzw_type> {
           } else {
             encoded.push(Number(dict.get(current_sequence))); // add encoding to result
             // check if code length would exceed the MAX_CODE_SIZE or not
-            if (next >= 2 ** nBits && nBits < MAX_CODE_SIZE) {
+            if (next >= 2 ** nBits && nBits < max_size) {
               nBits += 1;
               // put a -1 to indicate this increase
               encoded.push(-1);
             }
             //only add new code to dict if it can be represented with max MAX_CODE_SIZE bits
-            if (next < 2 ** MAX_CODE_SIZE) {
+            if (next < 2 ** max_size) {
               dict.set(next_sequence, next++);
             }
             current_sequence = char;
@@ -136,7 +136,7 @@ export function convert_to_binary(code: number, nBits: number): string {
  * @param encoded_data : the compressed data resulting from the encode function
  * @returns a string containing the original text
  */
-export function decode(encoded_data: encoded_lzw_type): string {
+export function decode(encoded_data: encoded_lzw_type, max_size = MAX_CODE_SIZE): string {
   const result = [];
   // initialize starting dictionnary
   const dict = initialize_decoding_dict();
@@ -154,7 +154,7 @@ export function decode(encoded_data: encoded_lzw_type): string {
   // start decode iteration
   //index starts at second character, first is initialized before while loop
   let index = 8;
-  // code size starts at 9, will increase following same rules as in encoding algorithm
+  // code size starts at 8, will increase following same rules as in encoding algorithm
   let code_size = 8;
   let next = 256;
   // the last sequence (before current char)
@@ -165,7 +165,7 @@ export function decode(encoded_data: encoded_lzw_type): string {
   //iteration over entire bitstream
   while (index < bits.length) {
     // check if code_size should be increased or not
-    if (next >= 2 ** code_size && code_size < MAX_CODE_SIZE) {
+    if (next >= 2 ** code_size && code_size < max_size) {
       code_size += 1;
     }
     // get the next character out of the stream
@@ -177,7 +177,7 @@ export function decode(encoded_data: encoded_lzw_type): string {
       // add the string to the result
       result.push(word);
       // add new entry to the dictionnary
-      if (next < 2 ** MAX_CODE_SIZE) {
+      if (next < 2 ** max_size) {
         dict.set(next++, last + word[0]);
       }
       // update last sequence

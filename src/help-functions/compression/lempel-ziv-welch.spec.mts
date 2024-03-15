@@ -18,12 +18,12 @@ describe('lzw encoding', () => {
     const result1 = await encode(Readable.from(text));
     expect(decode(result1)).toEqual(text);
   });
-  it('can encode + decode using lzw', async () => {
+  it('can encode + decode using lzw, single char', async () => {
     const text = 'aaaaaaaaaaaaaaaaaaaaaaaaaaa';
     const result1 = await encode(Readable.from(text));
     expect(decode(result1)).toEqual(text);
   });
-  it('can encode + decode using lzw', async () => {
+  it('can encode + decode using lzw, file', async () => {
     const text = readFileSync('./README.md');
     const result1 = await encode(Readable.from(text));
     expect(decode(result1)).toEqual(text.toString());
