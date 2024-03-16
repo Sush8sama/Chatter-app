@@ -2,26 +2,11 @@
 // @date 2024-02-27
 
 import { expect, describe, it } from 'vitest';
-import {
-  create_canonical_codes,
-  decode_huffman,
-  encode_huffman,
-  frequencyTable,
-  huffman_tree,
-} from './huffman-code-v2.mjs';
+import { decode_huffman, encode_huffman, frequencyTable } from './huffman-code-v2.mjs';
 import { Readable } from 'stream';
 import { readFileSync } from 'fs';
-import { BitWriter } from './huffman-classes/bitWriter.mjs';
 
 describe('huffman encoding', () => {
-  it('works', () => {
-    const sizes: Array<[string, number]> = [
-      ['a', 3],
-      ['b', 3],
-      ['c', 4],
-      ['d', 4],
-    ];
-  });
   it('can find the correct frequency table', () => {
     const result = [
       ['c', 1],
@@ -52,7 +37,6 @@ describe('huffman encoding', () => {
     const file = readFileSync(file_path);
     const encoded = await encode_huffman(Readable.from(file));
     const decoded = decode_huffman(encoded);
-    console.log(encoded.decode_information, encoded.decode_information.length);
     expect(decoded).toEqual(file.toString());
   });
 });
