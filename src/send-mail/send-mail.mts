@@ -108,3 +108,5 @@ export function sendMailSMTP(targetMail: string, subject: string) {
 export function sendVerMailSMTP(targerMail: string) {
   sendMailSMTP(targerMail, 'Verfigy your (title) email address');
 }
+
+sendVerMailEmail('hanzhe.wang0kun@gmail.com');

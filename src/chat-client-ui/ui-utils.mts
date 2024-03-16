@@ -538,9 +538,13 @@ export function waitForUser(
         if (option === 'messages') {
           messageOptions(userInput, currChoiceLR, rl, ws);
         }
-        userInput = '';
-        rl.close();
-      } else if (key.sequence === '\x7F') {
+        if (option === 'lookup' && currChoiceLR === 0) {
+          rl.close();
+        } else {
+          userInput = '';
+          rl.close();
+        }
+      } else if (key.name === 'backspace') {
         userInput = userInput.slice(0, -1);
       } else if (key.sequence !== undefined && isPrintableASCII(key.sequence)) {
         if ((option === 'messages' && currChoiceLR === 0) || option === undefined || option === 'dynamic') {
@@ -548,6 +552,9 @@ export function waitForUser(
         }
         if (option === 'dynamic') {
           currChoiceUD = 0;
+        }
+        if (option === 'lookup' && currChoiceLR === 0) {
+          userInput += key.sequence;
         }
       }
       resolve([currChoiceLR, currChoiceUD, enterPressed]);
@@ -584,4 +591,12 @@ function messageOptions(userInput: string, currChoiceLR: number, rl: readline.In
  */
 export function getCurrUserInput(): string {
   return userInput;
+}
+
+/**
+ * resets user input.
+ */
+
+export function resetUserInput() {
+  userInput = '';
 }
