@@ -41,6 +41,7 @@ export class Query {
   //messages
   messsages = new Map<ChannelId, Message[]>();
   channel_map = new Map<ChannelId, Channel>();
+  user_map = new Map<UserId, User>();
   //lock
 
   constructor(database_clients_channels: string, database_messages: string, database_files: string) {
@@ -66,8 +67,12 @@ export class Query {
   loadUsersAndChannels(): boolean {
     const data = readFileSync(this.database_clients_channels, 'utf8');
     const parsedData = JSON.parse(data) as DatabaseClientsChannels;
+    this.user_map.clear();
+    parsedData.clients.map((client) => {
+      this.user_map.set(client.user, client);
+    });
     this.users = parsedData.clients;
-    this.channel_map = new Map();
+    this.channel_map.clear();
     parsedData.channels.map((channel) => {
       this.channel_map.set(channel.id, channel);
     }); // X
