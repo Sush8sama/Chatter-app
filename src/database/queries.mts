@@ -16,6 +16,7 @@ import {
 } from 'fs';
 import { debug, error } from 'console';
 import { Locks } from './locks.mjs';
+import { HashIndexObject } from './index.mjs';
 
 //1 year in ms
 const PURGE_TIME = 365 * 24 * 60 * 60 * 1000;
@@ -42,6 +43,9 @@ export class Query {
   messsages = new Map<ChannelId, Message[]>();
   channel_map = new Map<ChannelId, Channel>();
   user_map = new Map<UserId, User>();
+  //hashtables
+  hashtableClient = new HashIndexObject();
+  hashtableChannel = new HashIndexObject();
   //lock
 
   constructor(database_clients_channels: string, database_messages: string, database_files: string) {
@@ -72,6 +76,12 @@ export class Query {
       this.user_map.set(client.user, client);
     });
     this.users = parsedData.clients;
+    for (const client of parsedData.clients) {
+      this.hashtableClient.add(client.user, client);
+    }
+    for (const channel of parsedData.channels) {
+      this.hashtableChannel.add(channel.id, channel);
+    }
     this.channel_map.clear();
     parsedData.channels.map((channel) => {
       this.channel_map.set(channel.id, channel);
@@ -79,7 +89,7 @@ export class Query {
     this.channels = parsedData.channels;
     return true;
   }
-
+  // Save hashtable into database!
   async saveUsersAndChannels(): Promise<boolean> {
     return new Promise((resolve, reject) => {
       const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
@@ -104,7 +114,11 @@ export class Query {
     if (!existsSync(this.database_messages + '/' + channel + '.json')) {
       return undefined;
     }
-    if (!this.channels.some((c) => c.id === channel)) {
+    // if (!this.channels.some((c) => c.id === channel)) {
+    //   debug('channel does not exits');
+    //   return undefined;
+    // }
+    if (this.hashtableChannel.search(channel) === undefined) {
       debug('channel does not exits');
       return undefined;
     }
@@ -138,9 +152,13 @@ export class Query {
 
   async storeMessages(channel: ChannelId, count: number): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      if (!this.channels.some((c) => c.id === channel)) {
-        debug('channel does not exist');
-        resolve(false);
+      // if (!this.channels.some((c) => c.id === channel)) {
+      //   debug('channel does not exist');
+      //   resolve(false);
+      // }
+      if (this.hashtableChannel.search(channel) === undefined) {
+        debug('channel does not exits');
+        return undefined;
       }
       if (this.messsages.has(channel)) {
         const len = (this.messsages.get(channel) as Message[]).length;
@@ -215,11 +233,16 @@ export class Query {
       debug('invalid user addition, already has channels');
       return false;
     }
-    if (this.users.some((u) => u.user === client.user)) {
+    // if (this.users.some((u) => u.user === client.user)) {
+    //   debug('user already present');
+    //   return false;
+    // }
+    if (this.hashtableClient.search(client.user) !== undefined) {
       debug('user already present');
       return false;
     }
     // Add to list
+    this.hashtableClient.add(client.user, client);
     this.users.push(client);
     return true;
   }
@@ -230,7 +253,11 @@ export class Query {
    * @returns boolean indicating success
    */
   addChannel(channel: Channel): boolean {
-    if (this.channel_map.has(channel.id)) {
+    // if (this.channel_map.has(channel.id)) {
+    //   debug('channel already exists');
+    //   return false;
+    // }
+    if (this.hashtableChannel.search(channel.id) !== undefined) {
       debug('channel already exists');
       return false;
     }
@@ -240,21 +267,23 @@ export class Query {
     }
     const users_channel = [];
     for (const userID of channel.users) {
-      const new_user = this.users.find((client) => client.user === userID);
-      if (new_user === undefined) {
+      if (this.hashtableClient.search(userID) === undefined) {
         console.log('user in users array does not exist');
         return false;
       }
+      const new_user = this.hashtableClient.search(userID) as User;
+      // const new_user = this.users.find((client) => client.user === userID);
       users_channel.push(new_user);
     }
     for (const new_user of users_channel) {
       new_user.channels.push(channel.id);
-      this.users = this.users.filter((client) => client.user !== new_user.user);
-      this.users.push(new_user);
+      // this.users = this.users.filter((client) => client.user !== new_user.user);
+      this.hashtableClient.add(new_user.user, new_user);
+      // this.users.push(new_user);
     }
-
-    this.channels.push(channel);
-    this.channel_map.set(channel.id, channel);
+    this.hashtableChannel.add(channel.id, channel);
+    // this.channels.push(channel);
+    // this.channel_map.set(channel.id, channel);
     //X;
     return true;
   }
@@ -268,7 +297,11 @@ export class Query {
     //   debug('channel already exists');
     //   return false;
     // } X
-    if (!this.channels.some((c) => c.id === message.channel)) {
+    // if (!this.channels.some((c) => c.id === message.channel)) {
+    //   debug('channel does not exits');
+    //   return false;
+    // }
+    if (this.hashtableChannel.search(message.channel) === undefined) {
       debug('channel does not exits');
       return false;
     }
@@ -300,7 +333,11 @@ export class Query {
   async addFile(id: FileId, channelId: string, file: Uint8Array): Promise<boolean> {
     if (existsSync(this.database_files + '/' + id + '.bin')) return false;
     // if (!this.channel_map.has(channelId)) return false; X
-    if (!this.channels.some((c) => c.id === channelId)) return false;
+    // if (!this.channels.some((c) => c.id === channelId)) return false;
+    if (this.hashtableChannel.search(channelId) !== undefined) {
+      debug('Channel does not exist');
+      return false;
+    }
     await fsPromises.writeFile(this.database_files + '/' + id + '.bin', file);
     //add id to channel
     for (const channel of this.channels) {
@@ -310,8 +347,11 @@ export class Query {
         return true;
       }
     }
-    debug('Channel does not exist');
-    return false;
+    const channel = this.hashtableChannel.search(channelId) as Channel;
+    channel.files.push(id);
+    return true;
+    // debug('Channel does not exist');
+    // return false;
   }
 
   // /*
@@ -358,19 +398,25 @@ export class Query {
    * @param userID
    * @returns boolean indicating success
    */
+  // Implement hashindexing!
   removeUser(userID: UserId): boolean {
-    //filter for user and filter for all without user
-    const filtered = this.users.filter((user) => userID === user.user);
-    const filtered_without_user = this.users.filter((user) => userID !== user.user);
-    if (filtered.length === 0) {
+    if (this.hashtableClient.search(userID) === undefined) {
       debug('Client not present');
       return false;
     }
+    //filter for user and filter for all without user
+    const filtered = this.hashtableClient.search(userID) as User;
+    // const filtered = this.users.filter((user) => userID === user.user);
+    const filtered_without_user = this.users.filter((user) => userID !== user.user);
+    // if (filtered.length === 0) {
+    //   debug('Client not present');
+    //   return false;
+    // }
     //filter the channels members
     const filtered_channels = new Array<Channel>();
     for (const channel of this.channels) {
       //if user was a member of this channel
-      if (filtered[0]!.channels.includes(channel.id)) {
+      if (filtered.channels.includes(channel.id)) {
         const isEncrypted = channel.isEncrypted;
         const new_channel: Channel = {
           name: channel.name,
@@ -407,7 +453,8 @@ export class Query {
     for (const channel of this.channels) {
       this.channel_map.set(channel.id, channel);
     } // X
-    this.users = filtered_without_user;
+    this.hashtableClient.remove(userID);
+    // this.users = filtered_without_user;
     // remove user keys
     // TODO: async
     for (const keyType of ['public', 'private', 'iv']) {
@@ -432,7 +479,11 @@ export class Query {
       //   debug('channel does not exist');
       //   resolve(false);
       // } X
-      if (!this.channels.some((c) => c.id === channel)) {
+      // if (!this.channels.some((c) => c.id === channel)) {
+      //   debug('channel does not exist');
+      //   resolve(false);
+      // }
+      if (this.hashtableChannel.search(channel) === undefined) {
         debug('channel does not exist');
         resolve(false);
       } else {
@@ -491,46 +542,84 @@ export class Query {
       //   debug('Channel does not exist');
       //   resolve(false);
       // } X
-      if (!this.channels.some((existingChannel) => existingChannel.id === channel)) {
+      // if (!this.channels.some((existingChannel) => existingChannel.id === channel)) {
+      //   debug('Channel does not exist');
+      //   resolve(false);
+      // }
+      if (this.hashtableChannel.search(channel) === undefined) {
         debug('Channel does not exist');
         resolve(false);
       }
-      for (const chan of this.channels) {
-        if (chan.id === channel) {
-          const indexOfChannel = this.channels.indexOf(chan);
-          this.channels.splice(indexOfChannel);
-          //remove channel id from its users
-          for (const user of chan.users) {
-            const new_user = this.users.filter((client) => client.user === user)[0];
-            if (new_user === undefined) {
-              resolve(false);
-              return;
-            }
-            new_user.channels = new_user.channels.filter((c) => c !== channel);
-            new_user.invites = new_user.invites.filter((inv) => inv.channel !== chan.id);
-            this.users = this.users.filter((client) => client.user !== user);
-            this.users.push(new_user);
-          }
-          //remove messages
-          if (existsSync(this.database_messages + '/' + chan.id + '.json'))
-            unlink(this.database_messages + '/' + chan.id + '.json', (err) => {
-              if (err) {
-                reject(err);
-              }
-            });
-          //remove files
-          for (const fileID of chan.files) {
-            this.removeFile(fileID);
-          }
-          //write to db file
-          this.saveUsersAndChannels()
-            .then(() => {})
-            .catch((error) => {
-              reject(error);
-            });
-          resolve(true);
+      // for (const chan of this.channels) {
+      //   if (chan.id === channel) {
+      //     const indexOfChannel = this.channels.indexOf(chan);
+      //     this.channels.splice(indexOfChannel);
+      //     //remove channel id from its users
+      //     for (const user of chan.users) {
+      //       const new_user = this.users.filter((client) => client.user === user)[0];
+      //       if (new_user === undefined) {
+      //         resolve(false);
+      //         return;
+      //       }
+      //       new_user.channels = new_user.channels.filter((c) => c !== channel);
+      //       new_user.invites = new_user.invites.filter((inv) => inv.channel !== chan.id);
+      //       this.users = this.users.filter((client) => client.user !== user);
+      //       this.users.push(new_user);
+      //     }
+      //     //remove messages
+      //     if (existsSync(this.database_messages + '/' + chan.id + '.json'))
+      //       unlink(this.database_messages + '/' + chan.id + '.json', (err) => {
+      //         if (err) {
+      //           reject(err);
+      //         }
+      //       });
+      //     //remove files
+      //     for (const fileID of chan.files) {
+      //       this.removeFile(fileID);
+      //     }
+      //     //write to db file
+      //     this.saveUsersAndChannels()
+      //       .then(() => {})
+      //       .catch((error) => {
+      //         reject(error);
+      //       });
+      //     resolve(true);
+      //   }
+      // }
+      const chan = this.hashtableChannel.search(channel) as Channel;
+      this.hashtableChannel.remove(chan.id);
+      //remove channel id from its users
+      for (const user of chan.users) {
+        const new_user = this.hashtableClient.search(user) as User;
+        // const new_user = this.users.filter((client) => client.user === user)[0];
+        if (new_user === undefined) {
+          resolve(false);
+          return;
         }
+        new_user.channels = new_user.channels.filter((c) => c !== channel);
+        new_user.invites = new_user.invites.filter((inv) => inv.channel !== chan.id);
+        this.hashtableClient.remove(user);
+        this.hashtableClient.add(new_user.user, new_user);
       }
+      //remove messages
+      if (existsSync(this.database_messages + '/' + chan.id + '.json'))
+        unlink(this.database_messages + '/' + chan.id + '.json', (err) => {
+          if (err) {
+            reject(err);
+          }
+        });
+      //remove files
+      for (const fileID of chan.files) {
+        this.removeFile(fileID);
+      }
+      //write to db file
+      this.saveUsersAndChannels()
+        .then(() => {})
+        .catch((error) => {
+          reject(error);
+        });
+      resolve(true);
+
       resolve(false);
     });
   }
@@ -540,7 +629,6 @@ export class Query {
    * @param id
    * @returns boolean indicating succes
    */
-
   removeFile(id: FileId) {
     if (!existsSync(this.database_files + '/' + id + '.bin')) return false;
     //remove file from channels
@@ -574,35 +662,46 @@ export class Query {
    */
   updateUser(client: User) {
     // Read file
-
-    for (let i = 0; i < this.users.length; i++) {
-      if (this.users[i]?.user === client.user) {
-        this.users[i] = client;
-        return;
-      }
+    if (this.hashtableClient.search(client.user) === undefined) {
+      debug('User not present');
+      return false;
     }
-
-    console.log('User not present');
+    this.hashtableClient.remove(client.user);
+    this.hashtableClient.add(client.user, client);
+    return true;
+    // for (let i = 0; i < this.users.length; i++) {
+    //   if (this.users[i]?.user === client.user) {
+    //     this.users[i] = client;
+    //     return;
+    //   }
+    // }
   }
 
   /**
    * update channel in the database, keeping consistency is job of the caller!
    * @param channel : channel with updated fields (except id)
    */
-  updateChannel(channel: Channel): void {
-    this.channel_map.forEach((values, keys) => {
-      if (keys === channel.id) {
-        this.channel_map.set(keys, channel);
-        return;
-      }
-    }); // X
-    for (let i = 0; i < this.channels.length; i++) {
-      if (this.channels[i]?.id === channel.id) {
-        this.channels[i] = channel;
-        return;
-      }
+  updateChannel(channel: Channel): boolean {
+    // this.channel_map.forEach((values, keys) => {
+    //   if (keys === channel.id) {
+    //     this.channel_map.set(keys, channel);
+    //     return;
+    //   }
+    // }); // X
+    // for (let i = 0; i < this.channels.length; i++) {
+    //   if (this.channels[i]?.id === channel.id) {
+    //     this.channels[i] = channel;
+    //     return;
+    //   }
+    // }
+    // debug('Channel does not exist');
+    if (this.hashtableChannel.search(channel.id) === undefined) {
+      debug('User not present');
+      return false;
     }
-    debug('Channel does not exist');
+    this.hashtableChannel.remove(channel.id);
+    this.hashtableChannel.add(channel.id, channel);
+    return true;
   }
   /**
    * gets message in database
@@ -616,7 +715,11 @@ export class Query {
       //   debug('channel does not exist');
       //   resolve(undefined);
       // } X
-      if (!this.channels.some((c) => c.id === channel)) {
+      // if (!this.channels.some((c) => c.id === channel)) {
+      //   debug('channel does not exist');
+      //   resolve(undefined);
+      // }
+      if (this.hashtableChannel.search(channel) === undefined) {
         debug('channel does not exist');
         resolve(undefined);
       } else {
@@ -654,14 +757,19 @@ export class Query {
   getUser(userid: UserId): User | undefined {
     // Read file
     // User present check
-    for (const user of this.users) {
-      if (user.user === userid) {
-        // return user
-        return user;
-      }
+    if (this.hashtableClient.search(userid) === undefined) {
+      debug('User not present');
+      return undefined;
     }
-    debug('User not present');
-    return undefined;
+    return this.hashtableClient.search(userid) as User;
+    // for (const user of this.users) {
+    //   if (user.user === userid) {
+    //     // return user
+    //     return user;
+    //   }
+    // }
+    // debug('User not present');
+    // return undefined;
   }
 
   /**
@@ -670,14 +778,19 @@ export class Query {
    * @returns channel | undefined
    */
   getChannel(channelid: ChannelId): Channel | undefined {
-    if (this.channel_map.get(channelid) !== undefined) return this.channel_map.get(channelid); // X
-    for (const channel of this.channels) {
-      if (channel.id === channelid) {
-        return channel;
-      }
+    if (this.hashtableChannel.search(channelid) === undefined) {
+      debug('Channel was not found');
+      return undefined;
     }
-    debug('Channel was not found');
-    return undefined;
+    return this.hashtableChannel.search(channelid) as Channel;
+    // if (this.channel_map.get(channelid) !== undefined) return this.channel_map.get(channelid); // X
+    // for (const channel of this.channels) {
+    //   if (channel.id === channelid) {
+    //     return channel;
+    //   }
+    // }
+    // debug('Channel was not found');
+    // return undefined;
   }
 
   /**
@@ -792,25 +905,39 @@ export class Query {
    * @param channel: id
    */
   joinChannel(user: UserId, channel: ChannelId) {
-    for (const chan of this.channels) {
-      if (chan.id === channel) {
-        for (const client of this.users) {
-          if (client.user === user) {
-            //check if already present
-            if (chan.users.includes(user) || client.channels.includes(channel)) return;
-            chan.users.push(user);
-            this.channel_map.set(chan.id, chan);
-            // X;
-            client.channels.push(channel);
-            return;
-          }
-        }
-        debug('user does not exist');
-        return;
-      }
+    if (this.hashtableChannel.search(channel) === undefined) {
+      debug('Channel does not exist');
+      return;
     }
-    debug('Channel does not exist');
+    if (this.hashtableClient.search(user) === undefined) {
+      debug('User does not exist');
+      return;
+    }
+    const chan = this.hashtableChannel.search(channel) as Channel;
+    const client = this.hashtableClient.search(user) as User;
+    if (chan.users.includes(user) || client.channels.includes(channel)) return;
+    chan.users.push(user);
+    client.channels.push(channel);
     return;
+    // for (const chan of this.channels) {
+    //   if (chan.id === channel) {
+    //     for (const client of this.users) {
+    //       if (client.user === user) {
+    //         //check if already present
+    //         if (chan.users.includes(user) || client.channels.includes(channel)) return;
+    //         chan.users.push(user);
+    //         this.channel_map.set(chan.id, chan);
+    //         // X;
+    //         client.channels.push(channel);
+    //         return;
+    //       }
+    //     }
+    //     debug('user does not exist');
+    //     return;
+    //   }
+    // }
+    // debug('Channel does not exist');
+    // return;
   }
 
   /**
@@ -819,13 +946,27 @@ export class Query {
    * @param channel: id
    */
   async leaveChannel(user: UserId, channel: ChannelId) {
-    // this.channel_map.forEach((values, keys) => {
-    //   if (keys === channel) {
-    //     values.users = values.users.filter((usr) => usr !== user);
+    if (this.hashtableChannel.search(channel) === undefined) {
+      debug('Channel does not exist');
+      return;
+    }
+    if (this.hashtableClient.search(user) === undefined) {
+      debug('User does not exist');
+      return;
+    }
+    const chan = this.hashtableChannel.search(channel) as Channel;
+    chan.users = chan.users.filter((usr) => usr !== user);
+    //remove if channel is empty
+    if (chan.users.length === 0) await this.removeChannel(chan.id);
+    //remove channel id from user
+    const client = this.hashtableClient.search(user) as User;
+    client.channels = client.channels.filter((c) => c !== channel);
+    return;
+    // for (const chan of this.channels) {
+    //   if (chan.id === channel) {
+    //     chan.users = chan.users.filter((usr) => usr !== user);
     //     //remove if channel is empty
-    //     if (values.users.length === 0) {
-    //       await this.removeChannel(values.id);
-    //     }
+    //     if (chan.users.length === 0) await this.removeChannel(chan.id);
     //     //remove channel id from user
     //     for (const client of this.users) {
     //       if (client.user === user) {
@@ -841,30 +982,9 @@ export class Query {
     //     debug('user does not exist');
     //     return;
     //   }
-    // });
-    for (const chan of this.channels) {
-      if (chan.id === channel) {
-        chan.users = chan.users.filter((usr) => usr !== user);
-        //remove if channel is empty
-        if (chan.users.length === 0) await this.removeChannel(chan.id);
-        //remove channel id from user
-        for (const client of this.users) {
-          if (client.user === user) {
-            client.channels = client.channels.filter((c) => c !== channel);
-            return;
-          }
-        }
-        // this.channel_map.forEach((values, keys) => {
-        //   if (keys !== channel) {
-        //     this.channel_map.delete(keys);
-        //   }
-        // }); X
-        debug('user does not exist');
-        return;
-      }
-    }
-    debug('Channel does not exist');
-    return;
+    // }
+    // debug('Channel does not exist');
+    // return;
   }
 
   /**
