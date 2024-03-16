@@ -6,7 +6,6 @@
 import type { Readable } from 'stream';
 import { BitWriter, concatArray } from './huffman-classes/bitWriter.mjs';
 import { Node } from './huffman-classes/Node.mjs';
-import { BitReader } from './huffman-classes/bitReader.mjs';
 
 //USEFULL TYPES:
 
@@ -63,22 +62,6 @@ export function huffman_tree(input: [string, number][]) {
     return results[0];
   }
   return undefined;
-}
-
-/**
- * find letter for given ASCII code
- * @param input: bit-array
- * @returns letter
- */
-function toLetter(input: number[]): string {
-  if (input.length === 0) {
-    return '';
-  }
-  let result = 0;
-  for (let i = 0; i < input.length; i++) {
-    result += Number(input[input.length - 1 - i]) * Math.pow(2, i);
-  }
-  return String.fromCharCode(result);
 }
 
 /**
@@ -403,25 +386,29 @@ export function decode_huffman(compressed: encoded_huffman_type) {
   });
   const canonic_codes = create_canonical_codes(sizes, true);
   // reconstruct data by iterating over data
-  let bits_data: number[] = [];
-
-  for (let i = 0; i < compressed.data.length; i++) {
+  // let bits_data: number[] = [];
+  let curr = '';
+  for (let i = 0; i < compressed.data.length - 1; i++) {
     //special case to exclude added 0 bits in last byte
-    if (i === compressed.data.length - 1) {
-      const nBits = Number(compressed.data[i]);
-      bits_data = bits_data.slice(0, bits_data.length - (8 - nBits));
+    if (i === compressed.data.length - 2) {
+      const nBits = compressed.data[i + 1];
+      const byte = ByteToBits(Number(compressed.data[i])).slice(0, nBits);
+      for (const bit of byte) {
+        curr += String(bit);
+        if (canonic_codes.has(curr)) {
+          result += canonic_codes.get(curr);
+          curr = '';
+        }
+      }
     } else {
-      bits_data = bits_data.concat(ByteToBits(Number(compressed.data[i])));
-    }
-  }
-  //reconstruct data
-  let index_data = 0;
-  let current_code = '';
-  while (index_data < bits_data.length) {
-    current_code += bits_data[index_data++];
-    if (canonic_codes.has(current_code)) {
-      result += canonic_codes.get(current_code);
-      current_code = '';
+      const byte = ByteToBits(Number(compressed.data[i]));
+      for (const bit of byte) {
+        curr += String(bit);
+        if (canonic_codes.has(curr)) {
+          result += canonic_codes.get(curr);
+          curr = '';
+        }
+      }
     }
   }
   return result;

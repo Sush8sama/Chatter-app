@@ -137,45 +137,45 @@ export function convert_to_binary(code: number, nBits: number): string {
  * @returns a string containing the original text
  */
 export function decode(encoded_data: encoded_lzw_type, max_size = MAX_CODE_SIZE): string {
-  const result = [];
+  let result = '';
   // initialize starting dictionnary
   const dict = initialize_decoding_dict();
   let bits: number[] = [];
-  //iterate over data to recombine all bytes to one long bit array
-  for (let i = 0; i < encoded_data.length; i++) {
-    //special case to exclude added 0 bits in last byte
-    if (i === encoded_data.length - 1) {
-      const nBits = Number(encoded_data[i]);
-      bits = bits.slice(0, bits.length - (8 - nBits));
-    } else {
-      bits = bits.concat(ByteToBits(Number(encoded_data[i])));
-    }
-  }
-  // start decode iteration
-  //index starts at second character, first is initialized before while loop
-  let index = 8;
   // code size starts at 8, will increase following same rules as in encoding algorithm
   let code_size = 8;
   let next = 256;
   // the last sequence (before current char)
   let last = '';
+  let i = 1;
   // add first char to result (first one is initialized before while loop)
-  result.push(dict.get(bits_to_number(bits.slice(0, 8))));
-  last = String(dict.get(bits_to_number(bits.slice(0, 8))));
+  result += dict.get(Number(encoded_data[0]));
+  last = String(dict.get(Number(encoded_data[0])));
   //iteration over entire bitstream
-  while (index < bits.length) {
+  while (i < encoded_data.length - 1) {
     // check if code_size should be increased or not
     if (next >= 2 ** code_size && code_size < max_size) {
       code_size += 1;
     }
+    //check if bit array needs more data in this iteration
+    while (code_size > bits.length) {
+      if (i === encoded_data.length - 2) {
+        const byte = ByteToBits(Number(encoded_data[i]));
+        bits.push(...byte.slice(0, Number(encoded_data[i + 1])));
+      } else {
+        bits.push(...ByteToBits(Number(encoded_data[i])));
+      }
+      i++;
+    }
     // get the next character out of the stream
-    const code = bits_to_number(bits.slice(index, index + code_size));
+    const code = bits_to_number(bits.slice(0, code_size));
+    //remove this char from bits buffer
+    bits = bits.slice(code_size, bits.length);
     // check dictionnary
     if (dict.has(code)) {
       // get the string linked to this code
       const word = String(dict.get(code));
       // add the string to the result
-      result.push(word);
+      result += word;
       // add new entry to the dictionnary
       if (next < 2 ** max_size) {
         dict.set(next++, last + word[0]);
@@ -184,14 +184,11 @@ export function decode(encoded_data: encoded_lzw_type, max_size = MAX_CODE_SIZE)
       last = word;
     } else {
       dict.set(next++, last + last[0]);
-      result.push(last + last[0]);
+      result += last + last[0];
       last = last + last[0];
     }
-    // jump to next character
-    index += code_size;
   }
-  // join all decoded strings into one text
-  return result.join('');
+  return result;
 }
 
 /**
