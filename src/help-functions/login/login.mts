@@ -18,6 +18,8 @@ import { fastHash, fastHashSalt } from '../../password-hash/fast-password-hash.m
 import { showLoginError, waitForUser } from '../../chat-client-ui/ui-utils.mjs';
 import { clearScreen, printOnScreenCoördinate, setCursorTopLeft } from '../../chat-client-ui/ui-commands.mjs';
 
+let currUsername = '';
+
 export async function login(ws: WebSocket) {
   const rl = readline.createInterface({
     input: process.stdin,
@@ -26,6 +28,7 @@ export async function login(ws: WebSocket) {
   });
   console.log('Please give your username and password.\n');
   const username = await rl.question('Username (email): ');
+  currUsername = username;
   getSalt(username, ws); //continues the login process
   rl.close();
 }
@@ -36,30 +39,6 @@ export async function registerFunction(ws: WebSocket) {
     output: process.stdout,
     terminal: true,
   });
-  // const input = await rl.question('Do you want to login, register or exit?: ');
-  // if (input === 'login' || input === 'l') {
-  //   const username = await rl.question('\nUsername (email): ');
-  //   const passwordString = await rl.question('Password: ');
-  //   const password = passwordHash(passwordString);
-  //   const login: Login = {
-  //     username: username,
-  //     password: password,
-  //   };
-  //   rl.close();
-
-  //   const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(passwordString, username);
-  //   setUserSymmetricKey(symmetricKey);
-
-  //   sendData(JSON.stringify(login), 'Login', ws);
-  // } else if (input === 'register' || input === 'r') {
-  //   const accepted = await rl.question(
-  //     '\nFor correct functioning of our application, we store some of your data, including your email adress. Do you agree? (y/n): ',
-  //   );
-  //   if (accepted !== 'y') {
-  //     console.log('Registration aborted.');
-  //     rl.close();
-  //     return await ask(ws);
-  //   }
   const accepted = await rl.question(
     '\nFor correct functioning of our application, we store some of your data, including your email adress.\nDo you agree? (y/n): ',
   );
@@ -74,6 +53,7 @@ export async function registerFunction(ws: WebSocket) {
   if (username === '') {
     return;
   }
+  currUsername = username;
   rl.close();
   const rlnick = readline.createInterface({
     input: process.stdin,
@@ -271,4 +251,8 @@ export async function invalidEmail(ws: WebSocket) {
     'startscreen',
     'User does not exist. Please try again or register if you do not have an account yet.',
   );
+}
+
+export function getUsername() {
+  return currUsername;
 }
