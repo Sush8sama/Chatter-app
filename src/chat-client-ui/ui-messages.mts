@@ -205,10 +205,12 @@ export function handleChannelOptions(channel: string, ws: WebSocket) {
     { label: ' Send file ', action: () => void sendFileChannel(channel, ws) },
     { label: ' Download file ', action: () => viewDownloadedFiles(channel, ws) },
     { label: ' Lookup ', action: () => void lookup(channel, ws) },
-    { label: ' View users ', action: () => handleViewUsers(channel, ws) },
-    { label: ' Invite ', action: () => getChannelFriend(channel, ws) },
-    { label: ' Notifications ', action: () => notifications(ws) },
   ];
+  if (channel.length <= 20) {
+    options.push({ label: ' View users ', action: () => handleViewUsers(channel, ws) });
+    options.push({ label: ' Invite ', action: () => getChannelFriend(channel, ws) });
+  }
+  options.push({ label: ' Notifications ', action: () => notifications(ws) });
   let escape: Option;
   if (channel !== undefined) {
     escape = { label: ' Back to channel ', action: () => handleOpenChannel(channel, ws) };
