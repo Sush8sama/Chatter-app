@@ -50,7 +50,7 @@ import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '.
 
 import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '../../chat-client-ui/ui-invites.mjs';
 import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
-import { continueLogin, invalidEmail } from '../login/login.mjs';
+import { continueLogin, getUsername, invalidEmail } from '../login/login.mjs';
 
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
 import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
@@ -429,6 +429,18 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
         (getUserOpenChannel() === undefined || getUserOpenChannel() !== parsed.channel) &&
         parsed.goal.includes('show:0:')
       ) {
+        if (parsed.channel.length > 20) {
+          const tmp = parsed.channel.split('privateprivateprivate')[0];
+          if (tmp !== undefined) {
+            let tmp2 = tmp.split(getUsername())[0];
+            if (tmp2 === '') {
+              tmp2 = tmp.split(getUsername())[1];
+            }
+            if (tmp2 !== undefined) {
+              parsed.channel = (tmp2 + '$').padEnd(21, ' ');
+            }
+          }
+        }
         parsed.message = parsed.channel;
         displayNotification(parsed, ws);
       } else if (

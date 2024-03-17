@@ -16,6 +16,7 @@ import {
 import { viewAllInvites } from './ui-invites.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { viewAllRequests } from './ui-friends.mjs';
+import { getUsername } from '../help-functions/login/login.mjs';
 
 export interface Notification {
   message: string;
@@ -79,7 +80,15 @@ export function displayNotification(
     if (getUserOpenChannel() === response.message) {
       message = response.message.padEnd(process.stdout.columns);
     } else if (getUserOpenChannel() !== response.message) {
-      message = `You have a new message in channel ${response.message}`.padEnd(process.stdout.columns);
+      if (response.message.length > 20) {
+        const tmp = response.message.split('$')[0];
+        if (tmp !== undefined) {
+          response.message = tmp;
+        }
+        message = `You have a new message from '${response.message}'.`.padEnd(process.stdout.columns);
+      } else {
+        message = `You have a new message in channel '${response.message}'.`.padEnd(process.stdout.columns);
+      }
     }
     console.log('\n');
     printOnScreenCoördinate(0, process.stdout.rows - 3, '\r' + '\n' + message + '\n');
@@ -123,26 +132,62 @@ export function displayNotification(
         }
         break;
       }
-      case 'send': {
-        const currNumber = currNotifications.filter((option) => option.message.endsWith(response.message + '.'));
-        if (currNumber.length === 0) {
-          const number = 1;
-          currNotification = {
-            message: `You have ${number} new message(s) in channel ${response.message}.`,
-            function: () => handleOpenChannel(response.message, ws),
-            number: number,
-          };
-          currNotifications.push(currNotification);
-        } else {
-          const foundNotification = currNotifications.find((notif) => notif.message.endsWith(response.message + '.'));
-          if (foundNotification !== undefined) {
-            currNotifications = currNotifications.filter((option) => !option.message.endsWith(response.message + '.'));
-            foundNotification.number++;
-            (foundNotification.message = `You have ${foundNotification.number} new message(s) in channel '${response.message}'.`),
-              currNotifications.push(foundNotification);
+      default: {
+        if (response.goal.includes('show')) {
+          if (response.message.length <= 20) {
+            const currNumber = currNotifications.filter((option) => option.message.endsWith(response.message + '.'));
+            if (currNumber.length === 0) {
+              const number = 1;
+              currNotification = {
+                message: `You have ${number} new message(s) in channel '${response.message}'.`,
+                function: () => handleOpenChannel(response.message, ws),
+                number: number,
+              };
+              currNotifications.push(currNotification);
+            } else {
+              const foundNotification = currNotifications.find((notif) =>
+                notif.message.endsWith(response.message + '.'),
+              );
+              if (foundNotification !== undefined) {
+                currNotifications = currNotifications.filter(
+                  (option) => !option.message.endsWith(response.message + '.'),
+                );
+                foundNotification.number++;
+                (foundNotification.message = `You have ${foundNotification.number} new message(s) in channel '${response.message}'.`),
+                  currNotifications.push(foundNotification);
+              }
+            }
+          } else if (response.message.length > 20) {
+            const tmp = response.message.split('$')[0];
+            if (tmp !== undefined) {
+              response.message = tmp;
+            }
+            const users: string[] = [response.message, getUsername()].sort();
+            let channel: string = '';
+            for (const user of users) {
+              channel += user;
+            }
+            channel += 'private'.repeat(3);
+            const currNumber = currNotifications.filter((option) => option.message.endsWith(response.message));
+            if (currNumber.length === 0) {
+              const number = 1;
+              currNotification = {
+                message: `You have ${number} new message(s) from '${response.message}'.`,
+                function: () => handleOpenChannel(channel, ws),
+                number: number,
+              };
+              currNotifications.push(currNotification);
+            } else {
+              const foundNotification = currNotifications.find((notif) => notif.message.endsWith(response.message));
+              if (foundNotification !== undefined) {
+                currNotifications = currNotifications.filter((option) => !option.message.endsWith(response.message));
+                foundNotification.number++;
+                (foundNotification.message = `You have ${foundNotification.number} new message(s) from '${response.message}'.`),
+                  currNotifications.push(foundNotification);
+              }
+            }
           }
         }
-        break;
       }
     }
   }

@@ -157,7 +157,7 @@ export async function openChannel(
     if (channel.users.indexOf(channelRequest.user) > -1) {
       response = {
         goal: 'open',
-        message: `You opened channel '` + channelRequest.channelName + `'.`,
+        message: `${channelRequest.channelName}`,
         isSucces: true,
       };
       state = true;
