@@ -92,7 +92,7 @@ export async function handleCreateChannel(ws: WebSocket) {
       user: '',
       action: 'create',
     });
-    const isEncrypted = await rl.question('Do you want to encrypt the channel? (y/n): ');
+    const isEncrypted = await rl.question('Do you want to encrypt the channel (end-to-end)? (y/n): ');
     if (isEncrypted === 'y') {
       channel.action = 'create_encrypted';
     }
@@ -191,18 +191,14 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     hideCursor();
     setUserOpenChannel(undefined);
     channels(ws);
-  } else if (response.goal === 'open') {
+  } else if (response.goal === 'open' && response.isSucces) {
     if (response.message !== undefined) {
-      const tmp = response.message.split(' ').pop();
-      if (tmp !== undefined && response.message.split(' ')[0] !== 'Failed') {
-        setUserOpenChannel(tmp.slice(1, tmp.length - 2));
-
-        flushPublicKeys();
-        if (response.data !== undefined && response.data !== null) {
-          // TODO: zod?
-          const publicKeys = JSON.parse(response.data) as Map<string, string>;
-          addPublicKeys(publicKeys);
-        }
+      setUserOpenChannel(response.message);
+      flushPublicKeys();
+      if (response.data !== undefined && response.data !== null) {
+        // TODO: zod?
+        const publicKeys = JSON.parse(response.data) as Map<string, string>;
+        addPublicKeys(publicKeys);
       }
     }
     process.stdout.write(printUserOpenChannel());
