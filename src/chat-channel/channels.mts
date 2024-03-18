@@ -166,7 +166,6 @@ export async function openChannel(
         if (publicKeys !== undefined && publicKeys.size > 0) {
           const data = JSON.stringify(Array.from(publicKeys.entries()));
           response.data = data;
-          response.message = `You opened encrypted channel '` + channelRequest.channelName + `'.`;
         } else {
           response = {
             goal: 'open',
