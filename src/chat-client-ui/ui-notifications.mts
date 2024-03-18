@@ -99,92 +99,91 @@ export function displayNotification(
   } else if (getUserOpenChannel() === undefined) {
     setCursorTopLeft();
     console.log(`You have a new notification.`.padEnd(process.stdout.columns));
-    let currNotification: Notification = {
-      message: response.message,
-      function: () => menu(ws),
-      number: 0,
-    };
-    switch (response.goal) {
-      case 'join':
-      case 'leave': {
-        const channel = response.message.split(' ')[3];
-        if (channel !== undefined) {
-          currNotification.function = () => handleOpenChannel(channel.slice(1, channel.length - 1), ws);
-          currNotifications.push(currNotification);
-        }
-        break;
-      }
-      case 'inviteFriend': {
-        currNotification.function = () => viewAllInvites(ws);
+  }
+  let currNotification: Notification = {
+    message: response.message,
+    function: () => menu(ws),
+    number: 0,
+  };
+
+  switch (response.goal) {
+    case 'join':
+    case 'leave': {
+      const channel = response.message.split(' ')[3];
+      if (channel !== undefined) {
+        currNotification.function = () => handleOpenChannel(channel.slice(1, channel.length - 1), ws);
         currNotifications.push(currNotification);
-        break;
       }
-      case 'add': {
-        currNotification.function = () => viewAllRequests(ws);
+      break;
+    }
+    case 'inviteFriend': {
+      currNotification.function = () => viewAllInvites(ws);
+      currNotifications.push(currNotification);
+      break;
+    }
+    case 'add': {
+      currNotification.function = () => viewAllRequests(ws);
+      currNotifications.push(currNotification);
+      break;
+    }
+    case 'allUsers': {
+      const channel = response.message.split(' ')[3];
+      if (channel !== undefined) {
+        currNotification.function = () => handleOpenChannel(channel.slice(1, channel.length - 1), ws);
         currNotifications.push(currNotification);
-        break;
       }
-      case 'allUsers': {
-        const channel = response.message.split(' ')[3];
-        if (channel !== undefined) {
-          currNotification.function = () => handleOpenChannel(channel.slice(1, channel.length - 1), ws);
-          currNotifications.push(currNotification);
-        }
-        break;
-      }
-      default: {
-        if (response.goal.includes('show')) {
-          if (response.message.length <= 20) {
-            const currNumber = currNotifications.filter((option) => option.message.endsWith(response.message + '.'));
-            if (currNumber.length === 0) {
-              const number = 1;
-              currNotification = {
-                message: `You have ${number} new message(s) in channel '${response.message}'.`,
-                function: () => handleOpenChannel(response.message, ws),
-                number: number,
-              };
-              currNotifications.push(currNotification);
-            } else {
-              const foundNotification = currNotifications.find((notif) =>
-                notif.message.endsWith(response.message + '.'),
+      break;
+    }
+    default: {
+      if (response.goal.includes('show')) {
+        if (response.message.length <= 20) {
+          const currNumber = currNotifications.filter((option) => option.message.endsWith(response.message + '.'));
+          if (currNumber.length === 0) {
+            const number = 1;
+            currNotification = {
+              message: `You have ${number} new message(s) in channel '${response.message}'.`,
+              function: () => handleOpenChannel(response.message, ws),
+              number: number,
+            };
+            currNotifications.push(currNotification);
+          } else {
+            const foundNotification = currNotifications.find((notif) => notif.message.endsWith(response.message + '.'));
+            if (foundNotification !== undefined) {
+              currNotifications = currNotifications.filter(
+                (option) => !option.message.endsWith(response.message + '.'),
               );
-              if (foundNotification !== undefined) {
-                currNotifications = currNotifications.filter(
-                  (option) => !option.message.endsWith(response.message + '.'),
-                );
-                foundNotification.number++;
-                (foundNotification.message = `You have ${foundNotification.number} new message(s) in channel '${response.message}'.`),
-                  currNotifications.push(foundNotification);
-              }
+              foundNotification.number++;
+              (foundNotification.message = `You have ${foundNotification.number} new message(s) in channel '${response.message}'.`),
+                currNotifications.push(foundNotification);
             }
-          } else if (response.message.length > 20) {
-            const tmp = response.message.split('$')[0];
-            if (tmp !== undefined) {
-              response.message = tmp;
-            }
-            const users: string[] = [response.message, getUsername()].sort();
-            let channel: string = '';
-            for (const user of users) {
-              channel += user;
-            }
-            channel += 'private'.repeat(3);
-            const currNumber = currNotifications.filter((option) => option.message.endsWith(response.message));
-            if (currNumber.length === 0) {
-              const number = 1;
-              currNotification = {
-                message: `You have ${number} new message(s) from '${response.message}'.`,
-                function: () => handleOpenChannel(channel, ws),
-                number: number,
-              };
-              currNotifications.push(currNotification);
-            } else {
-              const foundNotification = currNotifications.find((notif) => notif.message.endsWith(response.message));
-              if (foundNotification !== undefined) {
-                currNotifications = currNotifications.filter((option) => !option.message.endsWith(response.message));
-                foundNotification.number++;
-                (foundNotification.message = `You have ${foundNotification.number} new message(s) from '${response.message}'.`),
-                  currNotifications.push(foundNotification);
-              }
+          }
+        } else if (response.message.length > 20) {
+          const tmp = response.message.split('$')[0];
+          if (tmp !== undefined) {
+            response.message = tmp;
+          }
+          const users: string[] = [response.message, getUsername()].sort();
+          let channel: string = '';
+          for (const user of users) {
+            channel += user;
+          }
+          channel += 'private'.repeat(3);
+          const currNumber = currNotifications.filter((option) => option.message.endsWith(response.message));
+          if (currNumber.length === 0) {
+            const number = 1;
+            currNotification = {
+              message: `You have ${number} new message(s) from '${response.message}'.`,
+              function: () => handleOpenChannel(channel, ws),
+              number: number,
+            };
+            currNotifications.push(currNotification);
+          } else {
+            const foundNotification = currNotifications.find((notif) => notif.message.endsWith(response.message));
+            if (foundNotification !== undefined) {
+              currNotifications = currNotifications.filter((option) => !option.message.endsWith(response.message));
+              foundNotification.number++;
+              (foundNotification.message = `You have ${foundNotification.number} new message(s) from '${response.message}'.`),
+                currNotifications.push(foundNotification);
             }
           }
         }
