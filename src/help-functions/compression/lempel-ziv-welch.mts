@@ -1,107 +1,71 @@
 //@author Kobe Raspoet
 //@date 2024-02-17
 
-import { Readable } from 'stream';
 import { BitWriter, concatArray } from './huffman-classes/bitWriter.mjs';
 
 //USEFULL TYPES:
 
-//callbackType to receive data or error
-type CallbackType = (error: Error | null, data: string | null) => void;
 //object type of encoded message
 export type encoded_lzw_type = Uint8Array;
 
 //CONSTANTS
 const MAX_CODE_SIZE = 18;
-
-/**
- * this function works very closely with encode function
- * @param readable : Readable object that needs to be encoded
- * @param callback : callback function to store the data of the readable, also an error value
- */
-function readableToString(readable: Readable, callback: CallbackType): void {
-  let data: string = '';
-  readable.setEncoding('utf8');
-
-  readable.on('data', (chunk: string) => {
-    data += chunk;
-  });
-
-  readable.on('end', () => {
-    callback(null, data);
-  });
-
-  readable.on('error', (err: Error) => {
-    callback(err, null);
-  });
-}
+const ASCII_BITS = 7;
 
 /**
  * Encodes the text using LZW encoding algorithm
- * @param text : Readable of text (ASCII) you want to compress
- * @returns a Promise of the compressed veresion of the data
+ * @param file : buffer of text (ASCII) you want to compress
+ * @returns the compressed veresion of the data
  */
-export function encode(text: Readable, max_size = MAX_CODE_SIZE): Promise<encoded_lzw_type> {
-  return new Promise((resolve, reject) => {
-    readableToString(text, (err, data) => {
-      if (err) {
-        console.error('Error:', err);
-        reject(err);
-      } else {
-        if (data === null) {
-          reject('data null');
-        }
-        //create initial dictionnary
-        const dict = initialize_encoding_dict();
-        //current code length
-        let nBits = 8;
-        let next = 256; // next code
-        const encoded: number[] = []; // result
-        let current_sequence = '';
-        let next_sequence = '';
-        // boolean to indicate increase of code length is required
-        // loop over characters, apply LZW
-        for (const char of String(data).split('')) {
-          if (char.charCodeAt(0) >= 256) {
-            reject('non ascii character');
-          }
-          next_sequence = current_sequence + char;
-          if (dict.has(next_sequence)) {
-            current_sequence = next_sequence;
-          } else {
-            encoded.push(Number(dict.get(current_sequence))); // add encoding to result
-            // check if code length would exceed the MAX_CODE_SIZE or not
-            if (next >= 2 ** nBits && nBits < max_size) {
-              nBits += 1;
-              // put a -1 to indicate this increase
-              encoded.push(-1);
-            }
-            //only add new code to dict if it can be represented with max MAX_CODE_SIZE bits
-            if (next < 2 ** max_size) {
-              dict.set(next_sequence, next++);
-            }
-            current_sequence = char;
-          }
-        }
-        // check if there is still data left over, add it to result
-        if (current_sequence !== '') {
-          encoded.push(Number(dict.get(current_sequence)));
-        }
-        // return the compressed data in byte format (Uint8Array)
-        resolve(convert_to_bytes(encoded));
+export function encode(file: Buffer, max_size = MAX_CODE_SIZE): encoded_lzw_type {
+  //create initial dictionnary
+  const dict = initialize_encoding_dict();
+  //current code length
+  let nBits = ASCII_BITS;
+  let next = 2 ** ASCII_BITS; // next code
+  const encoded: number[] = []; // result
+  let current_sequence = '';
+  let next_sequence = '';
+  // loop over characters, apply LZW
+  for (const byte of file) {
+    const char = String.fromCharCode(byte);
+    if (byte >= 2 ** ASCII_BITS) {
+      console.error('non ascii character!');
+    }
+    next_sequence = current_sequence + char;
+    if (dict.has(next_sequence)) {
+      current_sequence = next_sequence;
+    } else {
+      encoded.push(Number(dict.get(current_sequence))); // add encoding to result
+      // check if code length would exceed the MAX_CODE_SIZE or not
+      if (next >= 2 ** nBits && nBits < max_size) {
+        nBits += 1;
+        // put a -1 to indicate this increase
+        encoded.push(-1);
       }
-    });
-  });
+      //only add new code to dict if it can be represented with max MAX_CODE_SIZE bits
+      if (next < 2 ** max_size) {
+        dict.set(next_sequence, next++);
+      }
+      current_sequence = char;
+    }
+  }
+  // check if there is still data left over, add it to result
+  if (current_sequence !== '') {
+    encoded.push(Number(dict.get(current_sequence)));
+  }
+  // return the compressed data in byte format (Uint8Array)
+  return convert_to_bytes(encoded);
 }
 
 /**
  * converts number array to byte array
- * @param encoded : array with (positive) numbers with bit-length starting at 8 (number -1 indicates rest of the array has increased bit-length per number)
+ * @param encoded : array with (positive) numbers with bit-length starting at ASCII_BITS (number -1 indicates rest of the array has increased bit-length per number)
  * @returns a byte array containing the numbers
  */
 function convert_to_bytes(encoded: number[]): Uint8Array {
   const writer = new BitWriter();
-  let size = 8;
+  let size = ASCII_BITS;
   for (const code of encoded) {
     if (code === -1) {
       size += 1;
@@ -137,22 +101,23 @@ export function convert_to_binary(code: number, nBits: number): string {
 /**
  * decodes compressed data using LZW
  * @param encoded_data : the compressed data resulting from the encode function
- * @returns a string containing the original text
+ * @returns a buffer containing the original text
  */
-export function decode(encoded_data: encoded_lzw_type, max_size = MAX_CODE_SIZE): string {
+export function decode(encoded_data: encoded_lzw_type, max_size = MAX_CODE_SIZE): Buffer {
   let result = '';
   // initialize starting dictionnary
   const dict = initialize_decoding_dict();
-  let bits: number[] = [];
-  // code size starts at 8, will increase following same rules as in encoding algorithm
-  let code_size = 8;
-  let next = 256;
+  let bits: number[] = ByteToBits(Number(encoded_data[0]));
+  // code size starts at ASCII_BITS, will increase following same rules as in encoding algorithm
+  let code_size = ASCII_BITS;
+  let next = 2 ** ASCII_BITS;
   // the last sequence (before current char)
   let last = '';
   let i = 1;
-  // add first char to result (first one is initialized before while loop)
-  result += dict.get(Number(encoded_data[0]));
-  last = String(dict.get(Number(encoded_data[0])));
+  // add first char to result (first one is initialized before while loop), firs ASCII_BITS bits determine this
+  result += dict.get(bits_to_number(bits.slice(0, ASCII_BITS)));
+  last = String(dict.get(bits_to_number(bits.slice(0, ASCII_BITS))));
+  bits = bits.slice(ASCII_BITS);
   //iteration over entire bitstream
   while (i < encoded_data.length - 1) {
     // check if code_size should be increased or not
@@ -191,7 +156,7 @@ export function decode(encoded_data: encoded_lzw_type, max_size = MAX_CODE_SIZE)
       last = last + last[0];
     }
   }
-  return result;
+  return Buffer.from(result);
 }
 
 /**
@@ -205,11 +170,11 @@ function bits_to_number(bits: number[]) {
 
 /**
  * creates a Map object functioning as a dictionnary for the LZW compression algorithm (encoding version)
- * @returns Map<string, number> mapping all ASCII to a number (1 byte)
+ * @returns Map<string, number> mapping all ASCII to a number
  */
 function initialize_encoding_dict(): Map<string, number> {
   const dict: Map<string, number> = new Map();
-  for (let i = 0; i < 256; i++) {
+  for (let i = 0; i < 2 ** ASCII_BITS; i++) {
     dict.set(String.fromCharCode(i), i);
   }
   return dict;
@@ -221,7 +186,7 @@ function initialize_encoding_dict(): Map<string, number> {
  */
 function initialize_decoding_dict() {
   const dict: Map<number, string> = new Map();
-  for (let i = 0; i < 256; i++) {
+  for (let i = 0; i < 2 ** ASCII_BITS; i++) {
     dict.set(i, String.fromCharCode(i));
   }
   return dict;

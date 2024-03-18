@@ -10,7 +10,7 @@
 // 4. Server sends the file to the client
 // 5. Client decodes the file and saves it to disk
 
-import { ReadStream, createReadStream, existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { WebSocket } from 'ws';
 import path from 'path';
 import type { ChannelId } from '../../protocol/proto.mjs';
@@ -101,31 +101,18 @@ export function parseByteFormat(byteFormat: Uint8Array): [FileSharing, encoded_l
 /**
  * Client side function. Send a file compressed with Lempel-Ziv_Welch coding to the server.
  */
-export async function sendFile(channelId: ChannelId, filePath: string, ws: WebSocket) {
+export function sendFile(channelId: ChannelId, filePath: string, ws: WebSocket) {
   // check if file exists
   const exists = existsSync(filePath);
   if (!exists) {
     void displaySendError(channelId, 'Could not open file', ws);
     return;
   }
-  const textFileStream: ReadStream | undefined = await new Promise((resolve) => {
-    const stream = createReadStream(filePath);
-    stream.on('error', () => {
-      resolve(undefined);
-    });
-    stream.on('open', () => {
-      resolve(stream);
-    });
-  });
-  if (textFileStream === undefined) {
-    return;
-  }
-
   const fileName = path.basename(filePath);
-
+  const fileBuffer = readFileSync(filePath);
   let result;
   try {
-    result = await encode(textFileStream);
+    result = encode(fileBuffer);
   } catch (error) {
     return;
   }

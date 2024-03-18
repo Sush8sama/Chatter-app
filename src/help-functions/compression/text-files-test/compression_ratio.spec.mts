@@ -25,35 +25,35 @@ import { main } from './asciiConvert.mjs';
 const results = new Array<[string, number, number, number, number, number, number]>();
 
 describe('huffman encoding v1', () => {
-  it('calculates the compression ratio', async () => {
+  it('calculates the compression ratio', () => {
     // let avg = 0;
     // for (const entry of arr) {
     //   avg += Number(entry[1]);
     // }
     // console.log(avg / arr.length);
-    //main();
-    const dir = __dirname;
-    const files = readdirSync(dir);
-    for (const file_path of files) {
-      if (file_path.endsWith('.7txt')) {
-        console.log(file_path);
-        const file = readFileSync(dir + '/' + file_path);
-        const encoded_v1 = await encode_huffman_v1(Readable.from(file));
-        const encoded_v2 = await encode_huffman_v2(Readable.from(file));
-        const encoded_LZW = await encode(Readable.from(file));
-        results.push([
-          file_path,
-          file.length,
-          file.length / (encoded_v1.data.length + encoded_v1.decode_information.length),
-          file.length / (encoded_v2.data.length + encoded_v2.decode_information.length),
-          encoded_v1.decode_information.length / encoded_v2.decode_information.length,
-          encoded_v2.decode_information.length,
-          file.length / encoded_LZW.length,
-        ]);
-      }
-    }
-    results.sort((a, b) => a[1] - b[1]);
-    console.log(results);
+    main();
+    // const dir = __dirname;
+    // const files = readdirSync(dir);
+    // for (const file_path of files) {
+    //   if (file_path.endsWith('.7txt')) {
+    //     console.log(file_path);
+    //     const file = readFileSync(dir + '/' + file_path);
+    //     const encoded_v1 = await encode_huffman_v1(Readable.from(file));
+    //     const encoded_v2 = await encode_huffman_v2(Readable.from(file));
+    //     const encoded_LZW = await encode(Readable.from(file));
+    //     results.push([
+    //       file_path,
+    //       file.length,
+    //       file.length / (encoded_v1.data.length + encoded_v1.decode_information.length),
+    //       file.length / (encoded_v2.data.length + encoded_v2.decode_information.length),
+    //       encoded_v1.decode_information.length / encoded_v2.decode_information.length,
+    //       encoded_v2.decode_information.length,
+    //       file.length / encoded_LZW.length,
+    //     ]);
+    //   }
+    // }
+    // results.sort((a, b) => a[1] - b[1]);
+    // console.log(results);
     // writeFileSync('./results_compression.JSON', JSON.stringify(results));
   });
 });
