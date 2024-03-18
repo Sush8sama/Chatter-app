@@ -23,7 +23,7 @@ export const FileSharing = z.object({
   from: z.string(),
   to: z.string(),
   fileName: z.string(),
-  decodeBitLength: z.number(),
+  //decodeBitLength: z.number(),
 });
 export type FileSharing = z.infer<typeof FileSharing>;
 
