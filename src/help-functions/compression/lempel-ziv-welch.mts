@@ -62,6 +62,9 @@ export function encode(text: Readable, max_size = MAX_CODE_SIZE): Promise<encode
         // boolean to indicate increase of code length is required
         // loop over characters, apply LZW
         for (const char of String(data).split('')) {
+          if (char.charCodeAt(0) >= 256) {
+            reject('non ascii character');
+          }
           next_sequence = current_sequence + char;
           if (dict.has(next_sequence)) {
             current_sequence = next_sequence;
