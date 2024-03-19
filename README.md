@@ -15,12 +15,16 @@ The app is developed in Typescipt and is terminal based.
 
 This README gives you a quick guide on how to use our app, hope you enjoy!!
 
+Here is a quick list to get to the features you want:
+
 - [Getting started](#getting-started)
+- [Logging in](#logging-in)
 - [Channels](#channels)
-- [Friends](#development)
-- [List of Commands](#list-of-commands)
+- [Friends](#friends)
 
 ## Getting started
+
+To get the app working, you will need to start a server and at least one client.
 
 ### Start the server in a terminal
 
@@ -34,11 +38,23 @@ npm run server
 npm run client
 ```
 
+if you are running the server on the same device.
+
 or
 
 ```shell
 npm run client remote
 ```
+
+if you are working with a remote server
+
+### User input
+
+After you started up a client, you can user the arrow keys to select your options. This way of manouvering trough the screens will be the same for the whole app (with ofcourse some typing as well, it's a chatt app after all.)
+
+## Logging in
+
+To log in on your client, you will firt need to register, you can use the arrow keys to higlight
 
 ## Channels
 
