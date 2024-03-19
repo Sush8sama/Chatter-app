@@ -1,6 +1,6 @@
 # Chatter
 
-## Demo
+## CHATTER-APP 07
 
 ### Start the server in a terminal
 
@@ -14,14 +14,13 @@ npm run server
 npm run client
 ```
 
-or 
+or
 
 ```shell
 npm run client remote
 ```
 
 if you want to connect to our remote server.
-
 
 ### Register/Log in
 
