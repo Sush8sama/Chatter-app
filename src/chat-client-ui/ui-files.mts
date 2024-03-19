@@ -7,10 +7,12 @@ import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { createList, type Option, type OptionList } from './ui-utils.mjs';
 import { clearScreen, hideCursor, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import * as readline from 'readline/promises';
-import { handleOpenChannel } from './ui-channels.mjs';
+import { channels, handleOpenChannel } from './ui-channels.mjs';
 import { menu } from './ui-menu.mjs';
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
 import { handleChannelOptions } from './ui-messages.mjs';
+
+let currChannel: string | undefined = '';
 
 /**
  * asks for the path of the file the user wants to send and sends it to the server
@@ -31,10 +33,9 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
     void sendFile(channel, filePath, ws);
   }
   if (channel !== undefined) {
-    // handleChannelOptions(channel, ws);
     handleOpenChannel(channel, ws);
   } else {
-    menu(ws);
+    channels(ws);
   }
 }
 
@@ -72,6 +73,7 @@ export function viewDownloadedFiles(channel: string | undefined, ws: WebSocket) 
  * lets user select a certain file
  */
 function viewAllDownloads(list: string[], channel: string, ws: WebSocket) {
+  currChannel = channel;
   const message = 'This channel contains the following files:';
   const fileList = list.map((file) => {
     return JSON.parse(file) as [string, string];
@@ -95,9 +97,9 @@ function viewAllDownloads(list: string[], channel: string, ws: WebSocket) {
   const options: Option[] = [];
   let escape: Option;
   if (channel !== undefined) {
-    escape = { label: ' Back to menu ', action: () => handleChannelOptions(channel, ws) };
+    escape = { label: ' Back to menu ', action: () => handleOpenChannel(channel, ws) };
   } else {
-    escape = { label: ' Back to menu ', action: () => menu(ws) };
+    escape = { label: ' Back to menu ', action: () => channels(ws) };
   }
   void createList(message, '', fileNames, optionList, options, escape, ws);
 }
@@ -137,7 +139,11 @@ export async function displayDownloadCompleted(ws: WebSocket) {
   console.log(`\rDownload succesfull, view map 'downloads' to view your file.\n`);
   await rlPromise.question('Press enter to go back to the menu\n');
   rlPromise.close();
-  menu(ws);
+  if (currChannel !== undefined) {
+    handleOpenChannel(currChannel, ws);
+  } else {
+    channels(ws);
+  }
 }
 
 /**
