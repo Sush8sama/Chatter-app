@@ -2,21 +2,25 @@
 
 This chat app was created for the course 'P&O 5'.
 
-It was developed by:
-Luna Mei Baeyens
-Joran Dams
-Lars Jacobs
-Wouter Lambrecht
-Abtin Mojarad
-Kobe Raspoet
-Yusuf Taskiran
+It was developed by: Luna Mei Baeyens,
+Joran Dams,
+Lars Jacobs,
+Wouter Lambrecht,
+Abtin Mojarad,
+Kobe Raspoet,
+Yusuf Taskiran and
 Hanzhe Wang
 
 The app is developed in Typescipt and is terminal based.
 
-This README gives you a quick guide on how to use our app, hope you ejoy!!
+This README gives you a quick guide on how to use our app, hope you enjoy!!
 
-## Features
+## Table of contentes
+
+1. [Setting up] (#settingup)
+
+<settingup="settingup"></a>
+###Setting up
 
 ### Start the server in a terminal
 
