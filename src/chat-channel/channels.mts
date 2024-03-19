@@ -204,7 +204,7 @@ export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
       delete userOpenedChannel[channelRequest.user];
       response = {
         goal: 'close',
-        message: `You closed channel '` + channelRequest.channelName + `'.`,
+        message: channelRequest.channelName,
         isSucces: true,
       };
       state = true;
