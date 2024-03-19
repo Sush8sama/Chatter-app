@@ -38,6 +38,10 @@ export function getBoldMessage(message: string): string {
   return `\x1b[1m` + message + `\x1b[0m`;
 }
 
+export function getItalicMessage(message: string): string {
+  return '\x1b[3m' + message + '\x1b[0m';
+}
+
 /**
  * Places the cursor to the top left.
  */
@@ -102,6 +106,7 @@ const textColors: Record<string, string> = {
   magenta: `\x1b[35m`,
   cyan: `\x1b[36m`,
   white: `\x1b[37m`,
+  grey: '\x1b[90m',
 };
 
 const textBackgroundColors: Record<string, string> = {

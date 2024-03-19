@@ -7,10 +7,12 @@ import { getCurrUserInput, waitForUser, type Option, createMenu, type OptionList
 import {
   clearScreen,
   getBoldMessage,
+  getItalicMessage,
   hideCursor,
   printOnScreenCoördinate,
   setCursorBottomLeft,
   showCursor,
+  textInColor,
   textWithBackgroundInColor,
 } from './ui-commands.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
@@ -82,14 +84,20 @@ function printRows(currChoiceLR: number) {
     showCursor();
   }
   if (getCurrUserInput().length <= process.stdout.columns - length - printUserOpenChannel().length - 5) {
-    printOnScreenCoördinate(0, process.stdout.rows, ' '.repeat(process.stdout.columns));
-    printOnScreenCoördinate(process.stdout.columns - length - 2, process.stdout.rows, '| ' + options);
-    printOnScreenCoördinate(0, process.stdout.rows, printUserOpenChannel() + getCurrUserInput());
+    if (getCurrUserInput().length === 0) {
+      const row = getItalicMessage(textInColor('Press escape to close channel.', 'grey'));
+      printOnScreenCoördinate(process.stdout.columns - length - 2, process.stdout.rows, '| ' + options);
+      printOnScreenCoördinate(printUserOpenChannel().length + 1, process.stdout.rows, row);
+      printOnScreenCoördinate(0, process.stdout.rows, printUserOpenChannel());
+    } else {
+      printOnScreenCoördinate(0, process.stdout.rows, ' '.repeat(process.stdout.columns));
+      printOnScreenCoördinate(process.stdout.columns - length - 2, process.stdout.rows, '| ' + options);
+      printOnScreenCoördinate(0, process.stdout.rows, printUserOpenChannel() + getCurrUserInput());
+    }
   } else if (getCurrUserInput().length > process.stdout.columns - printUserOpenChannel().length - length - 5) {
     const numberOfRows =
       Math.floor(getCurrUserInput().length / (process.stdout.columns - printUserOpenChannel().length - length - 5)) + 1;
     let i = 0;
-
     while (i <= numberOfRows - 1) {
       const begin = i * (process.stdout.columns - printUserOpenChannel().length - length - 5);
       const end = (i + 1) * (process.stdout.columns - printUserOpenChannel().length - length - 5);
@@ -193,7 +201,14 @@ export function displayMessages(parsed: MessageResponse) {
   console.log('');
   printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
   setCursorBottomLeft();
-  process.stdout.write(printUserOpenChannel() + getCurrUserInput());
+  if (getCurrUserInput() === '') {
+    const row = getItalicMessage(textInColor('Press escape to close channel.', 'grey'));
+    printOnScreenCoördinate(printUserOpenChannel().length + 1, process.stdout.rows, row);
+    setCursorBottomLeft();
+    process.stdout.write(printUserOpenChannel());
+  } else {
+    process.stdout.write(printUserOpenChannel() + getCurrUserInput());
+  }
 }
 
 /**

@@ -683,11 +683,11 @@ export function waitForUser(
         }
       } else if (key.name === 'return') {
         enterPressed = true;
-        if (option === 'messages') {
-          messageOptions(userInput, currChoiceLR, rl, ws);
-        }
         lastUserInput = userInput;
         userInput = '';
+        if (option === 'messages') {
+          messageOptions(lastUserInput, currChoiceLR, rl, ws);
+        }
         rl.close();
       } else if (key.name === 'backspace') {
         userInput = userInput.slice(0, -1);
