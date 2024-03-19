@@ -50,11 +50,23 @@ if you are working with a remote server
 
 ### User input
 
-After you started up a client, you can user the arrow keys to select your options. This way of manouvering trough the screens will be the same for the whole app (with ofcourse some typing as well, it's a chatt app after all.)
+After you started up a client, you can user the arrow keys to select your options. This way of manouvering trough the screens will be the same across the whole app (with ofcourse some typing as well, it's a chatt app after all.)
 
 ## Logging in
 
-To log in on your client, you will firt need to register, you can use the arrow keys to higlight
+To log in on your client, you need to have an account. No need to be sad if you don't have one though. By using the register function you can easily make one.
+
+### Register
+
+If you want to register, you will need to accept us storing your data in a database. (Don't worry, we'll be good and your password will be safely hashed before it is stored.)
+
+Depending on the server configuration, you might need to validate your email by typing a code you'll recieve in your inbox.
+
+The nickname you choose will be the one displayed when you send a message in a channel
+
+### Log in
+
+Just type your email and password. You know how this works
 
 ## Channels
 
