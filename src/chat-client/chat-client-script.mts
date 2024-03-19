@@ -6,7 +6,7 @@ import { startScreen } from '../chat-client-ui/ui-startscreen.mjs';
 //const ws = new WebSocket('ws://127.0.0.1:8080/');
 
 let address = 'wss://127.0.0.1:8080/';
-if (argv.length > 2 && argv[2] === 'remote') address = 'wss://52.146.146.132:8080/';
+if (argv.length > 2 && argv[2] === 'remote') address = 'wss://130.61.242.225:8080/';
 
 const ws = new WebSocket(address, { rejectUnauthorized: false });
 

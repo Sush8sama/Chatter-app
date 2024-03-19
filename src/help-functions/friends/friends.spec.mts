@@ -145,7 +145,7 @@ describe('Friends test', async () => {
       receiver: 'user4',
       action: 'accept',
     };
-    await acceptFriend(friendRequest, db, ws, cs);
+    await acceptFriend(friendRequest, db, ws);
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
     const updatedUser3 = db.getUser(user3.user);
@@ -165,7 +165,7 @@ describe('Friends test', async () => {
       receiver: user3.user,
       action: 'accept',
     };
-    await acceptFriend(friendRequest, db, ws, cs);
+    await acceptFriend(friendRequest, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
@@ -186,7 +186,7 @@ describe('Friends test', async () => {
       receiver: user1.user,
       action: 'accept',
     };
-    await acceptFriend(friendRequest, db, ws, cs);
+    await acceptFriend(friendRequest, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
@@ -230,7 +230,7 @@ describe('Friends test', async () => {
       receiver: 'user4',
       action: 'remove',
     };
-    await removeFriend(friendRequest, db, ws, cs);
+    await removeFriend(friendRequest, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
@@ -252,7 +252,7 @@ describe('Friends test', async () => {
       receiver: user3.user,
       action: 'remove',
     };
-    await removeFriend(friendRequest, db, ws, cs);
+    await removeFriend(friendRequest, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
@@ -274,7 +274,7 @@ describe('Friends test', async () => {
       receiver: user2.user,
       action: 'remove',
     };
-    await removeFriend(friendRequest, db, ws, cs);
+    await removeFriend(friendRequest, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
@@ -296,7 +296,7 @@ describe('Friends test', async () => {
       receiver: 'user4',
       action: 'remove_request',
     };
-    await removeRequest(friendRequest, db, ws, cs);
+    await removeRequest(friendRequest, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
@@ -318,7 +318,7 @@ describe('Friends test', async () => {
       receiver: user3.user,
       action: 'remove_request',
     };
-    await removeRequest(friendRequest, db, ws, cs);
+    await removeRequest(friendRequest, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
@@ -348,7 +348,7 @@ describe('Friends test', async () => {
       receiver: user1.user,
       action: 'remove_request',
     };
-    await removeRequest(friendRequest2, db, ws, cs);
+    await removeRequest(friendRequest2, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);

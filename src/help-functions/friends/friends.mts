@@ -16,6 +16,7 @@ export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, 
     response = {
       goal: 'addFriend',
       message: `Failed to add user '${request.receiver}'. Reason: user does not exist.`,
+      isSucces: false,
     };
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   } else if (sender !== undefined) {
@@ -23,21 +24,25 @@ export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, 
       response = {
         goal: 'addFriend',
         message: `Failed to send friend request to user '${request.receiver}'. Reason: you and ${receiver.user} already are friends.`,
+        isSucces: false,
       };
     } else if (sender.friend_requests.indexOf(receiver.user) > -1) {
       response = {
         goal: 'addFriend',
         message: `Failed to send friend request to user '${request.receiver}'. Reason: ${receiver.user} already sent you a friend request, accept their request instead.`,
+        isSucces: false,
       };
     } else if (receiver.friend_requests.indexOf(sender.user) > -1) {
       response = {
         goal: 'addFriend',
         message: `Failed to send friend request to user '${request.receiver}'. Reason: already sent a friend request.`,
+        isSucces: false,
       };
     } else if (receiver.user === sender.user) {
       response = {
         goal: 'addFriend',
         message: `You can't send a friend request to yourself.`,
+        isSucces: false,
       };
     } else {
       receiver.friend_requests.push(sender.user);
@@ -46,6 +51,7 @@ export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, 
       response = {
         goal: 'addFriend',
         message: `Succesfully sent friend request to '${request.receiver}'.`,
+        isSucces: true,
       };
       sendToFriend(request, db, cs);
     }
@@ -53,7 +59,7 @@ export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, 
   }
 }
 
-export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket) {
   db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
@@ -62,12 +68,14 @@ export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocke
     response = {
       goal: 'acceptFriend',
       message: `Failed to accept friend request from user '${request.receiver}'. Reason: user does not exist.`,
+      isSucces: false,
     };
   } else if (sender !== undefined) {
     if (sender.friend_requests.indexOf(receiver.user) === -1) {
       response = {
         goal: 'acceptFriend',
         message: `Failed to accept friend request from user '${request.receiver}'. Reason: ${receiver.user} did not send you a friend request, send a friend request instead.`,
+        isSucces: false,
       };
     } else {
       sender.friends.push(receiver.user);
@@ -79,14 +87,14 @@ export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocke
       response = {
         goal: 'acceptFriend',
         message: `You and '${request.receiver}' are now friends.`,
+        isSucces: true,
       };
-      sendToFriend(request, db, cs);
+      sendData(JSON.stringify(response), 'FriendResponse', ws);
     }
-    sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
 }
 
-export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocket) {
   db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
@@ -95,12 +103,14 @@ export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocke
     response = {
       goal: 'removeFriend',
       message: `Failed to remove friend '${request.receiver}'. Reason: user does not exist.`,
+      isSucces: false,
     };
   } else if (sender !== undefined) {
     if (receiver.friends.indexOf(sender.user) === -1) {
       response = {
         goal: 'removeFriend',
         message: `Failed to remove friend '${request.receiver}'. Reason: You and ${receiver.user} are not friends.`,
+        isSucces: false,
       };
     } else {
       sender.friends.splice(sender.friends.indexOf(receiver.user, 0), 1);
@@ -111,14 +121,14 @@ export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocke
       response = {
         goal: 'removeFriend',
         message: `You and '${request.receiver}' are no longer friends.`,
+        isSucces: true,
       };
-      sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
 }
 
-export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
+export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSocket) {
   //load in sender and receiver from database
   db.loadUsersAndChannels();
   let response: FriendResponse;
@@ -130,6 +140,7 @@ export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSock
     response = {
       goal: 'removeFriendRequest',
       message: `Failed to remove friend request from user '${request.receiver}'. Reason: user does not exist.`,
+      isSucces: false,
     };
 
     //check if their is a friend request
@@ -138,6 +149,7 @@ export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSock
       response = {
         goal: 'removeFriendRequest',
         message: `Failed to remove friend request from user '${request.receiver}'. Reason: ${receiver.user} did not send you a friend request, send a friend request instead.`,
+        isSucces: false,
       };
     } else {
       //remove friend request and update database
@@ -147,8 +159,8 @@ export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSock
       response = {
         goal: 'removeFriendRequest',
         message: `Succesfully removed the friend request from '${request.receiver}'.`,
+        isSucces: true,
       };
-      sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
@@ -156,20 +168,17 @@ export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSock
 
 function sendToFriend(request: FriendInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
-  let message = '';
   if (request.action === 'add') {
-    message = `'${request.sender}' sent you a friend request.`;
-  } else if (request.action === 'accept') {
-    message = `'${request.sender}' accepted your friend request.`;
-  } else if (request.action === 'remove') {
-    message = `'${request.sender}' removed you as a friend.`;
-  }
-  const response: FriendResponse = {
-    goal: 'friendResponse',
-    message: message,
-  };
-  const client_ws = chatServer.getUserById(request.receiver);
-  if (client_ws !== undefined) {
-    sendData(JSON.stringify(response), 'FriendResponse', client_ws);
+    const message = `'${request.sender}' sent you a friend request.`;
+
+    const response: FriendResponse = {
+      goal: 'add',
+      message: message,
+      isSucces: true,
+    };
+    const client_ws = chatServer.getUserById(request.receiver);
+    if (client_ws !== undefined) {
+      sendData(JSON.stringify(response), 'FriendResponse', client_ws);
+    }
   }
 }

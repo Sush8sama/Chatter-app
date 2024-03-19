@@ -239,7 +239,7 @@ describe('Invites test', async () => {
       channel: 'ppppp',
       action: 'remove',
     };
-    await removeInvite(invite2, db, ws, cs);
+    await removeInvite(invite2, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
@@ -257,7 +257,7 @@ describe('Invites test', async () => {
       channel: 'hi',
       action: 'remove',
     };
-    await removeInvite(invite, db, ws, cs);
+    await removeInvite(invite, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
@@ -275,7 +275,7 @@ describe('Invites test', async () => {
       channel: 'test',
       action: 'remove',
     };
-    await removeInvite(invite, db, ws, cs);
+    await removeInvite(invite, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);

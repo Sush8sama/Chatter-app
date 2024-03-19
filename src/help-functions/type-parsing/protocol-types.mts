@@ -23,7 +23,7 @@ export const FileSharing = z.object({
   from: z.string(),
   to: z.string(),
   fileName: z.string(),
-  decodeBitLength: z.number(),
+  //decodeBitLength: z.number(),
 });
 export type FileSharing = z.infer<typeof FileSharing>;
 
@@ -50,6 +50,7 @@ export type InviteInfo = z.infer<typeof InviteInfo>;
 export const InviteResponse = z.object({
   goal: z.string(),
   message: z.string(),
+  isSucces: z.boolean(),
 });
 export type InviteResponse = z.infer<typeof InviteResponse>;
 
@@ -138,11 +139,13 @@ export type MessageResponse = z.infer<typeof MessageResponse>;
 export const FriendResponse = z.object({
   goal: z.string(),
   message: z.string(),
+  isSucces: z.boolean(),
 });
 export type FriendResponse = z.infer<typeof FriendResponse>;
 
 export const ChannelResponse = z.object({
   goal: z.string(),
+  isSucces: z.boolean(),
   message: z.string(),
   data: z.string().optional(),
 });

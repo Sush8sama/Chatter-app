@@ -32,6 +32,8 @@ import { sendFileChannel, viewDownloadedFiles } from './ui-files.mjs';
 import { lookup } from './ui-lookup.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { menu } from './ui-menu.mjs';
+import { getChannelFriend } from './ui-invites.mjs';
+import { notifications } from './ui-notifications.mjs';
 
 let enterPressed = false;
 
@@ -44,6 +46,7 @@ export async function sendMessages(ws: WebSocket) {
     showCursor();
     await sendNewUserMessages(ws);
   }
+  hideCursor();
 }
 
 /**
@@ -62,6 +65,8 @@ async function sendNewUserMessages(ws: WebSocket) {
     currChoiceLR = newValues[0];
     enterPressed = newValues[2];
   }
+  hideCursor();
+  rl.close();
 }
 
 /**
@@ -73,7 +78,7 @@ function printRows(currChoiceLR: number) {
   if (currChoiceLR === 1) {
     options = textWithBackgroundInColor(options, 'grey');
     hideCursor();
-  } else if (currChoiceLR === 0) {
+  } else if (currChoiceLR === 0 && getUserOpenChannel() !== undefined) {
     showCursor();
   }
   if (getCurrUserInput().length <= process.stdout.columns - length - printUserOpenChannel().length - 5) {
@@ -131,7 +136,6 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
     sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
   } else if (getUserOpenChannel() !== undefined && message !== '') {
     clearScreen();
-
     let msg: string | [string, string][] = message;
     if (isEncryptedChannel()) {
       const inputData = Buffer.from(msg);
@@ -163,6 +167,9 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
  * displays all messages
  */
 export function displayMessages(parsed: MessageResponse) {
+  if (parsed.goal.includes(`show:0:`)) {
+    clearScreen();
+  }
   let message = parsed.message;
   if (parsed.isEncrypted && message !== '') {
     // TODO: message should never be able to be empty
@@ -192,15 +199,18 @@ export function displayMessages(parsed: MessageResponse) {
 /**
  * channel options menu
  */
-export function handleChannelOptions(channel: string | undefined, ws: WebSocket) {
-  const message = 'Do you want to send or download files, lookup messages, view users or close channel?';
+export function handleChannelOptions(channel: string, ws: WebSocket) {
+  const message = 'Do you want to send or download files, lookup messages, view users or invite a friend?';
   const options: Option[] = [
     { label: ' Send file ', action: () => void sendFileChannel(channel, ws) },
     { label: ' Download file ', action: () => viewDownloadedFiles(channel, ws) },
     { label: ' Lookup ', action: () => void lookup(channel, ws) },
-    { label: ' View users ', action: () => handleViewUsers(channel, ws) },
-    { label: ' Close channel ', action: () => menu(ws) },
   ];
+  if (channel.length <= 20) {
+    options.push({ label: ' View users ', action: () => handleViewUsers(channel, ws) });
+    options.push({ label: ' Invite ', action: () => getChannelFriend(channel, ws) });
+  }
+  options.push({ label: ' Notifications ', action: () => notifications(ws) });
   let escape: Option;
   if (channel !== undefined) {
     escape = { label: ' Back to channel ', action: () => handleOpenChannel(channel, ws) };
@@ -231,9 +241,10 @@ function handleViewUsers(channel: string | undefined, ws: WebSocket) {
  * shows all the users that joined that channel
  */
 export function displayUsers(list: string[], channel: string, ws: WebSocket) {
-  const message = 'The folowing user joined this channel:';
-  const options: OptionList[] = [];
+  const message = 'The following user joined this channel:';
+  const optionList: OptionList[] = [];
+  const options: Option[] = [];
   const escape: Option = { label: ' Back to channel ', action: () => handleOpenChannel(channel, ws) };
 
-  void createList(message, list, options, escape, ws);
+  void createList(message, '', list, optionList, options, escape, ws);
 }
