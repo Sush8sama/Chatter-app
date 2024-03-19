@@ -7,17 +7,15 @@ import {
   clearScreen,
   hideCursor,
   printOnScreenCoördinate,
-  setCursorTopLeft,
   showCursor,
   textWithBackgroundInColor,
 } from './ui-commands.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { MessageLookup, MessageLookupResponse } from '../help-functions/type-parsing/protocol-types.mjs';
-import { getUserOpenChannel, getUserPrivateKey } from '../chat-client/chat-client.mjs';
+import { getUserPrivateKey } from '../chat-client/chat-client.mjs';
 import { decryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
 import { createMenu, waitForUser, type Option, getCurrUserInput, resetUserInput } from './ui-utils.mjs';
-import { clear } from 'console';
 // export function lookup(ws: WebSocket) {}
 
 /**
