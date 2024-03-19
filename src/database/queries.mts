@@ -36,17 +36,11 @@ export class Query {
   database_files: string;
   //path to user keys folder
   database_keys: string;
-  //users and channels
-  // users: User[];
-  // channels: Channel[];
   //messages
   messsages = new Map<ChannelId, Message[]>();
-  // channel_map = new Map<ChannelId, Channel>();
-  // user_map = new Map<UserId, User>();
   //hashtables
   hashtableClient = new HashIndexObject();
   hashtableChannel = new HashIndexObject();
-  //lock
 
   constructor(database_clients_channels: string, database_messages: string, database_files: string) {
     this.database_clients_channels = database_clients_channels;
@@ -59,9 +53,6 @@ export class Query {
     if (!existsSync(this.database_keys)) {
       mkdirSync(this.database_keys);
     }
-
-    // this.users = [];
-    // this.channels = [];
   }
 
   /**
@@ -71,22 +62,12 @@ export class Query {
   loadUsersAndChannels(): boolean {
     const data = readFileSync(this.database_clients_channels, 'utf8');
     const parsedData = JSON.parse(data) as DatabaseClientsChannels;
-    // this.user_map.clear();
-    // parsedData.clients.map((client) => {
-    //   this.user_map.set(client.user, client);
-    // });
-    // this.users = parsedData.clients;
     for (const client of parsedData.clients) {
       this.hashtableClient.add(client.user, client);
     }
     for (const channel of parsedData.channels) {
       this.hashtableChannel.add(channel.id, channel);
     }
-    // this.channel_map.clear();
-    // parsedData.channels.map((channel) => {
-    //   this.channel_map.set(channel.id, channel);
-    // }); // X
-    // this.channels = parsedData.channels;
     return true;
   }
   // Save hashtable into database!
@@ -128,10 +109,6 @@ export class Query {
     if (!existsSync(this.database_messages + '/' + channel + '.json')) {
       return undefined;
     }
-    // if (!this.channels.some((c) => c.id === channel)) {
-    //   debug('channel does not exits');
-    //   return undefined;
-    // }
     if (this.hashtableChannel.search(channel) === undefined) {
       debug('channel does not exits');
       return undefined;
@@ -166,10 +143,6 @@ export class Query {
 
   async storeMessages(channel: ChannelId, count: number): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      // if (!this.channels.some((c) => c.id === channel)) {
-      //   debug('channel does not exist');
-      //   resolve(false);
-      // }
       if (this.hashtableChannel.search(channel) === undefined) {
         debug('channel does not exits');
         resolve(false);
@@ -237,9 +210,6 @@ export class Query {
         await this.storeMessages(new_channel.id, 0);
       }
     }
-    // for (const channel of this.channels) {
-    //   await this.storeMessages(channel.id, 0);
-    // }
   }
 
   /**
@@ -253,10 +223,6 @@ export class Query {
       debug('invalid user addition, already has channels');
       return false;
     }
-    // if (this.users.some((u) => u.user === client.user)) {
-    //   debug('user already present');
-    //   return false;
-    // }
     if (this.hashtableClient.search(client.user) !== undefined) {
       debug('user already present');
       return false;
@@ -273,10 +239,6 @@ export class Query {
    * @returns boolean indicating success
    */
   addChannel(channel: Channel): boolean {
-    // if (this.channel_map.has(channel.id)) {
-    //   debug('channel already exists');
-    //   return false;
-    // }
     if (this.hashtableChannel.search(channel.id) !== undefined) {
       debug('channel already exists');
       return false;
@@ -292,19 +254,13 @@ export class Query {
         return false;
       }
       const new_user = this.hashtableClient.search(userID) as User;
-      // const new_user = this.users.find((client) => client.user === userID);
       users_channel.push(new_user);
     }
     for (const new_user of users_channel) {
       new_user.channels.push(channel.id);
-      // this.users = this.users.filter((client) => client.user !== new_user.user);
       this.hashtableClient.add(new_user.user, new_user);
-      // this.users.push(new_user);
     }
     this.hashtableChannel.add(channel.id, channel);
-    // this.channels.push(channel);
-    // this.channel_map.set(channel.id, channel);
-    //X;
     return true;
   }
   /**
@@ -313,25 +269,13 @@ export class Query {
    * @returns boolean indicating success
    */
   async addMessage(message: Message): Promise<boolean> {
-    // if (!this.channel_map.has(message.channel)) {
-    //   debug('channel already exists');
-    //   return false;
-    // } X
-    // if (!this.channels.some((c) => c.id === message.channel)) {
-    //   debug('channel does not exits');
-    //   return false;
-    // }
     if (this.hashtableChannel.search(message.channel) === undefined) {
       debug('channel does not exits');
       return false;
     }
-    // if (this.channel_map.get(message.channel)?.messages.includes(message.M_id)) {
-    //   debug('messsage with M_id already present in channel');
-    // } X
     if (this.getChannel(message.channel)?.messages.includes(message.M_id)) {
       debug('messsage with M_id already present in channel');
     }
-    // this.channel_map.get(message.channel)?.messages.push(message.M_id); //X
     this.getChannel(message.channel)?.messages.push(message.M_id);
     if (this.messsages.has(message.channel)) {
       this.messsages.get(message.channel)?.push(message);
@@ -352,26 +296,15 @@ export class Query {
 
   async addFile(id: FileId, channelId: string, file: Uint8Array): Promise<boolean> {
     if (existsSync(this.database_files + '/' + id + '.bin')) return false;
-    // if (!this.channel_map.has(channelId)) return false; X
-    // if (!this.channels.some((c) => c.id === channelId)) return false;
     if (this.hashtableChannel.search(channelId) === undefined) {
       debug('Channel does not exist');
       return false;
     }
     await fsPromises.writeFile(this.database_files + '/' + id + '.bin', file);
     //add id to channel
-    // for (const channel of this.channels) {
-    //   if (channel.id === channelId) {
-    //     channel.files.push(id);
-    //     this.channel_map.set(channel.id, channel); // X
-    //     return true;
-    //   }
-    // }
     const channel = this.hashtableChannel.search(channelId) as Channel;
     channel.files.push(id);
     return true;
-    // debug('Channel does not exist');
-    // return false;
   }
 
   // /*
@@ -425,7 +358,6 @@ export class Query {
     }
     //filter for user and filter for all without user
     const filtered = this.hashtableClient.search(userID) as User;
-    // const filtered = this.users.filter((user) => userID === user.user);
     const filtered_without_user: User[] = [];
     Object.entries(this.hashtableClient.hashtable).forEach(([hash, innerObject]) => {
       for (const [key, value] of Object.entries(innerObject)) {
@@ -435,11 +367,6 @@ export class Query {
         }
       }
     });
-    //const filtered_without_user = this.users.filter((user) => userID !== user.user);
-    // if (filtered.length === 0) {
-    //   debug('Client not present');
-    //   return false;
-    // }
     //filter the channels members
     const filtered_channels = new Array<Channel>();
     Object.entries(this.hashtableChannel.hashtable).forEach(([hash, innerObject]) => {
@@ -460,38 +387,12 @@ export class Query {
           //don't add empty channel
           if (new_channel.users.length !== 0) {
             filtered_channels.push(new_channel);
-            // this.channel_map.set(channel.id, new_channel);
-          } //X
+          }
         } else {
           filtered_channels.push(actual_channel);
-          // this.channel_map.set(channel.id, channel); // X
         }
       }
     });
-    // for (const channel of this.channels) {
-    //   //if user was a member of this channel
-    //   if (filtered.channels.includes(channel.id)) {
-    //     const isEncrypted = channel.isEncrypted;
-    //     const new_channel: Channel = {
-    //       name: channel.name,
-    //       id: channel.id,
-    //       users: channel.users.filter((user) => user !== userID),
-    //       messages: channel.messages,
-    //       files: channel.files,
-    //     };
-    //     if (isEncrypted) {
-    //       new_channel.isEncrypted = true;
-    //     }
-    //     //don't add empty channel
-    //     if (new_channel.users.length !== 0) {
-    //       filtered_channels.push(new_channel);
-    //       this.channel_map.set(channel.id, new_channel);
-    //     } //X
-    //   } else {
-    //     filtered_channels.push(channel);
-    //     this.channel_map.set(channel.id, channel); // X
-    //   }
-    // }
     //remove from friends list of friends, and invites to other users, and friend requests to other users
     for (const user of filtered_without_user) {
       const index = filtered_without_user.findIndex((user) => user.user === userID);
@@ -506,18 +407,9 @@ export class Query {
     for (const channel of filtered_channels) {
       this.hashtableChannel.add(channel.id, channel);
     }
-    // this.channels = filtered_channels;
-    // this.channel_map.clear();
-    // X;
-    // for (const channel of this.channels) {
-    //   this.channel_map.set(channel.id, channel);
-    // } // X
     for (const user of filtered_without_user) {
       this.hashtableClient.add(user.user, user);
     }
-    // this.users = filtered_without_user;
-    // remove user keys
-    // TODO: async
     for (const keyType of ['public', 'private', 'iv']) {
       const keyPath = path.join(this.database_keys, userID + '_' + keyType);
       if (existsSync(keyPath)) {
@@ -536,14 +428,6 @@ export class Query {
 
   async removeMessage(message: MessageId, channel: ChannelId): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      // if (!this.channel_map.has(channel)) {
-      //   debug('channel does not exist');
-      //   resolve(false);
-      // } X
-      // if (!this.channels.some((c) => c.id === channel)) {
-      //   debug('channel does not exist');
-      //   resolve(false);
-      // }
       if (this.hashtableChannel.search(channel) === undefined) {
         debug('channel does not exist');
         resolve(false);
@@ -560,7 +444,6 @@ export class Query {
           // Check if in file
           const filePath = this.database_messages + '/' + channel + '.json';
           if (existsSync(filePath)) {
-            // Lock!
             readFile(filePath, 'utf8', (err, current_file) => {
               if (err) {
                 reject(err);
@@ -599,54 +482,10 @@ export class Query {
 
   async removeChannel(channel: ChannelId): Promise<boolean> {
     return new Promise((resolve, reject) => {
-      // if (!this.channel_map.has(channel)) {
-      //   debug('Channel does not exist');
-      //   resolve(false);
-      // } X
-      // if (!this.channels.some((existingChannel) => existingChannel.id === channel)) {
-      //   debug('Channel does not exist');
-      //   resolve(false);
-      // }
       if (this.hashtableChannel.search(channel) === undefined) {
         debug('Channel does not exist');
         resolve(false);
       }
-      // for (const chan of this.channels) {
-      //   if (chan.id === channel) {
-      //     const indexOfChannel = this.channels.indexOf(chan);
-      //     this.channels.splice(indexOfChannel);
-      //     //remove channel id from its users
-      //     for (const user of chan.users) {
-      //       const new_user = this.users.filter((client) => client.user === user)[0];
-      //       if (new_user === undefined) {
-      //         resolve(false);
-      //         return;
-      //       }
-      //       new_user.channels = new_user.channels.filter((c) => c !== channel);
-      //       new_user.invites = new_user.invites.filter((inv) => inv.channel !== chan.id);
-      //       this.users = this.users.filter((client) => client.user !== user);
-      //       this.users.push(new_user);
-      //     }
-      //     //remove messages
-      //     if (existsSync(this.database_messages + '/' + chan.id + '.json'))
-      //       unlink(this.database_messages + '/' + chan.id + '.json', (err) => {
-      //         if (err) {
-      //           reject(err);
-      //         }
-      //       });
-      //     //remove files
-      //     for (const fileID of chan.files) {
-      //       this.removeFile(fileID);
-      //     }
-      //     //write to db file
-      //     this.saveUsersAndChannels()
-      //       .then(() => {})
-      //       .catch((error) => {
-      //         reject(error);
-      //       });
-      //     resolve(true);
-      //   }
-      // }
       const chan = this.hashtableChannel.search(channel) as Channel;
       this.hashtableChannel.remove(chan.id);
       //remove channel id from its users
@@ -701,9 +540,6 @@ export class Query {
         this.hashtableChannel.add(actual_channel.id, actual_channel);
       }
     });
-    // for (const channel of this.channels) {
-    //   channel.files = channel.files.filter((f) => f !== id);
-    // }
     //remove file itself
     unlinkSync(this.database_files + '/' + id + '.bin');
     return true;
@@ -738,12 +574,6 @@ export class Query {
     this.hashtableClient.remove(client.user);
     this.hashtableClient.add(client.user, client);
     return true;
-    // for (let i = 0; i < this.users.length; i++) {
-    //   if (this.users[i]?.user === client.user) {
-    //     this.users[i] = client;
-    //     return;
-    //   }
-    // }
   }
 
   /**
@@ -751,19 +581,6 @@ export class Query {
    * @param channel : channel with updated fields (except id)
    */
   updateChannel(channel: Channel): boolean {
-    // this.channel_map.forEach((values, keys) => {
-    //   if (keys === channel.id) {
-    //     this.channel_map.set(keys, channel);
-    //     return;
-    //   }
-    // }); // X
-    // for (let i = 0; i < this.channels.length; i++) {
-    //   if (this.channels[i]?.id === channel.id) {
-    //     this.channels[i] = channel;
-    //     return;
-    //   }
-    // }
-    // debug('Channel does not exist');
     if (this.hashtableChannel.search(channel.id) === undefined) {
       debug('User not present');
       return false;
@@ -780,14 +597,6 @@ export class Query {
 
   async getMessage(message: MessageId, channel: ChannelId): Promise<Message | undefined> {
     return new Promise((resolve, reject) => {
-      // if(!this.channel_map.has(channel)) {
-      //   debug('channel does not exist');
-      //   resolve(undefined);
-      // } X
-      // if (!this.channels.some((c) => c.id === channel)) {
-      //   debug('channel does not exist');
-      //   resolve(undefined);
-      // }
       if (this.hashtableChannel.search(channel) === undefined) {
         debug('channel does not exist');
         resolve(undefined);
@@ -831,14 +640,6 @@ export class Query {
       return undefined;
     }
     return this.hashtableClient.search(userid) as User;
-    // for (const user of this.users) {
-    //   if (user.user === userid) {
-    //     // return user
-    //     return user;
-    //   }
-    // }
-    // debug('User not present');
-    // return undefined;
   }
 
   /**
@@ -852,14 +653,6 @@ export class Query {
       return undefined;
     }
     return this.hashtableChannel.search(channelid) as Channel;
-    // if (this.channel_map.get(channelid) !== undefined) return this.channel_map.get(channelid); // X
-    // for (const channel of this.channels) {
-    //   if (channel.id === channelid) {
-    //     return channel;
-    //   }
-    // }
-    // debug('Channel was not found');
-    // return undefined;
   }
 
   /**
@@ -937,10 +730,6 @@ export class Query {
           result.push(actual_user);
       }
     });
-    // const result: User[] = [];
-    // for (const user of this.users) {
-    //   if (user.username && user.username.toLowerCase() === user_name.toLowerCase()) result.push(user);
-    // }
     return result;
   }
 
@@ -958,9 +747,6 @@ export class Query {
         if (actual_channel.name.toLowerCase() === channel_name.toLowerCase()) result.push(actual_channel);
       }
     });
-    // for (const channel of this.channels) {
-    //   if (channel.name.toLowerCase() === channel_name.toLowerCase()) result.push(channel);
-    // }
     return result;
   }
 
@@ -982,9 +768,6 @@ export class Query {
         if (users.every((user) => actual_channel.users.includes(user.user))) result.push(actual_channel);
       }
     });
-    // for (const channel of this.channels) {
-    //   if (users.every((user) => channel.users.includes(user.user))) result.push(channel);
-    // }
     return result;
   }
 
@@ -1008,25 +791,6 @@ export class Query {
     chan.users.push(user);
     client.channels.push(channel);
     return;
-    // for (const chan of this.channels) {
-    //   if (chan.id === channel) {
-    //     for (const client of this.users) {
-    //       if (client.user === user) {
-    //         //check if already present
-    //         if (chan.users.includes(user) || client.channels.includes(channel)) return;
-    //         chan.users.push(user);
-    //         this.channel_map.set(chan.id, chan);
-    //         // X;
-    //         client.channels.push(channel);
-    //         return;
-    //       }
-    //     }
-    //     debug('user does not exist');
-    //     return;
-    //   }
-    // }
-    // debug('Channel does not exist');
-    // return;
   }
 
   /**
@@ -1051,29 +815,6 @@ export class Query {
     const client = this.hashtableClient.search(user) as User;
     client.channels = client.channels.filter((c) => c !== channel);
     return;
-    // for (const chan of this.channels) {
-    //   if (chan.id === channel) {
-    //     chan.users = chan.users.filter((usr) => usr !== user);
-    //     //remove if channel is empty
-    //     if (chan.users.length === 0) await this.removeChannel(chan.id);
-    //     //remove channel id from user
-    //     for (const client of this.users) {
-    //       if (client.user === user) {
-    //         client.channels = client.channels.filter((c) => c !== channel);
-    //         return;
-    //       }
-    //     }
-    //     // this.channel_map.forEach((values, keys) => {
-    //     //   if (keys !== channel) {
-    //     //     this.channel_map.delete(keys);
-    //     //   }
-    //     // }); X
-    //     debug('user does not exist');
-    //     return;
-    //   }
-    // }
-    // debug('Channel does not exist');
-    // return;
   }
 
   /**
