@@ -34,6 +34,7 @@ export function sendCustomMailEmail(targetMail: string, subject: string, customh
   transporter.sendMail(mailOptions, (error) => {
     if (error) {
       console.error('Email sending failed:', error);
+      //throw new Error('Email sending failed:', error);
     }
   });
 }
@@ -85,7 +86,7 @@ export function sendCustomMailSMTP(targetMail: string, subject: string, customht
   // Send the email
   transporter.sendMail(mailOptions, (error) => {
     if (error) {
-      console.error('Email sending failed:', error);
+      throw new Error('Email sending failed:', error);
     }
   });
 }
@@ -108,5 +109,3 @@ export function sendMailSMTP(targetMail: string, subject: string) {
 export function sendVerMailSMTP(targerMail: string) {
   sendMailSMTP(targerMail, 'Verfigy your (title) email address');
 }
-
-sendVerMailEmail('hanzhe.wang0kun@gmail.com');
