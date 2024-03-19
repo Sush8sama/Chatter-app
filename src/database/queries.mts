@@ -733,6 +733,19 @@ export class Query {
   }
 
   /**
+   * gets file data sync for testing
+   * @param id
+   * @returns file if it exists, undefined otherwise
+   */
+
+  getFileSync(id: FileId): Buffer | undefined {
+    if (existsSync(this.database_files + '/' + id + '.bin')) {
+      return readFileSync(this.database_files + '/' + id + '.bin');
+    }
+    return undefined;
+  }
+
+  /**
    * Gets an existing key from the database.
    * @param userId an existing user
    * @param keyType 'public', 'private' or 'iv'

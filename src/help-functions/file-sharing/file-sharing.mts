@@ -81,20 +81,36 @@ export function createByteFormat(channelId: string, fileName: string, encoded_lz
 }
 
 /**
- * Extract the file metadata, the file decode information and the file encoded data from a byte list.
+ * Extract the file metadata string from a byte list.
  */
-export function parseByteFormat(byteFormat: Uint8Array): [FileSharing, encoded_lzw_type] {
+export function parseFileSharingStringFromByteFormat(byteFormat: Uint8Array): string {
   if (byteFormat.length < 2) {
     throw new Error('wrong format');
   }
   const jsonStringLength = decodeAs2Bytes(byteFormat.slice(0, 2));
   const jsonStringBytes = byteFormat.slice(2, jsonStringLength + 2);
   const jsonString = bytesToString(jsonStringBytes);
+  return jsonString;
+}
+
+/**
+ * Extract the file metadata from a byte list.
+ */
+export function parseFileSharingObjectFromByteFormat(byteFormat: Uint8Array): FileSharing {
+  const jsonString = parseFileSharingStringFromByteFormat(byteFormat);
   const parsed = FileSharing.safeParse(JSON.parse(jsonString));
   if (!parsed.success) {
     throw new Error('parsing json failed');
   }
-  const fileSharing = parsed.data;
+  return parsed.data;
+}
+
+/**
+ * Extract the file metadata, the file decode information and the file encoded data from a byte list.
+ */
+export function parseByteFormat(byteFormat: Uint8Array): [FileSharing, encoded_lzw_type] {
+  const fileSharing = parseFileSharingObjectFromByteFormat(byteFormat);
+  const jsonStringLength = decodeAs2Bytes(byteFormat.slice(0, 2));
   return [fileSharing, byteFormat.slice(2 + jsonStringLength)];
 }
 
