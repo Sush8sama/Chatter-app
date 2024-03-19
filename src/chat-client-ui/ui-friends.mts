@@ -9,6 +9,7 @@ import { type Option, type OptionList, createList, createDynamicList } from './u
 import { menu } from './ui-menu.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { FriendInfo, View, FriendResponse, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import { help } from './ui-help.mjs';
 
 /**
  * friends menu
@@ -23,6 +24,7 @@ export function friends(list: string[], ws: WebSocket) {
   const options: Option[] = [
     { label: ' Add ', action: () => void viewAllUsersRequest(ws) },
     { label: ' Requests ', action: () => void viewAllRequests(ws) },
+    { label: ' Help ', action: () => void help('friends', ws) },
   ];
   const escape: Option = { label: ' Back to menu ', action: () => void menu(ws) };
 

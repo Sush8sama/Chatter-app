@@ -1,5 +1,7 @@
 // @author Wouter Lambrecht
 // @date 2023-11-28
+// @author Kobe Raspoet (adjusted code to use LZW instead of Huffman compression)
+// @date 2024-03-18
 
 // File sharing flow:
 // 1. Client sends a file to the server
@@ -8,11 +10,10 @@
 // 4. Server sends the file to the client
 // 5. Client decodes the file and saves it to disk
 
-import { ReadStream, createReadStream, existsSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, writeFileSync } from 'node:fs';
 import type { WebSocket } from 'ws';
 import path from 'path';
 import type { ChannelId } from '../../protocol/proto.mjs';
-import { decode_huffman, encode_huffman, type encoded_huffman_type } from '../compression/huffman-code.mjs';
 import { MessageInfo, FileSharing, type RequestFile } from '../type-parsing/protocol-types.mjs';
 import { sendData } from '../type-parsing/data-parser.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
@@ -20,6 +21,7 @@ import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { generateRandomFileId, getProjectDirectory } from '../../database/db-helper.mjs';
 import { handleSendMessage } from '../../chat-message/messages.mjs';
 import { displaySendError } from '../../chat-client-ui/ui-files.mjs';
+import { decode, encode, type encoded_lzw_type } from '../compression/lempel-ziv-welch.mjs';
 
 /**
  * Convert a byte list to a string.
@@ -53,24 +55,18 @@ export function decodeAs2Bytes(bytes: Uint8Array) {
 }
 
 /**
- * Generate a byte list containing the file metadata, the file decode information and the file encoded data.
+ * Generate a byte list containing the file metadata and the file encoded data.
  * Byte format:
  * 0-1: json string length
  * 2-x: json string
- * x-y: decode info
- * y-end: file data
+ * x-end: file data
  */
-export function createByteFormat(
-  channelId: string,
-  fileName: string,
-  encoded_huffman_type: encoded_huffman_type,
-): Buffer {
-  const decodeInfoLength = encoded_huffman_type.decode_information.length;
+export function createByteFormat(channelId: string, fileName: string, encoded_lzw: Uint8Array): Buffer {
+  //const decodeInfoLength = encoded_huffman_type.decode_information.length;
   const fileSharing: FileSharing = {
     from: '',
     to: channelId,
     fileName: fileName,
-    decodeBitLength: decodeInfoLength,
   };
   const jsonString = JSON.stringify(fileSharing);
   const jsonStringBytes = stringToBytes(jsonString);
@@ -79,8 +75,7 @@ export function createByteFormat(
     // new Uint8Array([jsonStringLength]),
     encodeAs2Bytes(jsonStringLength),
     jsonStringBytes,
-    encoded_huffman_type.decode_information,
-    encoded_huffman_type.data,
+    encoded_lzw,
   ]);
   return result;
 }
@@ -88,7 +83,7 @@ export function createByteFormat(
 /**
  * Extract the file metadata, the file decode information and the file encoded data from a byte list.
  */
-export function parseByteFormat(byteFormat: Uint8Array): [FileSharing, encoded_huffman_type] {
+export function parseByteFormat(byteFormat: Uint8Array): [FileSharing, encoded_lzw_type] {
   if (byteFormat.length < 2) {
     throw new Error('wrong format');
   }
@@ -100,45 +95,24 @@ export function parseByteFormat(byteFormat: Uint8Array): [FileSharing, encoded_h
     throw new Error('parsing json failed');
   }
   const fileSharing = parsed.data;
-  const decodeInfoStart = jsonStringLength + 2;
-  const decodeInfoEnd = jsonStringLength + 2 + fileSharing.decodeBitLength;
-  const decodeInfo = byteFormat.slice(decodeInfoStart, decodeInfoEnd);
-  const fileData = byteFormat.slice(decodeInfoEnd);
-  const encoded_huffman_type: encoded_huffman_type = {
-    data: fileData,
-    decode_information: decodeInfo,
-  };
-  return [fileSharing, encoded_huffman_type];
+  return [fileSharing, byteFormat.slice(2 + jsonStringLength)];
 }
 
 /**
- * Client side function. Send a file compressed with Huffman coding to the server.
+ * Client side function. Send a file compressed with Lempel-Ziv_Welch coding to the server.
  */
-export async function sendFile(channelId: ChannelId, filePath: string, ws: WebSocket) {
+export function sendFile(channelId: ChannelId, filePath: string, ws: WebSocket) {
   // check if file exists
   const exists = existsSync(filePath);
   if (!exists) {
     void displaySendError(channelId, 'Could not open file', ws);
     return;
   }
-  const textFileStream: ReadStream | undefined = await new Promise((resolve) => {
-    const stream = createReadStream(filePath);
-    stream.on('error', () => {
-      resolve(undefined);
-    });
-    stream.on('open', () => {
-      resolve(stream);
-    });
-  });
-  if (textFileStream === undefined) {
-    return;
-  }
-
   const fileName = path.basename(filePath);
-
+  const fileBuffer = readFileSync(filePath);
   let result;
   try {
-    result = await encode_huffman(textFileStream);
+    result = encode(fileBuffer);
   } catch (error) {
     return;
   }
@@ -220,8 +194,8 @@ function addVersionNumber(filePath: string, version: number): string {
  * @param fileSharing
  */
 export function handleFileDownload(bytes: Uint8Array, relPath: string = 'downloads') {
-  const [fileSharing, encoded_huffman_type] = parseByteFormat(bytes);
-  const textFileStream = decode_huffman(encoded_huffman_type);
+  const [fileSharing, encoded_lzw] = parseByteFormat(bytes);
+  const textFileStream = decode(encoded_lzw);
 
   // save file to client
   const projectLocation = getProjectDirectory();

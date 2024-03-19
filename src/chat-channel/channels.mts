@@ -157,7 +157,7 @@ export async function openChannel(
     if (channel.users.indexOf(channelRequest.user) > -1) {
       response = {
         goal: 'open',
-        message: `You opened channel '` + channelRequest.channelName + `'.`,
+        message: `${channelRequest.channelName}`,
         isSucces: true,
       };
       state = true;
@@ -166,7 +166,6 @@ export async function openChannel(
         if (publicKeys !== undefined && publicKeys.size > 0) {
           const data = JSON.stringify(Array.from(publicKeys.entries()));
           response.data = data;
-          response.message = `You opened encrypted channel '` + channelRequest.channelName + `'.`;
         } else {
           response = {
             goal: 'open',
@@ -245,14 +244,16 @@ function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer
     isSucces: true,
   };
 
-  const publicKeys = db.getPublicKeysFromUsers([channelRequest.user]);
-  if (publicKeys !== undefined) {
-    const data = JSON.stringify(Array.from(publicKeys.entries()));
-    response.data = data;
-  }
-
   const channel = db.getChannel(channelRequest.channelID);
   if (channel !== undefined) {
+    if (channel.isEncrypted) {
+      const publicKeys = db.getPublicKeysFromUsers([channelRequest.user]);
+      if (publicKeys !== undefined) {
+        const data = JSON.stringify(Array.from(publicKeys.entries()));
+        response.data = data;
+      }
+    }
+
     const channelUsers = channel.users;
     channelUsers
       .filter((user) => user !== channelRequest.user)

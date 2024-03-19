@@ -172,7 +172,7 @@ function sendToFriend(request: FriendInfo, db: Query, chatServer: ChatServer) {
     const message = `'${request.sender}' sent you a friend request.`;
 
     const response: FriendResponse = {
-      goal: 'friendResponse',
+      goal: 'add',
       message: message,
       isSucces: true,
     };

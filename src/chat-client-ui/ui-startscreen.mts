@@ -4,7 +4,7 @@
 import readlinePromise from 'readline/promises';
 
 import type { WebSocket } from 'ws';
-import { login, register } from '../help-functions/login/login.mjs';
+import { login, registerFunction } from '../help-functions/login/login.mjs';
 import { type Option, createMenu } from './ui-utils.mjs';
 import { clearScreen, setCursorTopLeft, hideCursor } from './ui-commands.mjs';
 import { clientStop, enableMessaging, getUserSymmetricKey, setUserPrivateKey } from '../chat-client/chat-client.mjs';
@@ -15,10 +15,11 @@ import { decryptDataSymmetric } from '../help-functions/crypto/symmetric-encrypt
  * startscreen
  */
 export function startScreen(ws: WebSocket) {
-  const message = 'Welcome to the Team 07 Chat App! Do you want to log in or register?';
+  const message =
+    'Welcome to the Team 07 Chat App! Do you want to log in or register?$Please use arrows and enter to navigate!';
   const options: Option[] = [
     { label: ' Login ', action: () => void login(ws) },
-    { label: ' Register ', action: () => void register(ws) },
+    { label: ' Register ', action: () => void registerFunction(ws) },
   ];
   const escape: Option = { label: ' Exit ', action: () => clientStop(ws) };
 
