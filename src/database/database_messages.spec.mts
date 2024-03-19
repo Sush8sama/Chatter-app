@@ -58,10 +58,14 @@ describe('the database manages the messages', () => {
     expect(await db.getRecentMessages('nonExistent')).toEqual([]);
   });
   it('storeMessage: stores messages from the buffer except count most recent messages', async () => {
+    console.log('PRINT 0');
+
     expect(await db.storeMessages('nonExistent', 1)).toEqual(false);
+    console.log('PRINT 1');
     await db.addMessage(msg2);
     await db.storeMessages(msg.channel, 1);
     expect(await db.getRecentMessages(msg.channel)).toEqual([msg2]);
+    console.log('PRINT 2');
     const file = readFileSync(file_name, 'utf8');
     const database = JSON.parse(file) as DatabaseMessages;
     expect(database.messages).toEqual([msg]);

@@ -27,7 +27,6 @@ describe('the database manages the channels', () => {
       messages: [],
       files: [],
     };
-
     db.loadUsersAndChannels();
     db.addChannel(channelTest1);
     await db.saveUsersAndChannels();

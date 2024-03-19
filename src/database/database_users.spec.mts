@@ -1,7 +1,7 @@
 //@authors  Yusuf Taskiran
 
 import { expect, describe, it, beforeEach } from 'vitest';
-import type { DatabaseClientsChannels, User } from './interfaces.mjs';
+import type { DatabaseClientsChannels, User, Channel } from './interfaces.mjs';
 import { Query } from './queries.mjs';
 import * as fs from 'fs';
 
@@ -101,10 +101,17 @@ describe('the database manages the clients, channels and messages', () => {
     database = fs.readFileSync(file_name, 'utf-8');
     databaseParsed = JSON.parse(database) as DatabaseClientsChannels;
     expect(databaseParsed.clients.length).toEqual(0);
-    for (const channel of db.channels) {
-      expect(!channel.users.includes(user1_correct.user));
-      expect(channel.users.length !== 0);
-    }
+    Object.entries(db.hashtableChannel.hashtable).forEach(([hash, innerObject]) => {
+      for (const [key, value] of Object.entries(innerObject)) {
+        const channel = db.hashtableChannel.search(key) as Channel;
+        expect(!channel.users.includes(user1_correct.user));
+        expect(channel.users.length !== 0);
+      }
+    });
+    // for (const channel of db.channels) {
+    //   expect(!channel.users.includes(user1_correct.user));
+    //   expect(channel.users.length !== 0);
+    // }
   });
 
   // UPDATE_USER

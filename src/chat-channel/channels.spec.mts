@@ -82,7 +82,7 @@ describe('CreateChannel test', () => {
     db.loadUsersAndChannels();
     await createChannel(newChannel, db, ws);
     await db.saveUsersAndChannels();
-    expect(db.channels.length).toEqual(1);
+    expect(db.hashtableChannel.length).toEqual(1);
   });
   it(`doesn't creates a channel when channelname is too long`, async () => {
     db.loadUsersAndChannels();
@@ -90,7 +90,7 @@ describe('CreateChannel test', () => {
     newChannel.channelName = 'sdkghcvjhbzldkbhclzkjbdclkzjbdclkzbdc';
     await createChannel(newChannel, db, ws);
     await db.saveUsersAndChannels();
-    expect(db.channels.length).toEqual(1);
+    expect(db.hashtableChannel.length).toEqual(1);
   });
   it('creates an encrypted channel to the database', async () => {
     db.loadUsersAndChannels();
@@ -168,7 +168,7 @@ describe('JoinChannel test', () => {
     const ws: MockIWebSocket = new MockIWebSocket('https://tesdft');
     const cs: ChatServer = new ChatServer(new MockWebSocketServer('https://qhddffgjhskdbv'));
     await joinChannel(channel, db, ws, cs);
-    const channelTest = db.channels[0];
+    const channelTest = db.hashtableChannel.search(newChannel.id) as Channel;
     if (channelTest !== undefined) {
       expect(channelTest.users.length).toEqual(1);
     }

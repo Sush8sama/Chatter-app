@@ -20,7 +20,7 @@ export class HashIndexObject {
 
   calculateHash(key: string) {
     // Find better (Murmurhash)?
-    return murmurHash3(key);
+    return stringHash(key);
   }
 
   add(key: string, value: User | Channel) {
@@ -56,6 +56,11 @@ export class HashIndexObject {
     delete this.hashtable[hash]![key];
     this.length--;
     return true;
+  }
+
+  clear_all() {
+    this.hashtable = {};
+    this.length = 0;
   }
 
   // Collsion handling

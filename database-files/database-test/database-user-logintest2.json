@@ -1,27 +1,4 @@
 {
-  "clients": [
-    {
-      "user": "$test1$",
-      "username": "$test1$",
-      "hashed_pass": "$2a$10$.4G7vMEtVNG5sZh/DxeXIelutyyUp4UqoL2uyzMN2z/izIfaMJgVW",
-      "salt": "salt",
-      "channels": [],
-      "friends": [],
-      "friend_requests": [],
-      "invites": [],
-      "last_seen": "Sat, 16 Mar 2024 16:02:18 GMT"
-    },
-    {
-      "user": "$test2$",
-      "username": "$test2$",
-      "hashed_pass": "$2a$10$SEF/BVORfO.vVQ0DzjjmB.hSa0Q6MrEjoKWuQ2muM.piVVcVXCE9.",
-      "salt": "salt",
-      "channels": [],
-      "friends": [],
-      "friend_requests": [],
-      "invites": [],
-      "last_seen": "Sat, 16 Mar 2024 16:02:18 GMT"
-    }
-  ],
+  "clients": [],
   "channels": []
 }

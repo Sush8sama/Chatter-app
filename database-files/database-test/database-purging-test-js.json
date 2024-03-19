@@ -1,4 +1,15 @@
 {
   "clients": [],
-  "channels": []
+  "channels": [
+    {
+      "name": "channelTest",
+      "id": "inactiveChannel",
+      "users": [],
+      "messages": [
+        "message1",
+        "message2"
+      ],
+      "files": []
+    }
+  ]
 }

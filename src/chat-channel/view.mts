@@ -1,7 +1,7 @@
 // @author Luna Mei Baeyens
 // @date 2023-11-24
 
-import type { User } from '../database/interfaces.mjs';
+import type { User, Channel } from '../database/interfaces.mjs';
 import type { Query } from '../database/queries.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
@@ -156,10 +156,19 @@ export function viewChannelsFriends(viewChannelsFriends: View, db: Query, ws: IW
 
 export function viewAllChannels(viewAllChannels: View, db: Query, ws: IWebSocket): string[] {
   db.loadUsersAndChannels();
-  const channels = db.channels;
-  const currList = channels
-    .filter((channel) => channel.users.indexOf(viewAllChannels.user) === -1 && channel.name.length <= 20)
-    .map((channel) => channel.name);
+  const channels = db.hashtableChannel.hashtable;
+  const currList: string[] = [];
+  Object.entries(channels).forEach(([hash, innerObject]) => {
+    for (const [key, value] of Object.entries(innerObject)) {
+      const channel = db.hashtableChannel.search(key) as Channel;
+      if (channel.users.indexOf(viewAllChannels.user) === -1 && channel.name.length <= 20) {
+        currList.push(channel.name);
+      }
+    }
+  });
+  // const currList = channels
+  //   .filter((channel) => channel.users.indexOf(viewAllChannels.user) === -1 && channel.name.length <= 20)
+  //   .map((channel) => channel.name);
   const response: ViewResponse = ViewResponse.parse({
     view: 'channels',
     action: 'allChannels',
@@ -172,15 +181,28 @@ export function viewAllChannels(viewAllChannels: View, db: Query, ws: IWebSocket
 export function viewAllUsers(viewAllUsers: View, db: Query, ws: IWebSocket): string[] {
   console.log(viewAllUsers.user);
   db.loadUsersAndChannels();
-  const users = db.users;
-  const currList = users
-    .filter(
-      (user) =>
+  const users = db.hashtableClient.hashtable;
+  const currList: string[] = [];
+  Object.entries(users).forEach(([hash, innerObject]) => {
+    for (const [key, value] of Object.entries(innerObject)) {
+      const user = db.hashtableClient.search(key) as User;
+      if (
         user.friends.indexOf(viewAllUsers.user) === -1 &&
         user.friend_requests.indexOf(viewAllUsers.user) === -1 &&
-        user.user !== viewAllUsers.user,
-    )
-    .map((user) => user.user);
+        user.user !== viewAllUsers.user
+      ) {
+        currList.push(user.user);
+      }
+    }
+  });
+  // const currList = users
+  //   .filter(
+  //     (user) =>
+  //       user.friends.indexOf(viewAllUsers.user) === -1 &&
+  //       user.friend_requests.indexOf(viewAllUsers.user) === -1 &&
+  //       user.user !== viewAllUsers.user,
+  //   )
+  //   .map((user) => user.user);
   const response: ViewResponse = ViewResponse.parse({
     view: 'allUsers',
     action: 'allUsers',

@@ -37,12 +37,12 @@ export class Query {
   //path to user keys folder
   database_keys: string;
   //users and channels
-  users: User[];
-  channels: Channel[];
+  // users: User[];
+  // channels: Channel[];
   //messages
   messsages = new Map<ChannelId, Message[]>();
-  channel_map = new Map<ChannelId, Channel>();
-  user_map = new Map<UserId, User>();
+  // channel_map = new Map<ChannelId, Channel>();
+  // user_map = new Map<UserId, User>();
   //hashtables
   hashtableClient = new HashIndexObject();
   hashtableChannel = new HashIndexObject();
@@ -60,8 +60,8 @@ export class Query {
       mkdirSync(this.database_keys);
     }
 
-    this.users = [];
-    this.channels = [];
+    // this.users = [];
+    // this.channels = [];
   }
 
   /**
@@ -71,28 +71,42 @@ export class Query {
   loadUsersAndChannels(): boolean {
     const data = readFileSync(this.database_clients_channels, 'utf8');
     const parsedData = JSON.parse(data) as DatabaseClientsChannels;
-    this.user_map.clear();
-    parsedData.clients.map((client) => {
-      this.user_map.set(client.user, client);
-    });
-    this.users = parsedData.clients;
+    // this.user_map.clear();
+    // parsedData.clients.map((client) => {
+    //   this.user_map.set(client.user, client);
+    // });
+    // this.users = parsedData.clients;
     for (const client of parsedData.clients) {
       this.hashtableClient.add(client.user, client);
     }
     for (const channel of parsedData.channels) {
       this.hashtableChannel.add(channel.id, channel);
     }
-    this.channel_map.clear();
-    parsedData.channels.map((channel) => {
-      this.channel_map.set(channel.id, channel);
-    }); // X
-    this.channels = parsedData.channels;
+    // this.channel_map.clear();
+    // parsedData.channels.map((channel) => {
+    //   this.channel_map.set(channel.id, channel);
+    // }); // X
+    // this.channels = parsedData.channels;
     return true;
   }
   // Save hashtable into database!
   async saveUsersAndChannels(): Promise<boolean> {
+    const channel_list: Channel[] = [];
+    const user_list: User[] = [];
+    Object.entries(this.hashtableChannel.hashtable).forEach(([hash, innerObject]) => {
+      for (const [key, value] of Object.entries(innerObject)) {
+        const actual_channel = this.hashtableChannel.search(key) as Channel;
+        channel_list.push(actual_channel);
+      }
+    });
+    Object.entries(this.hashtableClient.hashtable).forEach(([hash, innerObject]) => {
+      for (const [key, value] of Object.entries(innerObject)) {
+        const actual_user = this.hashtableClient.search(key) as User;
+        user_list.push(actual_user);
+      }
+    });
     return new Promise((resolve, reject) => {
-      const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
+      const data: DatabaseClientsChannels = { clients: user_list, channels: channel_list };
       writeFile(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8', (err) => {
         if (err) {
           reject(err);
@@ -158,7 +172,7 @@ export class Query {
       // }
       if (this.hashtableChannel.search(channel) === undefined) {
         debug('channel does not exits');
-        return undefined;
+        resolve(false);
       }
       if (this.messsages.has(channel)) {
         const len = (this.messsages.get(channel) as Message[]).length;
@@ -217,9 +231,15 @@ export class Query {
    * stores all messages in buffer to files using storeMessages() function
    */
   async storeAllMessages() {
-    for (const [key, value] of this.channel_map.entries()) {
-      await this.storeMessages(key, 0);
+    for (const [hash, innerObject] of Object.entries(this.hashtableChannel.hashtable)) {
+      for (const [key, value] of Object.entries(innerObject)) {
+        const new_channel = this.hashtableChannel.search(key) as Channel;
+        await this.storeMessages(new_channel.id, 0);
+      }
     }
+    // for (const channel of this.channels) {
+    //   await this.storeMessages(channel.id, 0);
+    // }
   }
 
   /**
@@ -243,7 +263,7 @@ export class Query {
     }
     // Add to list
     this.hashtableClient.add(client.user, client);
-    this.users.push(client);
+    // this.users.push(client);
     return true;
   }
 
@@ -311,7 +331,7 @@ export class Query {
     if (this.getChannel(message.channel)?.messages.includes(message.M_id)) {
       debug('messsage with M_id already present in channel');
     }
-    this.channel_map.get(message.channel)?.messages.push(message.M_id); //X
+    // this.channel_map.get(message.channel)?.messages.push(message.M_id); //X
     this.getChannel(message.channel)?.messages.push(message.M_id);
     if (this.messsages.has(message.channel)) {
       this.messsages.get(message.channel)?.push(message);
@@ -334,19 +354,19 @@ export class Query {
     if (existsSync(this.database_files + '/' + id + '.bin')) return false;
     // if (!this.channel_map.has(channelId)) return false; X
     // if (!this.channels.some((c) => c.id === channelId)) return false;
-    if (this.hashtableChannel.search(channelId) !== undefined) {
+    if (this.hashtableChannel.search(channelId) === undefined) {
       debug('Channel does not exist');
       return false;
     }
     await fsPromises.writeFile(this.database_files + '/' + id + '.bin', file);
     //add id to channel
-    for (const channel of this.channels) {
-      if (channel.id === channelId) {
-        channel.files.push(id);
-        this.channel_map.set(channel.id, channel); // X
-        return true;
-      }
-    }
+    // for (const channel of this.channels) {
+    //   if (channel.id === channelId) {
+    //     channel.files.push(id);
+    //     this.channel_map.set(channel.id, channel); // X
+    //     return true;
+    //   }
+    // }
     const channel = this.hashtableChannel.search(channelId) as Channel;
     channel.files.push(id);
     return true;
@@ -398,7 +418,6 @@ export class Query {
    * @param userID
    * @returns boolean indicating success
    */
-  // Implement hashindexing!
   removeUser(userID: UserId): boolean {
     if (this.hashtableClient.search(userID) === undefined) {
       debug('Client not present');
@@ -407,37 +426,72 @@ export class Query {
     //filter for user and filter for all without user
     const filtered = this.hashtableClient.search(userID) as User;
     // const filtered = this.users.filter((user) => userID === user.user);
-    const filtered_without_user = this.users.filter((user) => userID !== user.user);
+    const filtered_without_user: User[] = [];
+    Object.entries(this.hashtableClient.hashtable).forEach(([hash, innerObject]) => {
+      for (const [key, value] of Object.entries(innerObject)) {
+        const actual_user = this.hashtableClient.search(key) as User;
+        if (actual_user.user !== userID) {
+          filtered_without_user.push(actual_user);
+        }
+      }
+    });
+    //const filtered_without_user = this.users.filter((user) => userID !== user.user);
     // if (filtered.length === 0) {
     //   debug('Client not present');
     //   return false;
     // }
     //filter the channels members
     const filtered_channels = new Array<Channel>();
-    for (const channel of this.channels) {
-      //if user was a member of this channel
-      if (filtered.channels.includes(channel.id)) {
-        const isEncrypted = channel.isEncrypted;
-        const new_channel: Channel = {
-          name: channel.name,
-          id: channel.id,
-          users: channel.users.filter((user) => user !== userID),
-          messages: channel.messages,
-          files: channel.files,
-        };
-        if (isEncrypted) {
-          new_channel.isEncrypted = true;
+    Object.entries(this.hashtableChannel.hashtable).forEach(([hash, innerObject]) => {
+      for (const [key, value] of Object.entries(innerObject)) {
+        const actual_channel = this.hashtableChannel.search(key) as Channel;
+        if (filtered.channels.includes(actual_channel.id)) {
+          const isEncrypted = actual_channel.isEncrypted;
+          const new_channel: Channel = {
+            name: actual_channel.name,
+            id: actual_channel.id,
+            users: actual_channel.users.filter((user) => user !== userID),
+            messages: actual_channel.messages,
+            files: actual_channel.files,
+          };
+          if (isEncrypted) {
+            new_channel.isEncrypted = true;
+          }
+          //don't add empty channel
+          if (new_channel.users.length !== 0) {
+            filtered_channels.push(new_channel);
+            // this.channel_map.set(channel.id, new_channel);
+          } //X
+        } else {
+          filtered_channels.push(actual_channel);
+          // this.channel_map.set(channel.id, channel); // X
         }
-        //don't add empty channel
-        if (new_channel.users.length !== 0) {
-          filtered_channels.push(new_channel);
-          this.channel_map.set(channel.id, new_channel);
-        } //X
-      } else {
-        filtered_channels.push(channel);
-        this.channel_map.set(channel.id, channel); // X
       }
-    }
+    });
+    // for (const channel of this.channels) {
+    //   //if user was a member of this channel
+    //   if (filtered.channels.includes(channel.id)) {
+    //     const isEncrypted = channel.isEncrypted;
+    //     const new_channel: Channel = {
+    //       name: channel.name,
+    //       id: channel.id,
+    //       users: channel.users.filter((user) => user !== userID),
+    //       messages: channel.messages,
+    //       files: channel.files,
+    //     };
+    //     if (isEncrypted) {
+    //       new_channel.isEncrypted = true;
+    //     }
+    //     //don't add empty channel
+    //     if (new_channel.users.length !== 0) {
+    //       filtered_channels.push(new_channel);
+    //       this.channel_map.set(channel.id, new_channel);
+    //     } //X
+    //   } else {
+    //     filtered_channels.push(channel);
+    //     this.channel_map.set(channel.id, channel); // X
+    //   }
+    // }
     //remove from friends list of friends, and invites to other users, and friend requests to other users
     for (const user of filtered_without_user) {
       const index = filtered_without_user.findIndex((user) => user.user === userID);
@@ -447,13 +501,20 @@ export class Query {
       new_user.friend_requests = user.friend_requests.filter((id) => id !== userID);
       filtered_without_user[index] = new_user;
     }
-    this.channels = filtered_channels;
-    this.channel_map.clear();
+    this.hashtableChannel.clear_all();
+    this.hashtableClient.clear_all();
+    for (const channel of filtered_channels) {
+      this.hashtableChannel.add(channel.id, channel);
+    }
+    // this.channels = filtered_channels;
+    // this.channel_map.clear();
     // X;
-    for (const channel of this.channels) {
-      this.channel_map.set(channel.id, channel);
-    } // X
-    this.hashtableClient.remove(userID);
+    // for (const channel of this.channels) {
+    //   this.channel_map.set(channel.id, channel);
+    // } // X
+    for (const user of filtered_without_user) {
+      this.hashtableClient.add(user.user, user);
+    }
     // this.users = filtered_without_user;
     // remove user keys
     // TODO: async
@@ -632,9 +693,17 @@ export class Query {
   removeFile(id: FileId) {
     if (!existsSync(this.database_files + '/' + id + '.bin')) return false;
     //remove file from channels
-    for (const channel of this.channels) {
-      channel.files = channel.files.filter((f) => f !== id);
-    }
+    Object.entries(this.hashtableChannel.hashtable).forEach(([hash, innerObject]) => {
+      for (const [key, value] of Object.entries(innerObject)) {
+        const actual_channel = this.hashtableChannel.search(key) as Channel;
+        this.hashtableChannel.remove(key);
+        actual_channel.files = actual_channel.files.filter((f) => f !== id);
+        this.hashtableChannel.add(actual_channel.id, actual_channel);
+      }
+    });
+    // for (const channel of this.channels) {
+    //   channel.files = channel.files.filter((f) => f !== id);
+    // }
     //remove file itself
     unlinkSync(this.database_files + '/' + id + '.bin');
     return true;
@@ -861,9 +930,17 @@ export class Query {
    */
   getUsersWithUsername(user_name: UserNick): User[] {
     const result: User[] = [];
-    for (const user of this.users) {
-      if (user.username && user.username.toLowerCase() === user_name.toLowerCase()) result.push(user);
-    }
+    Object.entries(this.hashtableClient.hashtable).forEach(([hash, innerObject]) => {
+      for (const [key, value] of Object.entries(innerObject)) {
+        const actual_user = this.hashtableClient.search(key) as User;
+        if (actual_user.username && actual_user.username.toLowerCase() === user_name.toLowerCase())
+          result.push(actual_user);
+      }
+    });
+    // const result: User[] = [];
+    // for (const user of this.users) {
+    //   if (user.username && user.username.toLowerCase() === user_name.toLowerCase()) result.push(user);
+    // }
     return result;
   }
 
@@ -875,9 +952,15 @@ export class Query {
   getChannelsWithName(channel_name: ChannelName): Channel[] {
     // X
     const result: Channel[] = [];
-    for (const channel of this.channels) {
-      if (channel.name.toLowerCase() === channel_name.toLowerCase()) result.push(channel);
-    }
+    Object.entries(this.hashtableChannel.hashtable).forEach(([hash, innerObject]) => {
+      for (const [key, value] of Object.entries(innerObject)) {
+        const actual_channel = this.hashtableChannel.search(key) as Channel;
+        if (actual_channel.name.toLowerCase() === channel_name.toLowerCase()) result.push(actual_channel);
+      }
+    });
+    // for (const channel of this.channels) {
+    //   if (channel.name.toLowerCase() === channel_name.toLowerCase()) result.push(channel);
+    // }
     return result;
   }
 
@@ -893,9 +976,15 @@ export class Query {
     }
     const result: Channel[] = [];
     if (users.length === 0) return result;
-    for (const channel of this.channels) {
-      if (users.every((user) => channel.users.includes(user.user))) result.push(channel);
-    }
+    Object.entries(this.hashtableChannel.hashtable).forEach(([hash, innerObject]) => {
+      for (const [key, value] of Object.entries(innerObject)) {
+        const actual_channel = this.hashtableChannel.search(key) as Channel;
+        if (users.every((user) => actual_channel.users.includes(user.user))) result.push(actual_channel);
+      }
+    });
+    // for (const channel of this.channels) {
+    //   if (users.every((user) => channel.users.includes(user.user))) result.push(channel);
+    // }
     return result;
   }
 
@@ -1008,11 +1097,25 @@ export class Query {
 
   /**
    * deletes inactive users and channels from the database
-   * @param online_users: id's off users that are currently online
+   * @param online_users: id's of users that are currently online
    */
 
   databasePurge(online_users: UserId[]) {
-    const parsedData: DatabaseClientsChannels = { channels: this.channels, clients: this.users };
+    const channel_list: Channel[] = [];
+    const user_list: User[] = [];
+    Object.entries(this.hashtableChannel.hashtable).forEach(([hash, innerObject]) => {
+      for (const [key, value] of Object.entries(innerObject)) {
+        const actual_channel = this.hashtableChannel.search(key) as Channel;
+        channel_list.push(actual_channel);
+      }
+    });
+    Object.entries(this.hashtableClient.hashtable).forEach(([hash, innerObject]) => {
+      for (const [key, value] of Object.entries(innerObject)) {
+        const actual_user = this.hashtableClient.search(key) as User;
+        user_list.push(actual_user);
+      }
+    });
+    const parsedData: DatabaseClientsChannels = { channels: channel_list, clients: user_list };
     for (const client of parsedData.clients) {
       //check if currently online
       if (online_users.includes(client.user)) {
