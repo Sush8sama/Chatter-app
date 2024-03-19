@@ -83,9 +83,10 @@ export function displayNotification(
       if (response.message.length > 20) {
         const tmp = response.message.split('$')[0];
         if (tmp !== undefined) {
-          response.message = tmp;
+          message = `You have a new message from '${tmp}'.`.padEnd(process.stdout.columns);
+        } else {
+          message = `You have a new message from '${response.message}'.`.padEnd(process.stdout.columns);
         }
-        message = `You have a new message from '${response.message}'.`.padEnd(process.stdout.columns);
       } else {
         message = `You have a new message in channel '${response.message}'.`.padEnd(process.stdout.columns);
       }
@@ -105,7 +106,6 @@ export function displayNotification(
     function: () => menu(ws),
     number: 0,
   };
-
   switch (response.goal) {
     case 'join':
     case 'leave': {
@@ -165,9 +165,9 @@ export function displayNotification(
           const users: string[] = [response.message, getUsername()].sort();
           let channel: string = '';
           for (const user of users) {
-            channel += user;
+            channel = channel + user;
           }
-          channel += 'private'.repeat(3);
+          channel = channel + 'private'.repeat(3);
           const currNumber = currNotifications.filter((option) => option.message.endsWith(response.message));
           if (currNumber.length === 0) {
             const number = 1;

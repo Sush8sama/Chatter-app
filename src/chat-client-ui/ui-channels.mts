@@ -21,6 +21,7 @@ import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { ChannelInfoSchema, ChannelResponse, View } from '../help-functions/type-parsing/protocol-types.mjs';
 import { viewAllInvites } from './ui-invites.mjs';
 import { help } from './ui-help.mjs';
+import { viewAllFriends } from './ui-friends.mjs';
 
 /**
  * menu for channels
@@ -190,7 +191,11 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
   } else if (response.goal === 'close') {
     hideCursor();
     setUserOpenChannel(undefined);
-    channels(ws);
+    if (response.message.length <= 20) {
+      channels(ws);
+    } else {
+      viewAllFriends(ws);
+    }
   } else if (response.goal === 'open' && response.isSucces) {
     if (response.message !== undefined) {
       setUserOpenChannel(response.message);
