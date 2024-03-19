@@ -204,7 +204,7 @@ export function handleChannelOptions(channel: string, ws: WebSocket) {
   const options: Option[] = [
     { label: ' Send file ', action: () => void sendFileChannel(channel, ws) },
     { label: ' Download file ', action: () => viewDownloadedFiles(channel, ws) },
-    { label: ' Lookup ', action: () => void lookup(channel, ws, false) },
+    { label: ' Lookup ', action: () => void lookup(channel, ws) },
   ];
   if (channel.length <= 20) {
     options.push({ label: ' View users ', action: () => handleViewUsers(channel, ws) });
