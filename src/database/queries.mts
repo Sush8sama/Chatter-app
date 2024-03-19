@@ -739,10 +739,10 @@ export class Query {
    */
 
   getFileSync(id: FileId): Buffer | undefined {
-      if (existsSync(this.database_files + '/' + id + '.bin')) {
-        return readFileSync(this.database_files + '/' + id + '.bin');
-      }
-      return undefined;
+    if (existsSync(this.database_files + '/' + id + '.bin')) {
+      return readFileSync(this.database_files + '/' + id + '.bin');
+    }
+    return undefined;
   }
 
   /**
