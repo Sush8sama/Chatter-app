@@ -551,6 +551,7 @@ describe('Data parser test for MessageLookupResponse', () => {
     const MessageLookupResponseObj: MessageLookupResponse = {
       array: ['string1', 'string2'],
       channel: 'channel',
+      encripted: false,
     };
     const MessageLookupResponseCommandByte = Buffer.from(
       String.fromCharCode(typeList.indexOf('MessageLookupResponse')),

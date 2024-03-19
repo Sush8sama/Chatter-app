@@ -160,6 +160,7 @@ export type MessageLookup = z.infer<typeof MessageLookup>;
 export const MessageLookupResponse = z.object({
   array: z.array(z.string()),
   channel: z.string(),
+  encripted: z.boolean(),
 });
 
 export type MessageLookupResponse = z.infer<typeof MessageLookupResponse>;

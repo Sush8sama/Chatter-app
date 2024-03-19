@@ -686,9 +686,12 @@ export function waitForUser(
         if (option === 'messages') {
           messageOptions(userInput, currChoiceLR, rl, ws);
         }
-        lastUserInput = userInput;
-        userInput = '';
-        rl.close();
+        if (option === 'lookup' && currChoiceLR === 0) {
+          rl.close();
+        } else {
+          userInput = '';
+          rl.close();
+        }
       } else if (key.name === 'backspace') {
         userInput = userInput.slice(0, -1);
         lastUserInput = userInput;
@@ -699,6 +702,9 @@ export function waitForUser(
         }
         if (option === 'dynamic') {
           currChoiceUD = 0;
+        }
+        if (option === 'lookup' && currChoiceLR === 0) {
+          userInput += key.sequence;
         }
       }
       resolve([currChoiceLR, currChoiceUD, enterPressed, lastUserInput]);
@@ -763,4 +769,12 @@ export async function showLoginError(
  */
 export function getCurrUserInput(): string {
   return userInput;
+}
+
+/**
+ * resets user input.
+ */
+
+export function resetUserInput() {
+  userInput = '';
 }
