@@ -1,20 +1,4 @@
 {
-  "clients": [
-    {
-      "user": "h.w@w.com",
-      "username": "Sush",
-      "hashed_pass": "$2a$10$63mCBGvuEypJWL6hBFXXvOKybw/pp357ZVM0OD/qdQ9HnDFvNNjC.",
-      "salt": "VpBR+VVF&wp3R:rNtFZoJ]/VS-yAJOH?",
-      "channels": [
-        "Sush",
-        "sushNotEncrypted"
-      ],
-      "friends": [],
-      "friend_requests": [],
-      "invites": [],
-      "last_seen": "Sat, 16 Mar 2024 16:51:25 GMT"
-    }
-  ],
   "channels": [
     {
       "name": "Sush",
@@ -55,6 +39,22 @@
       ],
       "files": [],
       "isEncrypted": false
+    }
+  ],
+  "clients": [
+    {
+      "user": "h.w@w.com",
+      "username": "Sush",
+      "hashed_pass": "$2a$10$63mCBGvuEypJWL6hBFXXvOKybw/pp357ZVM0OD/qdQ9HnDFvNNjC.",
+      "salt": "VpBR+VVF&wp3R:rNtFZoJ]/VS-yAJOH?",
+      "channels": [
+        "Sush",
+        "sushNotEncrypted"
+      ],
+      "friends": [],
+      "friend_requests": [],
+      "invites": [],
+      "last_seen": "Sat, 16 Mar 2024 16:51:25 GMT"
     }
   ]
 }
