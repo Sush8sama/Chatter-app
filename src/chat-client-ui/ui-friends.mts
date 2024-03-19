@@ -24,7 +24,7 @@ export function friends(list: string[], ws: WebSocket) {
   const options: Option[] = [
     { label: ' Add ', action: () => void viewAllUsersRequest(ws) },
     { label: ' Requests ', action: () => void viewAllRequests(ws) },
-    { label: ' Help ', action: () => void help('friends', ws) },
+    { label: ' Help ', action: () => void help('', 'friends', ws) },
   ];
   const escape: Option = { label: ' Back to menu ', action: () => void menu(ws) };
 

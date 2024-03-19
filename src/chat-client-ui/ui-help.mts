@@ -7,7 +7,10 @@ import { menu } from './ui-menu.mjs';
 import { channels, handleCreateChannel, viewAllChannels } from './ui-channels.mjs';
 import { viewAllFriends, viewAllRequests, viewAllUsersRequest } from './ui-friends.mjs';
 import { notifications } from './ui-notifications.mjs';
-import { viewAllInvites } from './ui-invites.mjs';
+import { getChannelFriend, viewAllInvites } from './ui-invites.mjs';
+import { sendFileChannel, viewDownloadedFiles } from './ui-files.mjs';
+import { lookup } from './ui-lookup.mjs';
+import { handleViewUsers } from './ui-messages.mjs';
 
 export interface Help {
   name: string;
@@ -17,7 +20,7 @@ export interface Help {
   action: () => void;
 }
 
-export async function help(option: string, ws: WebSocket) {
+export async function help(channelName: string, option: string, ws: WebSocket) {
   let title = '';
   let helpOptions: Help[] = [];
   let escape: Option = { label: ' Back to menu ', action: () => menu(ws) };
@@ -27,7 +30,7 @@ export async function help(option: string, ws: WebSocket) {
       {
         name: ' Channels ',
         description:
-          'Here you will see the channels you currently joined and you are able to see your pending invites, you can create new channels and join existing channels.',
+          'See the channels you currently joined and your pending invites, create new channels and join existing channels.',
         substring: [],
         page: 1,
         action: () => channels(ws),
@@ -35,14 +38,14 @@ export async function help(option: string, ws: WebSocket) {
       {
         name: ' Friends ',
         description:
-          'Here you will see your current friends and you can send private messages to them or remove them as a friend. You are also able to see your pending friend request and you can send friend requests to other users.',
+          'See your current friends and send private messages to them or remove them as a friend. See your pending friend requests and send friend requests to other users.',
         substring: [],
         page: 1,
         action: () => viewAllFriends(ws),
       },
       {
         name: ' Notifications ',
-        description: 'Here you can see all your notifications and quickly go to them or remove the notification.',
+        description: 'See all your notifications and quickly go to them or remove the notification.',
         substring: [],
         page: 1,
         action: () => notifications(ws),
@@ -55,35 +58,35 @@ export async function help(option: string, ws: WebSocket) {
     helpOptions = [
       {
         name: ' Open ',
-        description: 'Here you can open a specific channel and send messages to all the users in the channel',
+        description: 'Open a specific channel and send messages to all the users in the channel',
         substring: [],
         page: 1,
         action: () => channels(ws),
       },
       {
         name: ' Create ',
-        description: 'Here you can create a new channel',
+        description: 'Create a new channel',
         substring: [],
         page: 1,
         action: () => void handleCreateChannel(ws),
       },
       {
         name: ' Join ',
-        description: 'Here you can join an existing channel',
+        description: 'Join an existing channel',
         substring: [],
         page: 1,
         action: () => viewAllChannels(ws),
       },
       {
         name: ' Leave ',
-        description: 'Here you can leave a specific channel',
+        description: 'Leave a specific channel',
         substring: [],
         page: 1,
         action: () => channels(ws),
       },
       {
         name: ' Invites ',
-        description: 'Here you can see all the invites you have received to join specific channels',
+        description: 'See all the invites you have received to join specific channels',
         substring: [],
         page: 1,
         action: () => viewAllInvites(ws),
@@ -96,34 +99,84 @@ export async function help(option: string, ws: WebSocket) {
     helpOptions = [
       {
         name: ' Send message ',
-        description: 'Here you can send a private message to a specific friend',
+        description: 'Send a private message to a specific friend',
         substring: [],
         page: 1,
         action: () => viewAllFriends(ws),
       },
       {
         name: ' Remove ',
-        description: 'Here you can remove a friend',
+        description: 'Remove a friend',
         substring: [],
         page: 1,
         action: () => viewAllFriends(ws),
       },
       {
         name: ' Add ',
-        description: 'Here you can send a friend request to a specific user',
+        description: 'Send a friend request to a specific user',
         substring: [],
         page: 1,
         action: () => void viewAllUsersRequest(ws),
       },
       {
         name: ' Requests ',
-        description: 'Here you can view all your pending friend requests',
+        description: 'View all your pending friend requests',
         substring: [],
         page: 1,
         action: () => void viewAllRequests(ws),
       },
     ];
     escape = { label: ' Back to menu ', action: () => viewAllFriends(ws) };
+  } else if (option === 'channelOptions' || option === 'privateChannelOptions') {
+    title = 'In the channel options you can find all the extra actions you can perform in a channel:';
+    helpOptions = [
+      {
+        name: ' Send file ',
+        description:
+          'Send files (that contain only basic ASCII characters) in a channel and everyone can download that file afterwards.',
+        substring: [],
+        page: 1,
+        action: () => void sendFileChannel(channelName, ws),
+      },
+      {
+        name: ' Download file ',
+        description: 'See all the files that have been sent in this channel and download them.',
+        substring: [],
+        page: 1,
+        action: () => viewDownloadedFiles(channelName, ws),
+      },
+      {
+        name: ' Lookup ',
+        description: 'Look up certain messages sent in this channel using a time (and date).',
+        substring: [],
+        page: 1,
+        action: () => void lookup(channelName, ws),
+      },
+    ];
+    if (option === 'channelOptions') {
+      helpOptions.push({
+        name: ' View users ',
+        description: 'See all the users that have joined this channel',
+        substring: [],
+        page: 1,
+        action: () => handleViewUsers(channelName, ws),
+      });
+      helpOptions.push({
+        name: ' Invite ',
+        description: 'Invite friends to this channel',
+        substring: [],
+        page: 1,
+        action: () => getChannelFriend(channelName, ws),
+      });
+    }
+    helpOptions.push({
+      name: ' Notifications ',
+      description: 'See all your notifications and quickly go to them or remove the notification.',
+      substring: [],
+      page: 1,
+      action: () => notifications(ws),
+    });
+    escape = { label: ' Back to menu ', action: () => menu(ws) };
   }
   await createHelp(title, helpOptions, escape, ws);
 }

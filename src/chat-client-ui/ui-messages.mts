@@ -36,6 +36,7 @@ import { handleOpenChannel } from './ui-channels.mjs';
 import { menu } from './ui-menu.mjs';
 import { getChannelFriend } from './ui-invites.mjs';
 import { notifications } from './ui-notifications.mjs';
+import { help } from './ui-help.mjs';
 
 let enterPressed = false;
 
@@ -224,8 +225,12 @@ export function handleChannelOptions(channel: string, ws: WebSocket) {
   if (channel.length <= 20) {
     options.push({ label: ' View users ', action: () => handleViewUsers(channel, ws) });
     options.push({ label: ' Invite ', action: () => getChannelFriend(channel, ws) });
+    options.push({ label: ' Help ', action: () => void help(channel, 'channelOptions', ws) });
+  } else {
+    options.push({ label: ' Help ', action: () => void help(channel, 'privateChannelOptions', ws) });
   }
   options.push({ label: ' Notifications ', action: () => notifications(ws) });
+
   let escape: Option;
   if (channel !== undefined) {
     escape = { label: ' Back to channel ', action: () => handleOpenChannel(channel, ws) };
@@ -239,7 +244,7 @@ export function handleChannelOptions(channel: string, ws: WebSocket) {
 /**
  * asks server for all the users in the channel
  */
-function handleViewUsers(channel: string | undefined, ws: WebSocket) {
+export function handleViewUsers(channel: string | undefined, ws: WebSocket) {
   if (channel !== undefined) {
     const viewFriends: View = View.parse({
       view: 'users',
