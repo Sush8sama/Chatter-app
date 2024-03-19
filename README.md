@@ -1,6 +1,22 @@
-# Chatter
+# CHATTER-APP 07
 
-## CHATTER-APP 07
+This chat app was created for the course 'P&O 5'.
+
+It was developed by:
+Luna Mei Baeyens
+Joran Dams
+Lars Jacobs
+Wouter Lambrecht
+Abtin Mojarad
+Kobe Raspoet
+Yusuf Taskiran
+Hanzhe Wang
+
+The app is developed in Typescipt and is terminal based.
+
+This README gives you a quick guide on how to use our app, hope you ejoy!!
+
+## Features
 
 ### Start the server in a terminal
 
