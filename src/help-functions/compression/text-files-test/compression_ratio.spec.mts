@@ -33,38 +33,38 @@ describe('huffman encoding v1', () => {
     // }
     // console.log(avg / arr.length);
     //main();
-    const dir = __dirname;
-    const files = readdirSync(dir);
-    for (const file_path of files) {
-      if (file_path.endsWith('7.txt')) {
-        console.log(file_path);
-        const file = readFileSync(dir + '/' + file_path);
-        const encoded_v1 = encode_huffman_v1(file);
-        const encoded_v2 = encode_huffman_v2(file);
-        const encoded_LZW = encode(file);
-        raw_results.push([
-          file_path,
-          file.length,
-          encoded_v1.data.length,
-          encoded_v1.decode_information.length,
-          encoded_v2.data.length,
-          encoded_v2.decode_information.length,
-          encoded_LZW.length,
-        ]);
-        results.push([
-          file_path,
-          file.length,
-          file.length / (encoded_v1.data.length + encoded_v1.decode_information.length),
-          file.length / (encoded_v2.data.length + encoded_v2.decode_information.length),
-          file.length / encoded_LZW.length,
-          encoded_v1.decode_information.length / encoded_v2.decode_information.length,
-          encoded_v2.decode_information.length,
-        ]);
-      }
-    }
-    raw_results.sort((a, b) => a[1] - b[1]);
-    results.sort((a, b) => a[1] - b[1]);
-    console.log(results);
-    writeFileSync('./results_compression.JSON', JSON.stringify({ result: results, raw: raw_results }));
+    // const dir = __dirname;
+    // const files = readdirSync(dir);
+    // for (const file_path of files) {
+    //   if (file_path.endsWith('.txt')) {
+    //     console.log(file_path);
+    //     const file = readFileSync(dir + '/' + file_path);
+    //     const encoded_v1 = encode_huffman_v1(file);
+    //     const encoded_v2 = encode_huffman_v2(file);
+    //     const encoded_LZW = encode(file);
+    //     raw_results.push([
+    //       file_path,
+    //       file.length,
+    //       encoded_v1.data.length,
+    //       encoded_v1.decode_information.length,
+    //       encoded_v2.data.length,
+    //       encoded_v2.decode_information.length,
+    //       encoded_LZW.length,
+    //     ]);
+    //     results.push([
+    //       file_path,
+    //       file.length,
+    //       file.length / (encoded_v1.data.length + encoded_v1.decode_information.length),
+    //       file.length / (encoded_v2.data.length + encoded_v2.decode_information.length),
+    //       file.length / encoded_LZW.length,
+    //       encoded_v1.decode_information.length / encoded_v2.decode_information.length,
+    //       encoded_v2.decode_information.length,
+    //     ]);
+    //   }
+    // }
+    // raw_results.sort((a, b) => a[1] - b[1]);
+    // results.sort((a, b) => a[1] - b[1]);
+    // console.log(results);
+    //writeFileSync('./results_compression.JSON', JSON.stringify({ result: results, raw: raw_results }));
   });
 });
