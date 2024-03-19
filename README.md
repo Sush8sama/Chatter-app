@@ -22,6 +22,7 @@ Here is a quick list to get to the features you want:
 - [Channels](#channels)
 - [Channel features](#channel-features)
 - [Friends](#friends)
+- [Notifications](#notifications)
 
 ## Getting started
 
@@ -91,12 +92,52 @@ If you have a lot of channels, you can start typing the channel name, and the hu
 
 If you want to join a channel created by someone else, you can use the join feature. If there's a lot of channels, you can type the channel name to thin the list of channels and find the one you want to join.
 
-### Invites
+### View invites
 
 When you use the invite button, you will get a screen that show you all the pending invites (see later how to send invites) you have, you can choose to accept them and join the channel that way, or remove them to remove the invite from the list.
 
 ## Channel features
 
+Ater opening a channel, you'll see a screen with all the previous sent messages of that channel. Now you have two options, you can start sending messages by typing them out and pressing enter, or you can go to the option tab and use more of our channel features (they will be explained in this section).
+
+If you ever want to close the channel, you can press escape.
+
+### Message sending
+
+Every person in the channel will be assigned a color. If a persons name is white, it means they are no longer in the channel.
+
+### Send and download files
+
+The send and download feature are used to transfer files to other people in the channel. When sending a file, you need to give the file path of where the file is stored. When downloading a file, you will get a list of all the files sent over the channel. You can find the one you're looking for and download it.
+
+### Lookup
+
+With this lookup feature, you are able to find the closest message to a given time.
+
+### Invite
+
+Using the invite option, you can invite a friend (see friends on how to make those) to your current channel.
+
 ## Friends
 
-## List of Commands
+This app also alows you to have friends. In this section, we'll give a few instructions on how to handle friends.
+
+### Send a request
+
+The first step in making some friends is sending someone a friends request. To find the person you want to be your friend, you will need to select their email. By typing a bit of their email, the list of users will be filtered to give you options.
+
+### Accept or remove a request
+
+You can go to the view requests tab and see all the request you have. Here you can choose to accept the request or remove them if you don't realy want to be friends with that user.
+
+### Private message
+
+You can send a message in a private channel to a friend. By going to the friend menu and selecting the friend you want to sent something private to, a new channel will be created for just the two of you. The perfect way to gossip about other people.
+
+### Remove friens
+
+You also have the option to remove a friend, this will remove the person from your friends list.
+
+## Notifications
+
+While using the app, you will get a number of notifications to make sure you know everything you need to know. For example a new friend request, a new message in a channel you're in or an invite to your friends new channel. By using the notification screen, you will get an overview of all the notifications you missed and an easy way to handle them. So if you got a notification but don't remember from who or why, just head over to the notification center.
