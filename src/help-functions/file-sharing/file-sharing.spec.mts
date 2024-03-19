@@ -18,7 +18,7 @@ import {
   sendFile,
   stringToBytes,
 } from './file-sharing.mjs';
-import { createReadStream, existsSync, readFileSync, rmSync } from 'fs';
+import { existsSync, readFileSync, rmSync } from 'fs';
 import {
   createSeparateFiles,
   createTestDb,
@@ -67,7 +67,7 @@ const channel: Channel = {
 const fileName = 'huffman-test.txt';
 const fileName2 = 'huffman-test (1).txt';
 const testFile = './src/help-functions/compression/huffman-test.txt';
-const lzw = await encode(createReadStream(testFile));
+const lzw = encode(readFileSync(testFile));
 let uploadedFileId: string;
 
 const projectLocation = getProjectDirectory();
@@ -118,16 +118,16 @@ describe('File sharing', () => {
     }).toThrowError(new Error('parsing json failed'));
   });
 
-  it('Client sends a non existing file to the server', async () => {
+  it('Client sends a non existing file to the server', () => {
     const spy = vi.spyOn(console, 'log');
-    await sendFile(channelId, 'non-existing-file.txt', dws);
+    sendFile(channelId, 'non-existing-file.txt', dws);
     expect(spy).toHaveBeenCalledWith(`\rThe file you provided didn't meet the correct criteria.\n`);
   });
 
-  it('Client sends an existing txt file', async () => {
+  it('Client sends an existing txt file', () => {
     const spy = vi.spyOn(dws, 'send');
     try {
-      await sendFile(channelId, testFile, dws);
+      sendFile(channelId, testFile, dws);
     } catch (e) {
       null;
     }

@@ -3,7 +3,6 @@
 
 import { expect, describe, it } from 'vitest';
 import { decode_huffman, encode_huffman, frequencyTable } from './huffman-code-v2.mjs';
-import { Readable } from 'stream';
 import { readFileSync } from 'fs';
 
 describe('huffman encoding', () => {
@@ -16,27 +15,23 @@ describe('huffman encoding', () => {
     ];
     expect(frequencyTable('aaabbcd')).toEqual(result);
   });
-  it('can encode a Readable', async () => {
-    const result = await encode_huffman(Readable.from('aaabbcd'));
-    // expect(result).toEqual({
-    //   data: new Uint8Array([234, 64, 5]),
-    //   decode_information: new Uint8Array([22, 75, 29, 138, 194, 7]),
-    // });
-    expect(decode_huffman(result)).toEqual('aaabbcd');
+  it('can encode + decode a text', () => {
+    const result = encode_huffman(Buffer.from('aaabbcd'));
+    expect(decode_huffman(result).toString()).toEqual('aaabbcd');
   });
-  it('can encode and decode a single char', async () => {
+  it('can encode and decode a single char', () => {
     // const text = 'aaaaaaaa';
     const text = Array(5).join('a');
-    const encoded = await encode_huffman(Readable.from(text));
+    const encoded = encode_huffman(Buffer.from(text));
     const decoded = decode_huffman(encoded);
-    expect(decoded).toEqual(text);
+    expect(decoded.toString()).toEqual(text);
   });
 
-  it('works for a .txt file', async () => {
+  it('works for a .txt file', () => {
     const file_path = './src/help-functions/compression/huffman-test.txt';
     const file = readFileSync(file_path);
-    const encoded = await encode_huffman(Readable.from(file));
+    const encoded = encode_huffman(Buffer.from(file));
     const decoded = decode_huffman(encoded);
-    expect(decoded).toEqual(file.toString());
+    expect(decoded).toEqual(file);
   });
 });

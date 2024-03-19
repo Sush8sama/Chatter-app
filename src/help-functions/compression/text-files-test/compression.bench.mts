@@ -6,7 +6,7 @@ import { encode_huffman as encode_huffman_v1 } from '../huffman-code.mjs';
 import { encode_huffman as encode_huffman_v2 } from '../huffman-code-v2.mjs';
 import { encode } from '../lempel-ziv-welch.mjs';
 import { existsSync, readFileSync } from 'fs';
-import { Readable } from 'stream';
+
 //[7, 1, 4, 5, 9, 2, 10, 6, 3, 8]
 // --reporter=json --outputFile=./test-output.json
 
@@ -18,15 +18,20 @@ import { Readable } from 'stream';
 //   i--;
 // }
 
-describe.each([7, 1, 4, 5, 9, 2, 10, 6, 3, 8])('encoding', (d) => {
+describe.each([7, 1, 4, 5, 9, 2, 10, 6, 3])('encoding', async (d) => {
   const path = './src/help-functions/compression/text-files-test/test' + String(d) + '.txt';
-  bench(`huffman v1 ` + d, async () => {
-    await encode_huffman_v1(Readable.from(readFileSync(path)));
+  const file = readFileSync(path);
+  await new Promise((r) => setTimeout(r, 50));
+  bench(`LZW ` + d, () => {
+    encode(file);
   });
-  bench(`huffman v2 ` + d, async () => {
-    await encode_huffman_v2(Readable.from(readFileSync(path)));
+  await new Promise((r) => setTimeout(r, 10));
+  bench(`huffman v2 ` + d, () => {
+    encode_huffman_v2(file);
   });
-  bench(`LZW ` + d, async () => {
-    await encode(Readable.from(readFileSync(path)));
+  await new Promise((r) => setTimeout(r, 10));
+  bench(`huffman v1 ` + d, () => {
+    encode_huffman_v1(file);
   });
+  await new Promise((r) => setTimeout(r, 10));
 });

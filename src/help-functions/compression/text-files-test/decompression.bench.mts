@@ -17,10 +17,10 @@ while (i > 1) {
   }
   i--;
 }
-//
+
 const path = './src/help-functions/compression/text-files-test/test' + String(i) + '.txt';
-const encoded_1 = await encode_huffman_v2(Readable.from(readFileSync(path)));
-const encoded_3 = await encode(Readable.from(readFileSync(path)));
+const encoded_1 = encode_huffman_v2(readFileSync(path));
+const encoded_3 = encode(readFileSync(path));
 describe.each([i])('encoding', (d) => {
   bench(`huffman v2 ` + d, () => {
     decode_huffman_v2(encoded_1);

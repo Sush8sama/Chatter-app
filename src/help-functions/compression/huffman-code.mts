@@ -2,20 +2,21 @@
 // @date 2023-02-27
 //all methods based on: https://aquarchitect.github.io/swift-algorithm-club/Huffman%20Coding/
 
-import type { Readable } from 'stream';
+//import type { Readable } from 'stream';
 import { BitWriter, concatArray } from './huffman-classes/bitWriter.mjs';
 import { Node } from './huffman-classes/Node.mjs';
 import { BitReader } from './huffman-classes/bitReader.mjs';
 
 //USEFULL TYPES:
 
-//callbackType to receive data or error
-type CallbackType = (error: Error | null, data: string | null) => void;
 //object type of encoded message
 export type encoded_huffman_type = {
   data: Uint8Array;
   decode_information: Uint8Array;
 };
+
+//constants
+const ASCII_BITS = 7;
 
 /**
  * determine the frequencies of characters in the string
@@ -25,6 +26,9 @@ export type encoded_huffman_type = {
 export function frequencyTable(text: string): Array<[string, number]> {
   const frequencies = new Map<string, number>();
   for (const char of text) {
+    if (char.charCodeAt(0) >= 2 ** ASCII_BITS) {
+      console.error('non ascii character!');
+    }
     const count = frequencies.get(String(char));
     frequencies.set(String(char), count ? count + 1 : 1);
   }
@@ -167,120 +171,82 @@ const getCodes = (tree: Node | null, cb: (char: string, code: string) => void, c
 };
 
 /**
- * this function works very closely with encode function
- * @param readable : Readable object that needs to be encoded
- * @param callback : callback function to store the data of the readable, also an error value
- */
-function readableToString(readable: Readable, callback: CallbackType): void {
-  let data: string = '';
-  readable.setEncoding('utf8');
-
-  readable.on('data', (chunk: string) => {
-    data += chunk;
-  });
-
-  readable.on('end', () => {
-    callback(null, data);
-  });
-
-  readable.on('error', (err: Error) => {
-    callback(err, null);
-  });
-}
-
-/**
  * encodes readable object using huffman codes
- * @param text : Readable object we want to encode
- * @returns a Promise of an object with fields:
+ * @param file : buffer object we want to encode
+ * @returns an object with fields:
  * data : Uint8array with the encoded bytes, last byte is number of usefull bits in the last byte of the data
  * decode_information : serialized version of the huffman tree, last byte is number of usefull bits in last byte of the serialized tree
  * OR rejects the promise when an error occurs
  */
-export function encode_huffman(text: Readable): Promise<encoded_huffman_type> {
-  return new Promise((resolve, reject) => {
-    readableToString(text, (err, data) => {
-      if (err) {
-        console.error('Error:', err);
-        reject(err);
-      } else {
-        //check if only basic ascii characters
-        if (
-          String(data)
-            .split('')
-            .some((c) => c.charCodeAt(0) > 255)
-        ) {
-          reject('File contained non ascii characters');
-        }
-        //construct frequency table of the data
-        const charFrequencies = frequencyTable(String(data));
-        //construct the tree using the frequencies
-        const tree: Node = huffman_tree(charFrequencies)!;
-        //special case: only 1 character
-        if (tree.letter !== '') {
-          const storage_special_case = new BitWriter();
-          //letter of the special case, store at the front of the decode_information
-          const letter_binary = LetterToBits(tree.letter.charCodeAt(0));
-          for (const bit of letter_binary) {
-            storage_special_case.writeBit(bit === 1);
-          }
-          //next store the number of times the character occurs
-          const length_binary = ToBits(String(data).length);
-          for (const bit of length_binary) {
-            storage_special_case.writeBit(bit === '1');
-          }
-          //finally store the number of usefull bits in the last byte of decode_information
-          const nBits_special_case = storage_special_case.getRemainingBitCount();
-          storage_special_case.flush();
-          //convention: data only contains a zero byte
-          //            decode_information is [letter, amount, nBits] in byte form
-          resolve({
-            data: new Uint8Array([0]),
-            decode_information: concatArray(storage_special_case.data, nBits_special_case),
-          });
-        }
-        //bitWriter object to store encoded bitStream
-        const result = new BitWriter();
-        const codes: Map<string, string> = new Map(); // Map with symbols and codes
-        //generate all the bitcodes for all the characters, saved in codes map object
-        getCodes(tree, (char, code) => {
-          codes.set(char, code);
-        });
-        //iteration over all characters to encode them
-        for (const char of String(data)) {
-          const bits = String(codes.get(String(char)));
-          //write all bits to bitWriter
-          for (const bit of bits) {
-            result.writeBit(bit === '1');
-          }
-        }
-        // Keeping track of the number of valid bits in the last byte
-        const remainingBits = result.getRemainingBitCount();
-        // Complete the final byte with 0 bits to have a whole number of bytes
-        result.flush();
-        const storage = new BitWriter();
-        //serialized form of the tree in storage
-        serialize_tree(tree, storage);
-        const nBits = storage.getRemainingBitCount();
-        storage.flush();
-        let serialized_binary_tree = new Uint8Array(storage.data);
-        //number of usefull bits at the last byte is stored as a last byte of binary_tree, same for the data
-        serialized_binary_tree = concatArray(serialized_binary_tree, nBits);
-        const encoded_data = concatArray(result.getData(), remainingBits);
-        //resolve the promise
-        resolve({ data: encoded_data, decode_information: serialized_binary_tree });
-      }
-    });
+export function encode_huffman(file: Buffer): encoded_huffman_type {
+  const data = file.toString();
+  //construct frequency table of the data
+  const charFrequencies = frequencyTable(data);
+  //construct the tree using the frequencies
+  const tree: Node = huffman_tree(charFrequencies)!;
+  //special case: only 1 character
+  if (tree.letter !== '') {
+    const storage_special_case = new BitWriter();
+    //letter of the special case, store at the front of the decode_information
+    const letter_binary = LetterToBits(tree.letter.charCodeAt(0));
+    for (const bit of letter_binary) {
+      storage_special_case.writeBit(bit === 1);
+    }
+    //next store the number of times the character occurs
+    const length_binary = ToBits(data.length);
+    for (const bit of length_binary) {
+      storage_special_case.writeBit(bit === '1');
+    }
+    //finally store the number of usefull bits in the last byte of decode_information
+    const nBits_special_case = storage_special_case.getRemainingBitCount();
+    storage_special_case.flush();
+    //convention: data only contains a zero byte
+    //            decode_information is [letter, amount, nBits] in byte form
+    return {
+      data: new Uint8Array([0]),
+      decode_information: concatArray(storage_special_case.data, nBits_special_case),
+    };
+  }
+  //bitWriter object to store encoded bitStream
+  const result = new BitWriter();
+  const codes: Map<string, string> = new Map(); // Map with symbols and codes
+  //generate all the bitcodes for all the characters, saved in codes map object
+  getCodes(tree, (char, code) => {
+    codes.set(char, code);
   });
+  //iteration over all characters to encode them
+  for (const char of data) {
+    const bits = String(codes.get(char));
+    //write all bits to bitWriter
+    for (const bit of bits) {
+      result.writeBit(bit === '1');
+    }
+  }
+  // Keeping track of the number of valid bits in the last byte
+  const remainingBits = result.getRemainingBitCount();
+  // Complete the final byte with 0 bits to have a whole number of bytes
+  result.flush();
+  const storage = new BitWriter();
+  //serialized form of the tree in storage
+  serialize_tree(tree, storage);
+  const nBits = storage.getRemainingBitCount();
+  storage.flush();
+  let serialized_binary_tree = new Uint8Array(storage.data);
+  //number of usefull bits at the last byte is stored as a last byte of binary_tree, same for the data
+  serialized_binary_tree = concatArray(serialized_binary_tree, nBits);
+  const encoded_data = concatArray(result.getData(), remainingBits);
+  //resolve the promise
+  return { data: encoded_data, decode_information: serialized_binary_tree };
 }
 
 /**
- * converts numbers in range [0, 255] to binary representation, 8 bits
+ * converts numbers in range [0, 2**ASCII_BITS -1] to binary representation, 8 bits
  * @param num : input number to convert to binary
  * @returns an Array<number> with each element a 1 or a 0
  * e.g. toBits(8) = [0,0,0,0,1,0,0,0]
  */
 function LetterToBits(num: number): number[] {
-  if (num < 0 || num > 255) {
+  if (num < 0 || num >= 2 ** ASCII_BITS) {
     throw new Error('Number is out of range for 8 bits: ' + String(num));
   }
   const result: number[] = [];
@@ -322,9 +288,9 @@ function ToBits(num: number): string {
 /**
  * decode an encoded huffman message
  * @param compressed : all data from the huffman encoding, is the same as the output of the huffman encode function
- * @returns a string value with the entire decoded message
+ * @returns a buffer with the entire decoded message
  */
-export function decode_huffman(compressed: encoded_huffman_type) {
+export function decode_huffman(compressed: encoded_huffman_type): Buffer {
   let result = '';
   //check if special case with 1 character
   if (compressed.data.length === 1) {
@@ -352,7 +318,7 @@ export function decode_huffman(compressed: encoded_huffman_type) {
     for (let i = 0; i < count; i++) {
       result += letter_special_case;
     }
-    return result;
+    return Buffer.from(result);
   }
   //normal case
   //reconstruct huffman tree with the serialized tree that was transmitted
@@ -383,5 +349,5 @@ export function decode_huffman(compressed: encoded_huffman_type) {
       current_node = restored_tree;
     }
   }
-  return result;
+  return Buffer.from(result);
 }
