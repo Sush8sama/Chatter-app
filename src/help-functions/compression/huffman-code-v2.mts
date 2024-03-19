@@ -3,7 +3,6 @@
 //all methods based on: https://aquarchitect.github.io/swift-algorithm-club/Huffman%20Coding/
 // this version uses canonical huffman coding making the decode information more compact
 
-import type { Readable } from 'stream';
 import { BitWriter, concatArray } from './huffman-classes/bitWriter.mjs';
 
 //USEFULL TYPES:
@@ -31,14 +30,14 @@ export function frequencyTable(text: string): Array<[string, number]> {
     const count = frequencies.get(String(char));
     frequencies.set(String(char), count ? count + 1 : 1);
   }
-  const result = Array.from(frequencies).sort((a, b) => a[1] - b[1] || a[0].charCodeAt(0) - b[0].charCodeAt(0));
+  const result = Array.from(frequencies).sort((a, b) => a[1] - b[1]);
   return result;
 }
 
 /**
  * finds the codesizes based on frequencies
  * @param frequencies: sorted array (from low to high frequency)
- * @returns
+ * @returns a Map object mapping characters to their code size (number of bits)
  */
 function getCodesSizes(frequencies: Array<[string, number]>): Map<string, number> {
   const tree = frequencies;
@@ -64,7 +63,7 @@ function getCodesSizes(frequencies: Array<[string, number]>): Map<string, number
 }
 
 /**
- *
+ * create the canonical huffman codes
  * @param sizes : sorted array with code sizes and symbols
  * @returns Map<string (letter), string (code)> with all canonical codes, if inverted Map key and value are swapped
  */
