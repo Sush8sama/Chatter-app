@@ -36,7 +36,7 @@ export function displayChannelMenu(list: string[], ws: WebSocket) {
     { label: ' Invites ', action: () => viewAllInvites(ws) },
     { label: ' Create ', action: () => void handleCreateChannel(ws) },
     { label: ' Join ', action: () => viewAllChannels(ws) },
-    { label: ' Help ', action: () => void help('channels', ws) },
+    { label: ' Help ', action: () => void help('', 'channels', ws) },
   ];
   const escape: Option = { label: ' Back to menu ', action: () => void menu(ws) };
 

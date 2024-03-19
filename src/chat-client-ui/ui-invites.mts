@@ -9,7 +9,6 @@ import { type Option, createList, type OptionList } from './ui-utils.mjs';
 import { InviteInfo, InviteResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { channels } from './ui-channels.mjs';
-import { viewAllFriends } from './ui-friends.mjs';
 import { handleChannelOptions } from './ui-messages.mjs';
 
 /**
@@ -83,15 +82,21 @@ export function viewAllInvites(ws: WebSocket) {
 export async function displayInviteMessage(response: InviteResponse, ws: WebSocket) {
   setCursorTopLeft();
   hideCursor();
-  console.log('\r' + response.message + '\n');
-  const rlPromise = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
-  await rlPromise.question('Press enter to go back to the menu\n');
-  rlPromise.close();
-  viewAllFriends(ws);
+  if (!response.isSucces) {
+    console.log('\r' + response.message + '\n');
+    const rlPromise = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      terminal: true,
+    });
+    await rlPromise.question('Press enter to go back to the menu\n');
+    rlPromise.close();
+  }
+  if (response.goal === 'invite') {
+    handleChannelOptions(response.message, ws);
+  } else {
+    viewAllInvites(ws);
+  }
 }
 
 /**

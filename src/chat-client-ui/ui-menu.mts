@@ -18,7 +18,7 @@ export function menu(ws: WebSocket) {
     { label: ' Channels ', action: () => channels(ws) },
     { label: ' Friends ', action: () => viewAllFriends(ws) },
     { label: ' Notifications ', action: () => notifications(ws) },
-    { label: ' Help ', action: () => void help('menu', ws) },
+    { label: ' Help ', action: () => void help('', 'menu', ws) },
   ];
   const escape: Option = { label: ' Logout ', action: () => clientStop(ws) };
 
