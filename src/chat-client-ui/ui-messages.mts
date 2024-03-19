@@ -33,6 +33,7 @@ import { lookup } from './ui-lookup.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { menu } from './ui-menu.mjs';
 import { getChannelFriend } from './ui-invites.mjs';
+import { notifications } from './ui-notifications.mjs';
 
 let enterPressed = false;
 
@@ -203,10 +204,13 @@ export function handleChannelOptions(channel: string, ws: WebSocket) {
   const options: Option[] = [
     { label: ' Send file ', action: () => void sendFileChannel(channel, ws) },
     { label: ' Download file ', action: () => viewDownloadedFiles(channel, ws) },
-    { label: ' Lookup ', action: () => void lookup(channel, ws, false) },
-    { label: ' View users ', action: () => handleViewUsers(channel, ws) },
-    { label: ' Invite ', action: () => getChannelFriend(channel, ws) },
+    { label: ' Lookup ', action: () => void lookup(channel, ws) },
   ];
+  if (channel.length <= 20) {
+    options.push({ label: ' View users ', action: () => handleViewUsers(channel, ws) });
+    options.push({ label: ' Invite ', action: () => getChannelFriend(channel, ws) });
+  }
+  options.push({ label: ' Notifications ', action: () => notifications(ws) });
   let escape: Option;
   if (channel !== undefined) {
     escape = { label: ' Back to channel ', action: () => handleOpenChannel(channel, ws) };

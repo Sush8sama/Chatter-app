@@ -18,8 +18,7 @@ import {
   sendFile,
   stringToBytes,
 } from './file-sharing.mjs';
-import { encode_huffman } from '../compression/huffman-code.mjs';
-import { createReadStream, existsSync, readFileSync, rmSync } from 'fs';
+import { existsSync, readFileSync, rmSync } from 'fs';
 import {
   createSeparateFiles,
   createTestDb,
@@ -30,6 +29,7 @@ import {
 import type { User, Channel } from '../../database/interfaces.mjs';
 import { typeList, type RequestFile } from '../type-parsing/protocol-types.mjs';
 import path from 'path';
+import { encode } from '../compression/lempel-ziv-welch.mjs';
 
 const fakeURL = 'ws://fake-url-1';
 const wss = new MockWebSocketServer(fakeURL);
@@ -67,8 +67,7 @@ const channel: Channel = {
 const fileName = 'huffman-test.txt';
 const fileName2 = 'huffman-test (1).txt';
 const testFile = './src/help-functions/compression/huffman-test.txt';
-const huffman = await encode_huffman(createReadStream(testFile));
-const decodeBitLength = huffman.decode_information.length;
+const lzw = encode(readFileSync(testFile));
 let uploadedFileId: string;
 
 const projectLocation = getProjectDirectory();
@@ -100,12 +99,11 @@ describe('File sharing', () => {
   });
 
   it('Creates a byte list containing the file metadata, the file decode information and the file encoded data and parses it back', () => {
-    const bytes = createByteFormat(channelId, fileName, huffman);
-    const [fileSharing, encoded_huffman_type_res] = parseByteFormat(bytes);
+    const bytes = createByteFormat(channelId, fileName, lzw);
+    const [fileSharing, encoded_lzw] = parseByteFormat(bytes);
     expect(fileSharing.to).toEqual(channelId);
     expect(fileSharing.fileName).toEqual(fileName);
-    expect(fileSharing.decodeBitLength).toEqual(decodeBitLength);
-    expect(Buffer.compare(encoded_huffman_type_res.data, huffman.data)).toEqual(0);
+    expect(Buffer.compare(encoded_lzw, lzw)).toEqual(0);
   });
 
   it('Throws an error when the byte list is not in the correct format', () => {
@@ -120,16 +118,16 @@ describe('File sharing', () => {
     }).toThrowError(new Error('parsing json failed'));
   });
 
-  it('Client sends a non existing file to the server', async () => {
+  it('Client sends a non existing file to the server', () => {
     const spy = vi.spyOn(console, 'log');
-    await sendFile(channelId, 'non-existing-file.txt', dws);
+    sendFile(channelId, 'non-existing-file.txt', dws);
     expect(spy).toHaveBeenCalledWith(`\rThe file you provided didn't meet the correct criteria.\n`);
   });
 
-  it('Client sends an existing txt file', async () => {
+  it('Client sends an existing txt file', () => {
     const spy = vi.spyOn(dws, 'send');
     try {
-      await sendFile(channelId, testFile, dws);
+      sendFile(channelId, testFile, dws);
     } catch (e) {
       null;
     }
@@ -144,11 +142,11 @@ describe('File sharing', () => {
     expect(spy).toHaveBeenCalledWith('Could not find user');
 
     const nonExistingChannelId = 'non-existing-channel-id';
-    const wrongData = createByteFormat(nonExistingChannelId, fileName, huffman);
+    const wrongData = createByteFormat(nonExistingChannelId, fileName, lzw);
     await handleFileUpload(wrongData, chatServer, ws);
     expect(spy).toHaveBeenCalledWith('Could not save file');
 
-    const correctData = createByteFormat(channelId, fileName, huffman);
+    const correctData = createByteFormat(channelId, fileName, lzw);
     await handleFileUpload(correctData, chatServer, ws, false);
     const channel = testDb.getChannel(channelId);
     expect(channel).toBeDefined();
