@@ -30,7 +30,7 @@ export function encode(file: Buffer, max_size = MAX_CODE_SIZE): encoded_lzw_type
   for (const byte of file) {
     const char = String.fromCharCode(byte);
     if (byte >= 2 ** ASCII_BITS) {
-      console.error('non ascii character!');
+      throw new Error('non ascii character!');
     }
     next_sequence = current_sequence + char;
     if (dict.has(next_sequence)) {

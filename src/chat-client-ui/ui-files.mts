@@ -2,7 +2,7 @@
 // @date 2024-03-06
 
 import { WebSocket } from 'ws';
-import { MessageResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import { FileSharing, MessageResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { createList, type Option, type OptionList } from './ui-utils.mjs';
 import { clearScreen, hideCursor, setCursorTopLeft, showCursor } from './ui-commands.mjs';
@@ -29,6 +29,12 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
     rl.close();
     clearScreen();
     void sendFile(channel, filePath, ws);
+  }
+  if (channel !== undefined) {
+    // handleChannelOptions(channel, ws);
+    handleOpenChannel(channel, ws);
+  } else {
+    menu(ws);
   }
 }
 
@@ -67,8 +73,24 @@ export function viewDownloadedFiles(channel: string | undefined, ws: WebSocket) 
  */
 function viewAllDownloads(list: string[], channel: string, ws: WebSocket) {
   const message = 'This channel contains the following files:';
+  const fileList = list.map((file) => {
+    return JSON.parse(file) as [string, string];
+  });
+  const fileNames = fileList.map((file) => {
+    return file[1];
+  });
   const optionList: OptionList[] = [
-    { label: ' Download ', action: (chosenItem: string) => handleDownload(chosenItem, 'download', ws) },
+    {
+      label: ' Download ',
+      action: (chosenItem: string) => {
+        const fileTuple = fileList.find((file) => file[1] === chosenItem);
+        if (fileTuple !== undefined) {
+          handleDownload(fileTuple[0], 'download', ws);
+        } else {
+          console.log('Could not find file');
+        }
+      },
+    },
   ];
   const options: Option[] = [];
   let escape: Option;
@@ -77,7 +99,7 @@ function viewAllDownloads(list: string[], channel: string, ws: WebSocket) {
   } else {
     escape = { label: ' Back to menu ', action: () => menu(ws) };
   }
-  void createList(message, '', list, optionList, options, escape, ws);
+  void createList(message, '', fileNames, optionList, options, escape, ws);
 }
 
 /**
