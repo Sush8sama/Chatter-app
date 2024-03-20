@@ -15,7 +15,7 @@ import {
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import { viewAllInvites } from './ui-invites.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
-import { viewAllRequests } from './ui-friends.mjs';
+import { viewAllFriends, viewAllRequests } from './ui-friends.mjs';
 import { getUsername } from '../help-functions/login/login.mjs';
 
 export interface Notification {
@@ -123,6 +123,11 @@ export function displayNotification(
     }
     case 'add': {
       currNotification.function = () => viewAllRequests(ws);
+      currNotifications.push(currNotification);
+      break;
+    }
+    case 'accept': {
+      currNotification.function = () => viewAllFriends(ws);
       currNotifications.push(currNotification);
       break;
     }
