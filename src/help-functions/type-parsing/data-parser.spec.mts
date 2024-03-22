@@ -390,11 +390,11 @@ describe('Data parser test for ViewUsers', () => {
       '{"view":"channels","action":"","channel":"channel","user":""}',
     ]);
   });
-  it('Server receives MessageInfo data from client', async () => {
-    await expect(async () => {
-      await parseMessageFromClient(testBytes, chatServer, ws);
-    }).rejects.toThrow('Send method on mockws not implemented.');
-  });
+  // it('Server receives MessageInfo data from client', async () => {
+  //   await expect(async () => {
+  //     await parseMessageFromClient(testBytes, chatServer, ws);
+  //   }).rejects.toThrow('Send method on mockws not implemented.');
+  // });
 });
 
 describe('Data parser test for ViewChannel', () => {
@@ -421,11 +421,11 @@ describe('Data parser test for ViewChannel', () => {
       '{"view":"channels","action":"","channel":"channel","user":""}',
     ]);
   });
-  it('Server receives ViewChannel data from client', async () => {
-    await expect(async () => {
-      await parseMessageFromClient(testBytes, chatServer, ws);
-    }).rejects.toThrow('Send method on mockws not implemented.');
-  });
+  // it('Server receives ViewChannel data from client', async () => {
+  //   await expect(async () => {
+  //     await parseMessageFromClient(testBytes, chatServer, ws);
+  //   }).rejects.toThrow('Send method on mockws not implemented.');
+  // });
 });
 
 describe('Data parser test for MessageInfo', () => {

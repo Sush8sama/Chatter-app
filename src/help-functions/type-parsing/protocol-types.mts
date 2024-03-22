@@ -117,6 +117,7 @@ export const LoginResponse = z.object({
   goal: z.string(),
   success: z.boolean(),
   message: z.string(),
+  username: z.string().optional(),
   privateKey: z.string().optional(),
   iv: z.string().optional(),
 });
@@ -124,6 +125,7 @@ export type LoginResponse = z.infer<typeof LoginResponse>;
 
 export const Otk = z.object({
   email: z.string(),
+  otk: z.number().optional(),
 });
 export type Otk = z.infer<typeof Otk>;
 

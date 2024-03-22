@@ -2,13 +2,13 @@
 // @Date  2024-03-12
 
 import { sendData } from '../type-parsing/data-parser.mjs';
-import { Login, LoginResponse, Register, Salt } from '../type-parsing/protocol-types.mjs';
+import { Login, LoginResponse, Otk, Register, Salt } from '../type-parsing/protocol-types.mjs';
 import type { User } from '../../database/interfaces.mjs';
 import { Query } from '../../database/queries.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import { passwordCompare, passwordHash } from '../../password-hash/password-hash.mjs';
-import { sendVerMailEmail } from '../../send-mail/send-mail.mjs';
+import { sendCustomMailEmail } from '../../send-mail/send-mail.mjs';
 import crypto from 'crypto';
 
 export async function serverLogin(login: Login, chatServer: ChatServer, ws: IWebSocket, db: Query) {
@@ -49,35 +49,39 @@ export async function serverLogin(login: Login, chatServer: ChatServer, ws: IWeb
 }
 
 export async function serverRegister(register: Register, chatServer: ChatServer, ws: IWebSocket, db: Query) {
-  const date = new Date();
-  const time = date.toUTCString();
   const loginResponse: LoginResponse = { goal: 'register', success: false, message: '' };
-  let user: User;
   db.loadUsersAndChannels();
   if (db.getUser(register.username) !== undefined) {
     loginResponse.message = 'User already exists.';
     sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
     return;
   } else if (register.otk !== chatServer.getOtk(register.username)) {
-    loginResponse.message = 'Wrong one time password.';
-    sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
-    return;
+    rejectOtk(register, chatServer, ws);
   } else {
-    user = {
-      user: register.username,
-      username: register.nickname,
-      hashed_pass: passwordHash(register.password),
-      salt: register.salt,
-      channels: [],
-      friends: [],
-      friend_requests: [],
-      invites: [],
-      last_seen: time,
-    };
-    db.addKey(register.username, register.publicKey, 'public');
-    db.addKey(register.username, register.privateKey, 'private');
-    db.addKey(register.username, register.iv, 'iv');
+    chatServer.removeTmpReg(register.username);
+    await continueServerRegister(register, chatServer, ws, db);
   }
+}
+
+async function continueServerRegister(register: Register, chatServer: ChatServer, ws: IWebSocket, db: Query) {
+  const loginResponse: LoginResponse = { goal: 'register', success: false, message: '' };
+  const date = new Date();
+  const time = date.toUTCString();
+  db.loadUsersAndChannels();
+  const user: User = {
+    user: register.username,
+    username: register.nickname,
+    hashed_pass: passwordHash(register.password),
+    salt: register.salt,
+    channels: [],
+    friends: [],
+    friend_requests: [],
+    invites: [],
+    last_seen: time,
+  };
+  db.addKey(register.username, register.publicKey, 'public');
+  db.addKey(register.username, register.privateKey, 'private');
+  db.addKey(register.username, register.iv, 'iv');
   db.addUser(user);
   await db.saveUsersAndChannels();
   loginResponse.success = true;
@@ -89,12 +93,16 @@ export async function serverRegister(register: Register, chatServer: ChatServer,
   sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
 }
 
-export function verifyEmail(email: string, chatServer: ChatServer): void {
-  console.log('sending email');
-  console.log(email);
-  const otk: number = crypto.randomInt(100000, 999999) * 1000000; //thx wouter
-  chatServer.setOtk(email, otk);
-  sendVerMailEmail(email);
+function rejectOtk(register: Register, chatServer: ChatServer, ws: IWebSocket) {
+  const loginResponse: LoginResponse = {
+    goal: 'wrong_otk',
+    success: false,
+    username: register.username,
+    message: 'Wrong otk, please try again.',
+  };
+  chatServer.setTmpReg(register);
+  sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+  return;
 }
 
 export function getSalt(username: string, salt: string | undefined, ws: IWebSocket, db: Query): void {
@@ -107,4 +115,71 @@ export function getSalt(username: string, salt: string | undefined, ws: IWebSock
     const s: Salt = { username: username };
     sendData(JSON.stringify(s), 'Salt', ws);
   }
+}
+
+export async function verifyEmail(otkObject: Otk, chatServer: ChatServer, ws: IWebSocket, db: Query) {
+  const email = otkObject.email;
+  if (otkObject.otk !== null) {
+    if (chatServer.getTmpReg(email) === null) {
+      //otk has expired or wrong email
+      const loginResponse: LoginResponse = {
+        goal: 'expired_otk',
+        success: false,
+        message: 'Otk expired or invalid email, a new mail has been sent to: ' + email,
+      };
+      sendOtk(email, chatServer);
+      sendData(JSON.stringify(loginResponse), 'LoginRespons', ws);
+    } else {
+      //otk is present but was entered wrong
+      const register = chatServer.getTmpReg(email);
+      if (register === undefined) {
+        //error
+        const loginResponse: LoginResponse = {
+          goal: 'register',
+          success: false,
+          message: 'Unexpected error.',
+        };
+        sendData(JSON.stringify(loginResponse), 'loginResponse', ws);
+      } else {
+        // check otk
+        const otk = otkObject.otk;
+        if (otk === chatServer.getOtk(email)) {
+          // otk is correct
+          chatServer.removeTmpReg(email);
+          await continueServerRegister(register, chatServer, ws, db);
+        } else rejectOtk; //otk is wrong again
+      }
+    }
+  } else sendOtk(email, chatServer);
+}
+
+function sendOtk(email: string, chatServer: ChatServer) {
+  const otk: number = crypto.randomInt(100000, 999999); //thx wouter
+  chatServer.setOtk(email, otk);
+  sendCustomMailEmail(email, 'HeeHaw email verification', emailHtml(otk));
+}
+
+function emailHtml(otk: number): string {
+  return (
+    '<!doctype html>' +
+    '<html lang="en">' +
+    '<head>' +
+    '<meta charset="UTF-8" />' +
+    '<title>Email Example</title>' +
+    '<style>' +
+    '</style>' +
+    '</head>' +
+    '<body>' +
+    '<h1>Verify your email address</h1>' +
+    '<p>Please verify your email using the following code: ' +
+    '<br>' +
+    '<div>Your one time code is ' +
+    otk +
+    '</div>' +
+    '<br>' +
+    '<br>' +
+    '</p>' +
+    '</body>' +
+    '</html>'
+  );
 }

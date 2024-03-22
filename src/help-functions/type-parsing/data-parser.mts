@@ -46,12 +46,11 @@ import { acceptFriend, addFriend, removeFriend, removeRequest } from '../friends
 import { clientLogout } from '../../chat-message/logout.mjs';
 
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
-import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
 import { displayChannelMenu, displayChannelMessage, joinChannelUI } from '../../chat-client-ui/ui-channels.mjs';
 import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '../../chat-client-ui/ui-friends.mjs';
 import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '../../chat-client-ui/ui-invites.mjs';
-import { displayLoginMessage, startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
-import { checkSalt, continueLogin } from '../login/login.mjs';
+import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
+import { checkSalt, retryOtk } from '../login/login.mjs';
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
 import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
@@ -261,7 +260,7 @@ export async function parseMessageFromClient(
     }
     case 'Otk': {
       const parsed: Otk = Otk.parse(JSON.parse(string));
-      verifyEmail(parsed.email, chatServer);
+      await verifyEmail(parsed, chatServer, ws, db);
       return;
     }
     case 'LogoutInfo': {
@@ -343,7 +342,10 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'LoginResponse': {
       const parsed: LoginResponse = LoginResponse.parse(JSON.parse(string));
-      void displayLoginMessage(parsed, ws);
+      if (parsed.username !== undefined) {
+        console.log(parsed.message);
+        void retryOtk(parsed.username, ws);
+      } else void displayLoginMessage(parsed, ws);
       return;
     }
     case 'Salt': {

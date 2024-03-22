@@ -15,7 +15,7 @@ import {
 
 import { startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
 import { sendData } from '../type-parsing/data-parser.mjs';
-import type { Login, Register, Salt } from '../type-parsing/protocol-types.mjs';
+import type { Login, Otk, Register, Salt } from '../type-parsing/protocol-types.mjs';
 import { fastHash, fastHashSalt } from '../../password-hash/fast-password-hash.mjs';
 
 export async function login(ws: WebSocket) {
@@ -69,8 +69,6 @@ export async function register(ws: WebSocket) {
     console.log('');
     return startScreen(ws);
   }
-  verifyEmail(username, ws);
-  const otk = await askOtk();
   const rlnick = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
@@ -101,6 +99,8 @@ export async function register(ws: WebSocket) {
     console.log('Unexpected error, please try again.');
     return startScreen(ws);
   }
+  verifyEmail(username, ws);
+  const otk = await askOtk();
   const keys = generateKeyPair();
   if (keys === undefined) {
     console.log('Error generating keys, please try again.');
@@ -122,6 +122,15 @@ export async function register(ws: WebSocket) {
     iv: iv.toString('base64'),
   };
   sendData(JSON.stringify(register), 'Register', ws);
+}
+
+export async function retryOtk(email: string, ws: WebSocket) {
+  const otk: number = await askOtk();
+  const otkSend: Otk = {
+    email: email,
+    otk: otk,
+  };
+  sendData(JSON.stringify(otkSend), 'Otk', ws);
 }
 
 async function askEmail(): Promise<string> {
@@ -192,7 +201,7 @@ export async function askOtk(): Promise<number> {
     input: process.stdin,
     output: process.stdout,
   });
-  const input: string = await rl.question('You receveid an email with a One Time Key, please input it here: ');
+  const input: string = await rl.question('You received an email with a One Time Key, please input it here: ');
   rl.close();
   const otk: number = Number(input);
   if (otk < 100000 || otk > 999999) {
