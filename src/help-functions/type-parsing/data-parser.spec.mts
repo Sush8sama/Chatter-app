@@ -141,7 +141,7 @@ describe('Case tests', () => {
     const saltBytes = Buffer.concat([saltCommandByte, Buffer.from(JSON.stringify(salt))]);
     parseMessageFromServer(saltBytes, ws);
     expect(consoleSpy).toHaveBeenCalledWith(
-      'User does not exist. Please try again or register if you do not have an account yet.\n',
+      'User does not exist. Please try again or register if you do not have an account yet.',
     );
   });
   it('valid salt response on client', () => {
@@ -226,7 +226,7 @@ describe('Case tests', () => {
     }).not.toThrow();
     parseMessageFromServer(channelResponseBytes, ws);
     expect(consoleSpy).toHaveBeenCalledWith(
-      'User does not exist. Please try again or register if you do not have an account yet.\n',
+      'User does not exist. Please try again or register if you do not have an account yet.',
     );
   });
   it('viewchannel response from server', () => {
@@ -245,7 +245,7 @@ describe('Case tests', () => {
     }).not.toThrow();
     parseMessageFromServer(viewchannelResponseBytes, ws);
     expect(consoleSpy).toHaveBeenCalledWith(
-      'User does not exist. Please try again or register if you do not have an account yet.\n',
+      'User does not exist. Please try again or register if you do not have an account yet.',
     );
   });
   it('viewuser response from server', () => {
@@ -263,9 +263,7 @@ describe('Case tests', () => {
       parseMessageFromServer(viewuserResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(viewuserResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith(
-      'User does not exist. Please try again or register if you do not have an account yet.\n',
-    );
+    expect(consoleSpy).toHaveBeenCalledWith('Press enter to go back!');
   });
   it('messageResponse response from server', () => {
     const messageResponse: MessageResponse = {
@@ -283,9 +281,7 @@ describe('Case tests', () => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(messageResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith(
-      'User does not exist. Please try again or register if you do not have an account yet.\n',
-    );
+    expect(consoleSpy).toHaveBeenCalledWith('Press enter to go back!');
   });
   it('throws error when no case is found', async () => {
     await expect(async () => {

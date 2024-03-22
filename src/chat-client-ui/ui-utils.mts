@@ -16,6 +16,9 @@ import {
   setCursorBottomLeft,
 } from './ui-commands.mjs';
 import { getUserOpenChannel, setUserOpenChannel } from '../chat-client/chat-client.mjs';
+import { type Help } from './ui-help.mjs';
+import { startScreen } from './ui-startscreen.mjs';
+import { registerFunction } from '../help-functions/login/login.mjs';
 
 /**
  * keeps track of current userInput, gets resetted when user presses enter.
@@ -122,13 +125,26 @@ export function print(
   const middleColumn = Math.floor(process.stdout.columns / 2);
   const columns = Math.floor(process.stdout.columns / (options.length + 1));
 
-  const messageXpos = Math.max(0, middleColumn - Math.floor(welcomeMessage.length / 2));
-  const messageYpos = Math.max(0, middleRow - 4);
+  let messageYpos = Math.max(0, middleRow - 4);
   const escapeXpos = Math.max(0, middleColumn - Math.floor(escape.length / 2));
   const escapeYpos = process.stdout.rows - 1;
   const YPosOptions = Math.min(process.stdout.rows - 2, middleRow + 3);
 
-  printOnScreenCoördinate(messageXpos, messageYpos, getBoldMessage(welcomeMessage));
+  if (welcomeMessage.includes('$')) {
+    const splittedMessage = welcomeMessage.split('$');
+    for (const message of splittedMessage) {
+      const messageXpos = Math.max(0, middleColumn - Math.floor(message.length / 2));
+      if (messageYpos === Math.max(0, middleRow - 4)) {
+        printOnScreenCoördinate(messageXpos, messageYpos, getBoldMessage(message));
+      } else {
+        printOnScreenCoördinate(messageXpos, messageYpos, message);
+      }
+      messageYpos += 1;
+    }
+  } else {
+    const messageXpos = Math.max(0, middleColumn - Math.floor(welcomeMessage.length / 2));
+    printOnScreenCoördinate(messageXpos, messageYpos, getBoldMessage(welcomeMessage));
+  }
 
   let i = 0;
   for (const option of options) {
@@ -488,6 +504,137 @@ function printDynamicList(
 }
 
 /**
+ * Will create a dynamic list that changes when user is typing and waits until user presses enter and then call the right function
+ *
+ * @param title Welcome message for this screen
+ * @param list The list that will be chosen from
+ * @param options The options the user can choose on this screen (accept and/or remove), together with the function that will be called when this option is chosen
+ * @param escape The option to log out/exit/go back to menu, together with the function that will be called when this option is chosen
+ * @param ws Websocket
+ */
+export async function createHelp(title: string, list: Help[], escape: Option, ws: WebSocket) {
+  let enterPressed = false;
+  let currChoiceUD = 0;
+
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+
+  while (!enterPressed) {
+    printHelp(title, list, currChoiceUD, escape);
+    const newValues = await waitForUser(ws, rl, undefined, 0, currChoiceUD, 0, list.length, enterPressed);
+    currChoiceUD = newValues[1];
+    enterPressed = newValues[2];
+  }
+  if (currChoiceUD === list.length) {
+    escape.action();
+  } else {
+    const chosen = list[currChoiceUD];
+    if (chosen !== undefined) {
+      chosen.action();
+    }
+  }
+}
+
+/**
+ * Prints the dynamic list on the correct way and rescales after each keypress when necessary
+ *
+ * @param message Message for this screen
+ * @param list The list that will be printed out
+ * @param options The options (accept and/or remove) the user can choose on this screen
+ * @param escape The option to log out/exit/go back to menu
+ * @param currChoiceLR Where the user is located in terms of left and right on the screen
+ * @param currChoiceUD Where the user is located in terms of up and down on the screen
+ */
+function printHelp(message: string, list: Help[], currChoiceUD: number, escape: Option) {
+  clearScreen();
+  hideCursor();
+  const copiedList = list.map((item) => ({ ...item }));
+  let back = escape.label;
+  let availableRows = process.stdout.rows - 4;
+  const middleColumn = Math.floor(process.stdout.columns / 2);
+  let page = 0;
+
+  const messageXPos = Math.max(0, middleColumn - Math.floor(message.length / 2));
+  const messageYPos = 0;
+  const backXPos = Math.max(0, middleColumn - Math.floor(back.length / 2));
+  const backYPos = process.stdout.rows - 1;
+
+  const longestWordLength = Math.max(...copiedList.map((option) => option.name.length));
+
+  let totalPages = 1;
+  for (const helpItem of copiedList) {
+    helpItem.substring = splitString(helpItem.description, process.stdout.columns - longestWordLength - 3);
+    availableRows -= helpItem.substring.length + 1;
+    if (availableRows < 0) {
+      totalPages++;
+      helpItem.page = totalPages;
+      availableRows = process.stdout.rows - 4;
+    } else {
+      helpItem.page = totalPages;
+    }
+  }
+
+  let chosenItem;
+  if (currChoiceUD < copiedList.length) {
+    chosenItem = copiedList[currChoiceUD];
+  } else {
+    back = textWithBackgroundInColor(back, 'grey');
+    page = totalPages;
+  }
+
+  if (chosenItem !== undefined) {
+    page = chosenItem.page;
+    chosenItem.name = textWithBackgroundInColor(chosenItem.name, 'grey');
+  }
+
+  const filteredList = copiedList.filter((helpItem) => helpItem.page === page);
+  let row = 3;
+  const startDescription = longestWordLength + 3;
+
+  for (const item of filteredList) {
+    printOnScreenCoördinate(0, row, item.name);
+    for (const description of item.substring) {
+      printOnScreenCoördinate(startDescription, row, description);
+      row++;
+    }
+    row++;
+  }
+
+  const pageIndicator = `Page ${page} of ${totalPages}.`;
+  const pageXPos = Math.max(0, middleColumn - Math.floor(pageIndicator.length / 2));
+  const pageYpos = process.stdout.rows - 2;
+
+  printOnScreenCoördinate(pageXPos, pageYpos, pageIndicator);
+  printOnScreenCoördinate(backXPos, backYPos, back);
+  printOnScreenCoördinate(messageXPos, messageYPos, getBoldMessage(message));
+}
+
+function splitString(input: string, substringLength: number): string[] {
+  const substrings: string[] = [];
+  let currentSubstring: string = '';
+
+  const words: string[] = input.split(' ');
+
+  for (const word of words) {
+    if (currentSubstring.length + word.length <= substringLength) {
+      currentSubstring += (currentSubstring ? ' ' : '') + word;
+    } else {
+      substrings.push(currentSubstring);
+      currentSubstring = word;
+    }
+  }
+
+  if (currentSubstring) {
+    substrings.push(currentSubstring);
+  }
+
+  return substrings;
+}
+
+/**
  * Records all keypresses and stores it in the userInput (if it's a char) and checks if arrows or enter is pressed.
  *
  * @param ws Websocket
@@ -508,11 +655,12 @@ export function waitForUser(
   maxLR: number,
   maxUD: number,
   enterPressed: boolean,
-): Promise<[number, number, boolean]> {
+): Promise<[number, number, boolean, string]> {
   return new Promise((resolve) => {
     readline.emitKeypressEvents(process.stdin);
     process.stdin.once('keypress', (ch, key: readline.Key) => {
       enterPressed = false;
+      let lastUserInput = '';
       if (key.name === 'left') {
         if (currChoiceLR > 0) {
           currChoiceLR -= 1;
@@ -533,24 +681,27 @@ export function waitForUser(
         if (option === 'messages') {
           handleTypedMessage('close_channel', ws);
         }
-      } else if (key.sequence === '\r') {
+      } else if (key.name === 'return') {
         enterPressed = true;
-        if (option === 'messages') {
-          messageOptions(userInput, currChoiceLR, rl, ws);
-        }
+        lastUserInput = userInput;
         userInput = '';
+        if (option === 'messages') {
+          messageOptions(lastUserInput, currChoiceLR, rl, ws);
+        }
         rl.close();
-      } else if (key.sequence === '\x7F') {
+      } else if (key.name === 'backspace') {
         userInput = userInput.slice(0, -1);
+        lastUserInput = userInput;
       } else if (key.sequence !== undefined && isPrintableASCII(key.sequence)) {
         if ((option === 'messages' && currChoiceLR === 0) || option === undefined || option === 'dynamic') {
           userInput += key.sequence;
+          lastUserInput = userInput;
         }
         if (option === 'dynamic') {
           currChoiceUD = 0;
         }
       }
-      resolve([currChoiceLR, currChoiceUD, enterPressed]);
+      resolve([currChoiceLR, currChoiceUD, enterPressed, lastUserInput]);
     });
   });
 }
@@ -577,6 +728,34 @@ function messageOptions(userInput: string, currChoiceLR: number, rl: readline.In
       handleChannelOptions(channel, ws);
     }
   }
+}
+
+export async function showLoginError(
+  ws: WebSocket,
+  rl: readline.ReadLine,
+  type: string,
+  message: string,
+): Promise<undefined> {
+  let enterPressed = false;
+
+  while (!enterPressed) {
+    clearScreen();
+    setCursorTopLeft();
+    console.log(message);
+    console.log('Press enter to go back!');
+    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
+    enterPressed = newValues[2];
+  }
+
+  rl.close();
+  clearScreen();
+  setCursorTopLeft();
+  if (type === 'startscreen') {
+    startScreen(ws);
+  } else if (type === 'register') {
+    await registerFunction(ws);
+  }
+  return;
 }
 
 /**

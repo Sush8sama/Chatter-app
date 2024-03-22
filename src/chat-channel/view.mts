@@ -3,6 +3,10 @@
 
 import type { User } from '../database/interfaces.mjs';
 import type { Query } from '../database/queries.mjs';
+import {
+  parseFileSharingObjectFromByteFormat,
+  parseFileSharingStringFromByteFormat,
+} from '../help-functions/file-sharing/file-sharing.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
@@ -97,10 +101,27 @@ export function viewDownloads(viewDownloadsRequests: View, db: Query, ws: IWebSo
   db.loadUsersAndChannels();
   const channel = db.getChannel(viewDownloadsRequests.channel);
   if (channel !== undefined) {
+    const channelFileIds = channel.files;
+    const channelFileIdsWithNames: [string, string][] = channelFileIds
+      .map((fileId) => {
+        const buffer = db.getFileSync(fileId);
+        let res: [string, string];
+        if (buffer === undefined) {
+          res = [fileId, ''];
+        } else {
+          res = [fileId, parseFileSharingObjectFromByteFormat(buffer).fileName];
+        }
+        return res;
+      })
+      .filter((file) => file[1] !== '');
+    const channelFileIdsWithNamesString: string[] = channelFileIdsWithNames.map((file) => {
+      return JSON.stringify(file);
+    });
+
     const response: ViewResponse = ViewResponse.parse({
       view: 'downloads',
       action: viewDownloadsRequests.channel,
-      list: channel.files,
+      list: channelFileIdsWithNamesString,
     });
     const responseString = JSON.stringify(response);
     sendData(responseString, 'ViewResponse', ws);

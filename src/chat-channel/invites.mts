@@ -51,7 +51,7 @@ export async function inviteUser(request: InviteInfo, db: Query, ws: IWebSocket,
     await db.saveUsersAndChannels();
     response = {
       goal: 'invite',
-      message: `Succesfully sent invite to '${request.receiver}'.`,
+      message: request.channel,
       isSucces: true,
     };
     sendInviteToFriend(request, db, cs);

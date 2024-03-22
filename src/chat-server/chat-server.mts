@@ -11,6 +11,7 @@ import Debug from 'debug';
 import type { Query } from '../database/queries.mjs';
 import { getProductionDb } from '../database/db-helper.mjs';
 import { clientLogout } from '../chat-message/logout.mjs';
+import type { Register } from '../help-functions/type-parsing/protocol-types.mjs';
 const debug = Debug('chatter:ChatServer');
 
 export class ChatServer {
@@ -19,6 +20,7 @@ export class ChatServer {
   channels = new Map<ChannelId, ChannelName>();
   users = new Map<string, IWebSocket>(); // email -> ws
   otk = new Map<string, number>(); // email -> otk
+  tempRegUsers = new Map<string, Register>(); // email -> Register
   db: Query;
   isTest: boolean;
 
@@ -63,6 +65,10 @@ export class ChatServer {
     setInterval(() => {
       this.db.databasePurge(Array.from(this.users.keys()));
     }, everyDay);
+    const everyFiveMinutes = 1000 * 60 * 5;
+    setInterval(() => {
+      this.tempRegUsers.clear();
+    }, everyFiveMinutes);
   }
 
   async onServerClose() {
@@ -138,5 +144,17 @@ export class ChatServer {
 
   setOtk(email: string, otk: number) {
     this.otk.set(email, otk);
+  }
+
+  getTmpReg(email: string) {
+    return this.tempRegUsers.get(email);
+  }
+
+  setTmpReg(register: Register) {
+    this.tempRegUsers.set(register.username, register);
+  }
+
+  removeTmpReg(email: string) {
+    this.tempRegUsers.delete(email);
   }
 }

@@ -2,17 +2,26 @@
 // @date 2024-02-24
 
 import readlinePromise from 'readline/promises';
-import { clearScreen, hideCursor, setCursorBottomLeft, setCursorTopLeft, showCursor } from './ui-commands.mjs';
+import {
+  clearScreen,
+  hideCursor,
+  printOnScreenCoördinate,
+  setCursorBottomLeft,
+  setCursorTopLeft,
+  showCursor,
+} from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
 
-import { createDynamicList, createList, type Option, type OptionList } from './ui-utils.mjs';
+import { createDynamicList, createList, getCurrUserInput, type Option, type OptionList } from './ui-utils.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import { addPublicKeys, flushPublicKeys, removePublicKeys, setUserOpenChannel } from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { ChannelInfoSchema, ChannelResponse, View } from '../help-functions/type-parsing/protocol-types.mjs';
 import { viewAllInvites } from './ui-invites.mjs';
+import { help } from './ui-help.mjs';
+import { viewAllFriends } from './ui-friends.mjs';
 
 /**
  * menu for channels
@@ -28,6 +37,7 @@ export function displayChannelMenu(list: string[], ws: WebSocket) {
     { label: ' Invites ', action: () => viewAllInvites(ws) },
     { label: ' Create ', action: () => void handleCreateChannel(ws) },
     { label: ' Join ', action: () => viewAllChannels(ws) },
+    { label: ' Help ', action: () => void help('', 'channels', ws) },
   ];
   const escape: Option = { label: ' Back to menu ', action: () => void menu(ws) };
 
@@ -65,7 +75,7 @@ export function handleOpenChannel(channel: string, ws: WebSocket) {
 /**
  * asks the name of the channel the user wants to create
  */
-async function handleCreateChannel(ws: WebSocket) {
+export async function handleCreateChannel(ws: WebSocket) {
   setCursorTopLeft();
   const rl = readlinePromise.createInterface({
     input: process.stdin,
@@ -83,7 +93,7 @@ async function handleCreateChannel(ws: WebSocket) {
       user: '',
       action: 'create',
     });
-    const isEncrypted = await rl.question('Do you want to encrypt the channel? (y/n): ');
+    const isEncrypted = await rl.question('Do you want to encrypt the channel (end-to-end)? (y/n): ');
     if (isEncrypted === 'y') {
       channel.action = 'create_encrypted';
     }
@@ -93,7 +103,7 @@ async function handleCreateChannel(ws: WebSocket) {
   }
 }
 
-function viewAllChannels(ws: WebSocket) {
+export function viewAllChannels(ws: WebSocket) {
   const view: View = View.parse({
     view: 'allChannels',
     action: 'allChannels',
@@ -181,23 +191,34 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
   } else if (response.goal === 'close') {
     hideCursor();
     setUserOpenChannel(undefined);
-    channels(ws);
-  } else if (response.goal === 'open') {
+    if (response.message.length <= 20) {
+      channels(ws);
+    } else {
+      viewAllFriends(ws);
+    }
+  } else if (response.goal === 'open' && response.isSucces) {
     if (response.message !== undefined) {
-      const tmp = response.message.split(' ').pop();
-      if (tmp !== undefined && response.message.split(' ')[0] !== 'Failed') {
-        setUserOpenChannel(tmp.slice(1, tmp.length - 2));
-
-        flushPublicKeys();
-        if (response.data !== undefined && response.data !== null) {
-          // TODO: zod?
-          const publicKeys = JSON.parse(response.data) as Map<string, string>;
-          addPublicKeys(publicKeys);
-        }
+      setUserOpenChannel(response.message);
+      flushPublicKeys();
+      if (response.data !== undefined && response.data !== null) {
+        // TODO: zod?
+        const publicKeys = JSON.parse(response.data) as Map<string, string>;
+        addPublicKeys(publicKeys);
       }
     }
     process.stdout.write(printUserOpenChannel());
     void sendMessages(ws);
+  } else if (response.goal === 'join' || response.goal === 'leave') {
+    const options = '|   Options  ';
+    printOnScreenCoördinate(
+      0,
+      process.stdout.rows - 1,
+      '\r' + '\n' + response.message.padEnd(process.stdout.columns) + '\n',
+    );
+    console.log('');
+    printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
+    setCursorBottomLeft();
+    process.stdout.write(printUserOpenChannel() + getCurrUserInput());
   } else {
     menu(ws);
   }

@@ -48,9 +48,15 @@ import { clientLogout } from '../../chat-message/logout.mjs';
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
 import { displayChannelMenu, displayChannelMessage, joinChannelUI } from '../../chat-client-ui/ui-channels.mjs';
 import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '../../chat-client-ui/ui-friends.mjs';
+
 import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '../../chat-client-ui/ui-invites.mjs';
 import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
+<<<<<<< HEAD
 import { checkSalt, retryOtk } from '../login/login.mjs';
+=======
+import { continueLogin, getUsername, invalidEmail } from '../login/login.mjs';
+
+>>>>>>> main
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
 import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
@@ -350,12 +356,21 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'Salt': {
       const parsed: Salt = Salt.parse(JSON.parse(string));
+<<<<<<< HEAD
       checkSalt(parsed.username, parsed.salt, ws);
       return;
+=======
+      if (parsed.salt !== undefined) {
+        void continueLogin(parsed.username, parsed.salt, ws);
+      } else {
+        void invalidEmail(ws);
+      }
+      break;
+>>>>>>> main
     }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
-      if (parsed.goal === 'join' || parsed.goal === 'leave') {
+      if ((parsed.goal === 'join' || parsed.goal === 'leave') && getUserOpenChannel() === undefined) {
         displayNotification(parsed, ws);
         if (parsed.data !== undefined && parsed.data !== null) {
           // TODO: zod?
@@ -422,6 +437,18 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
         (getUserOpenChannel() === undefined || getUserOpenChannel() !== parsed.channel) &&
         parsed.goal.includes('show:0:')
       ) {
+        if (parsed.channel.length > 20) {
+          const tmp = parsed.channel.split('privateprivateprivate')[0];
+          if (tmp !== undefined) {
+            let tmp2 = tmp.split(getUsername())[0];
+            if (tmp2 === '') {
+              tmp2 = tmp.split(getUsername())[1];
+            }
+            if (tmp2 !== undefined) {
+              parsed.channel = (tmp2 + '$').padEnd(21, ' ');
+            }
+          }
+        }
         parsed.message = parsed.channel;
         displayNotification(parsed, ws);
       } else if (
