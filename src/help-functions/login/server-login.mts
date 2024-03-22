@@ -100,7 +100,7 @@ function rejectOtk(register: Register, chatServer: ChatServer, ws: IWebSocket) {
     username: register.username,
     message: 'Wrong otk, please try again.',
   };
-  chatServer.setTmpReg(register);
+  chatServer.addTmpReg(register);
   sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
   return;
 }

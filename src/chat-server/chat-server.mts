@@ -150,7 +150,7 @@ export class ChatServer {
     return this.tempRegUsers.get(email);
   }
 
-  setTmpReg(register: Register) {
+  addTmpReg(register: Register) {
     this.tempRegUsers.set(register.username, register);
   }
 

@@ -51,12 +51,8 @@ import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '.
 
 import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '../../chat-client-ui/ui-invites.mjs';
 import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
-<<<<<<< HEAD
-import { checkSalt, retryOtk } from '../login/login.mjs';
-=======
-import { continueLogin, getUsername, invalidEmail } from '../login/login.mjs';
+import { continueLogin, getUsername, invalidEmail, retryOtk } from '../login/login.mjs';
 
->>>>>>> main
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
 import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
@@ -356,17 +352,12 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'Salt': {
       const parsed: Salt = Salt.parse(JSON.parse(string));
-<<<<<<< HEAD
-      checkSalt(parsed.username, parsed.salt, ws);
-      return;
-=======
       if (parsed.salt !== undefined) {
         void continueLogin(parsed.username, parsed.salt, ws);
       } else {
         void invalidEmail(ws);
       }
       break;
->>>>>>> main
     }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
