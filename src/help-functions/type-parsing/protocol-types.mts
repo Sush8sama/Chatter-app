@@ -152,7 +152,7 @@ export const ChannelResponse = z.object({
 export type ChannelResponse = z.infer<typeof ChannelResponse>;
 
 export const MessageLookup = z.object({
-  time: z.string(),
+  time: z.array(z.number()),
   channel: z.string(),
 });
 export type MessageLookup = z.infer<typeof MessageLookup>;
@@ -160,6 +160,7 @@ export type MessageLookup = z.infer<typeof MessageLookup>;
 export const MessageLookupResponse = z.object({
   array: z.array(z.string()),
   channel: z.string(),
+  encripted: z.boolean(),
 });
 
 export type MessageLookupResponse = z.infer<typeof MessageLookupResponse>;
