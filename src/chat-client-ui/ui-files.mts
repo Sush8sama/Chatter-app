@@ -2,13 +2,12 @@
 // @date 2024-03-06
 
 import { WebSocket } from 'ws';
-import { FileSharing, MessageResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import { MessageResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { createList, type Option, type OptionList } from './ui-utils.mjs';
 import { clearScreen, hideCursor, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import * as readline from 'readline/promises';
 import { channels, handleOpenChannel } from './ui-channels.mjs';
-import { menu } from './ui-menu.mjs';
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
 import { handleChannelOptions } from './ui-messages.mjs';
 
@@ -19,6 +18,7 @@ let currChannel: string | undefined = '';
  */
 export async function sendFileChannel(channel: string | undefined, ws: WebSocket) {
   showCursor();
+  let isSucces = false;
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
@@ -30,12 +30,14 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
   } else if (channel !== undefined) {
     rl.close();
     clearScreen();
-    void sendFile(channel, filePath, ws);
+    isSucces = sendFile(channel, filePath, ws);
   }
-  if (channel !== undefined) {
-    handleOpenChannel(channel, ws);
-  } else {
-    channels(ws);
+  if (isSucces) {
+    if (channel !== undefined) {
+      handleOpenChannel(channel, ws);
+    } else {
+      channels(ws);
+    }
   }
 }
 
