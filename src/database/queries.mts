@@ -70,17 +70,22 @@ export class Query {
     return true;
   }
 
+  // async saveUsersAndChannels(): Promise<boolean> {
+  //   return new Promise((resolve, reject) => {
+  //     const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
+  //     writeFile(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8', (err) => {
+  //       if (err) {
+  //         reject(err);
+  //       } else {
+  //         resolve(true);
+  //       }
+  //     });
+  //   });
+  // }
   async saveUsersAndChannels(): Promise<boolean> {
-    return new Promise((resolve, reject) => {
-      const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
-      writeFile(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8', (err) => {
-        if (err) {
-          reject(err);
-        } else {
-          resolve(true);
-        }
-      });
-    });
+    const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
+    writeFileSync(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8');
+    return Promise.resolve(true);
   }
 
   /**
