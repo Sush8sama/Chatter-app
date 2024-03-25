@@ -10,7 +10,7 @@
 // 4. Server sends the file to the client
 // 5. Client decodes the file and saves it to disk
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import type { WebSocket } from 'ws';
 import path from 'path';
 import type { ChannelId } from '../../protocol/proto.mjs';
@@ -118,9 +118,7 @@ export function parseByteFormat(byteFormat: Uint8Array): [FileSharing, encoded_l
  * Client side function. Send a file compressed with Lempel-Ziv_Welch coding to the server.
  */
 export function sendFile(channelId: ChannelId, filePath: string, ws: WebSocket): boolean {
-  // check if file exists
-  const exists = existsSync(filePath);
-  if (!exists) {
+  if (!existsSync(filePath) || statSync(filePath).isDirectory()) {
     void displaySendError(channelId, ws);
     return false;
   }
