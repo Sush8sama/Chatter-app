@@ -1,6 +1,6 @@
 import { stringHash } from '../stringhash/stringhash.mjs';
 import murmurHash3 from 'murmurhash';
-import type { User } from './interfaces.mjs';
+import type { Message, User } from './interfaces.mjs';
 import type { Channel } from './interfaces.mjs';
 import { debug } from 'console';
 
@@ -35,7 +35,7 @@ export class HashIndexObject {
     this.hashtable[hash]![key] = value;
   }
 
-  search(key: string): User | Channel | undefined {
+  search(key: string): User | Channel | Message[] | undefined {
     const hash = this.calculateHash(key);
     if (
       Object.prototype.hasOwnProperty.call(this.hashtable, hash) &&
