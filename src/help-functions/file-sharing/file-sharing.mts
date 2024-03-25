@@ -121,6 +121,7 @@ export function sendFile(channelId: ChannelId, filePath: string, ws: WebSocket):
   // check if file exists
   const exists = existsSync(filePath);
   if (!exists) {
+    void displaySendError(channelId, ws);
     return false;
   }
   const fileName = path.basename(filePath);
