@@ -102,7 +102,7 @@ function handleLookupCommand(timePromptSplit: Array<string>, ws: WebSocket, chan
  * final display of the lookup function.
  */
 export async function displayLookupMessages(parsed: MessageLookupResponse, ws: WebSocket) {
-  if (parsed.encripted) {
+  if (parsed.isEncrypted) {
     const decryptArray = [];
     for (const str of parsed.array) {
       const strSplit = str.split(' CET > ');

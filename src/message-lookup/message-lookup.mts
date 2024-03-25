@@ -204,28 +204,38 @@ export async function messageLookupWithDB(
   const result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
   const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));
 
-  let encripted: boolean = false;
-  if (db.getChannel(channelId)?.isEncrypted) {
-    encripted = true;
-  }
+  // let encripted: boolean = false;
+  // if (db.getChannel(channelId)?.isEncrypted) {
+  //   encripted = true;
+  // }
+  const isEncrypted = db.getChannel(channelId)?.isEncrypted === true;
 
   const filteredArray = resultArray.filter((message) => message);
-  const lastArray = new Array(filteredArray.length);
+  // const lastArray = new Array(filteredArray.length);
+  const lastArray = new Array<string>();
 
   let i: number = 0;
   let date;
   while (i < filteredArray.length) {
-    if (encripted) {
-      date = new Date(filteredArray[i]!.time);
-      const string = date.toLocaleString('en-BE', { timeStyle: 'long', dateStyle: 'medium' });
-      lastArray[i] = filteredArray[i]!.sender + ' ~ ' + string + ' > ' + filteredArray[i]!.msg[0]![1];
-      i++;
+    date = new Date(filteredArray[i]!.time);
+    const string = date.toLocaleString('en-BE', { timeStyle: 'long', dateStyle: 'medium' });
+    const message = filteredArray[i]!;
+    let msg: string;
+    if (isEncrypted && typeof message.msg !== 'string') {
+      const encryptedMsg: string | undefined = message.msg.find(
+        (element: [string, string]) => element[0] === user,
+      )?.[1];
+      if (encryptedMsg === undefined) {
+        i++;
+        continue;
+      }
+      msg = encryptedMsg;
     } else {
-      date = new Date(filteredArray[i]!.time);
-      const string = date.toLocaleString('en-BE', { timeStyle: 'long', dateStyle: 'medium' });
-      lastArray[i] = filteredArray[i]!.sender + ' ~ ' + string + ' > ' + (filteredArray[i]!.msg as string);
-      i++;
+      msg = message.msg as string;
     }
+    // lastArray[i] = message.sender + ' ~ ' + string + ' > ' + msg;
+    i++;
+    lastArray.push(message.sender + ' ~ ' + string + ' > ' + msg);
   }
   // if (encripted) {
   //   lastArray = filteredArray.map((message) => message!.sender + ' ~ ' + message!.time + ' > ' + message!.msg[0]![1]);
@@ -238,7 +248,7 @@ export async function messageLookupWithDB(
   const response: MessageLookupResponse = MessageLookupResponse.parse({
     array: lastArray,
     channel: channelId,
-    encripted: encripted,
+    isEncrypted: isEncrypted,
   });
 
   const responsestr = JSON.stringify(response, null);
