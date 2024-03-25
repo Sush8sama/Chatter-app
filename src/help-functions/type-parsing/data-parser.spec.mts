@@ -523,7 +523,7 @@ describe('Data parser test for ChannelResponse', () => {
 
 describe('Data parser test for MessageLookup', () => {
   const MessageLookupobj: MessageLookup = {
-    time: 'time',
+    time: [0],
     channel: 'channel',
   };
   const objectString = JSON.stringify(MessageLookupobj);
@@ -539,7 +539,7 @@ describe('Data parser test for MessageLookup', () => {
   });
   it('Processes raw data and separates the type and message', () => {
     const result = preParseMessage(testBytes);
-    expect([result[0], bytesToString(result[1])]).toEqual(['MessageLookup', '{"time":"time","channel":"channel"}']);
+    expect([result[0], bytesToString(result[1])]).toEqual(['MessageLookup', '{"time":[0],"channel":"channel"}']);
   });
   it('Server receives MessageInfo data from client', async () => {
     await expect(parseMessageFromClient(testBytes, chatServer, ws)).resolves.not.toThrow();
@@ -551,6 +551,7 @@ describe('Data parser test for MessageLookupResponse', () => {
     const MessageLookupResponseObj: MessageLookupResponse = {
       array: ['string1', 'string2'],
       channel: 'channel',
+      encripted: false,
     };
     const MessageLookupResponseCommandByte = Buffer.from(
       String.fromCharCode(typeList.indexOf('MessageLookupResponse')),

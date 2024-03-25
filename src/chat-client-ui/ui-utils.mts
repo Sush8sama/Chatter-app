@@ -683,12 +683,16 @@ export function waitForUser(
         }
       } else if (key.name === 'return') {
         enterPressed = true;
-        lastUserInput = userInput;
-        userInput = '';
-        if (option === 'messages') {
-          messageOptions(lastUserInput, currChoiceLR, rl, ws);
+        if (option === 'lookup' && currChoiceLR === 0) {
+          rl.close();
+        } else {
+          lastUserInput = userInput;
+          userInput = '';
+          if (option === 'messages') {
+            messageOptions(lastUserInput, currChoiceLR, rl, ws);
+          }
+          rl.close();
         }
-        rl.close();
       } else if (key.name === 'backspace') {
         userInput = userInput.slice(0, -1);
         lastUserInput = userInput;
@@ -699,6 +703,9 @@ export function waitForUser(
         }
         if (option === 'dynamic') {
           currChoiceUD = 0;
+        }
+        if (option === 'lookup' && currChoiceLR === 0) {
+          userInput += key.sequence;
         }
       }
       resolve([currChoiceLR, currChoiceUD, enterPressed, lastUserInput]);
@@ -763,4 +770,8 @@ export async function showLoginError(
  */
 export function getCurrUserInput(): string {
   return userInput;
+}
+
+export function resetUserInput() {
+  userInput = '';
 }

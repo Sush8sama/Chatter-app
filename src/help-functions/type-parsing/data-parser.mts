@@ -294,7 +294,7 @@ export async function parseMessageFromClient(
           await addFriend(friend, db, ws, chatServer);
           break;
         case 'accept':
-          await acceptFriend(friend, db, ws);
+          await acceptFriend(friend, db, ws, chatServer);
           break;
         case 'remove':
           await removeFriend(friend, db, ws);
@@ -461,7 +461,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));
-      if (parsed.goal === 'add') {
+      if (parsed.goal === 'add' || parsed.goal === 'accept') {
         displayNotification(parsed, ws);
       } else {
         void displayFriendMessage(parsed, ws);

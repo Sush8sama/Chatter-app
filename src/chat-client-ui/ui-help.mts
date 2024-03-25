@@ -150,7 +150,7 @@ export async function help(channelName: string, option: string, ws: WebSocket) {
         description: 'Look up certain messages sent in this channel using a time (and date).',
         substring: [],
         page: 1,
-        action: () => void lookup(channelName, ws),
+        action: () => void lookup(channelName, ws, false),
       },
     ];
     if (option === 'channelOptions') {
