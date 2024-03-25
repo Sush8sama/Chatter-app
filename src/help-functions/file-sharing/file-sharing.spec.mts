@@ -124,6 +124,12 @@ describe('File sharing', () => {
     expect(spy).toHaveBeenCalledWith(`\rThe file you provided didn't meet the correct criteria.\n`);
   });
 
+  it('Client tries to sends a directory to the server', () => {
+    const spy = vi.spyOn(console, 'log');
+    sendFile(channelId, testDir, dws);
+    expect(spy).toHaveBeenCalledWith(`\rThe file you provided didn't meet the correct criteria.\n`);
+  });
+
   it('Client sends an existing txt file', () => {
     const spy = vi.spyOn(dws, 'send');
     try {

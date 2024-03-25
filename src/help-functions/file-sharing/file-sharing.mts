@@ -10,7 +10,7 @@
 // 4. Server sends the file to the client
 // 5. Client decodes the file and saves it to disk
 
-import { existsSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import type { WebSocket } from 'ws';
 import path from 'path';
 import type { ChannelId } from '../../protocol/proto.mjs';
@@ -122,6 +122,11 @@ export function sendFile(channelId: ChannelId, filePath: string, ws: WebSocket) 
   const exists = existsSync(filePath);
   if (!exists) {
     void displaySendError(channelId, 'Could not open file', ws);
+    return;
+  }
+  const isDirectory = statSync(filePath).isDirectory();
+  if (isDirectory) {
+    void displaySendError(channelId, 'Cannot send a directory, filepath should be a file', ws);
     return;
   }
   const fileName = path.basename(filePath);
