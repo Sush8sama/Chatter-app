@@ -118,14 +118,7 @@ export function parseByteFormat(byteFormat: Uint8Array): [FileSharing, encoded_l
  * Client side function. Send a file compressed with Lempel-Ziv_Welch coding to the server.
  */
 export function sendFile(channelId: ChannelId, filePath: string, ws: WebSocket): boolean {
-  // check if file exists
-  const exists = existsSync(filePath);
-  if (!exists) {
-    void displaySendError(channelId, ws);
-    return false;
-  }
-  const isDirectory = statSync(filePath).isDirectory();
-  if (isDirectory) {
+  if (!existsSync(filePath) || statSync(filePath).isDirectory()) {
     void displaySendError(channelId, ws);
     return false;
   }
