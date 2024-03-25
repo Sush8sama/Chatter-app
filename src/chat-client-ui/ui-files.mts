@@ -31,6 +31,7 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
   } else if (channel !== undefined) {
     rl.close();
     clearScreen();
+    console.log('\rYour file is being processed...\n');
     isSucces = sendFile(channel, filePath, ws);
   }
   if (isSucces) {
