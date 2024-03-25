@@ -145,7 +145,7 @@ describe('Friends test', async () => {
       receiver: 'user4',
       action: 'accept',
     };
-    await acceptFriend(friendRequest, db, ws);
+    await acceptFriend(friendRequest, db, ws, cs);
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
     const updatedUser3 = db.getUser(user3.user);
@@ -165,7 +165,7 @@ describe('Friends test', async () => {
       receiver: user3.user,
       action: 'accept',
     };
-    await acceptFriend(friendRequest, db, ws);
+    await acceptFriend(friendRequest, db, ws, cs);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
@@ -186,7 +186,7 @@ describe('Friends test', async () => {
       receiver: user1.user,
       action: 'accept',
     };
-    await acceptFriend(friendRequest, db, ws);
+    await acceptFriend(friendRequest, db, ws, cs);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);

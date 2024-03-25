@@ -59,7 +59,7 @@ export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, 
   }
 }
 
-export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket) {
+export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
@@ -89,6 +89,7 @@ export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocke
         message: `You and '${request.receiver}' are now friends.`,
         isSucces: true,
       };
+      sendToFriend(request, db, cs);
       sendData(JSON.stringify(response), 'FriendResponse', ws);
     }
   }
@@ -168,17 +169,30 @@ export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSock
 
 function sendToFriend(request: FriendInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
+  let response: FriendResponse;
   if (request.action === 'add') {
     const message = `'${request.sender}' sent you a friend request.`;
-
-    const response: FriendResponse = {
+    response = {
       goal: 'add',
       message: message,
       isSucces: true,
     };
-    const client_ws = chatServer.getUserById(request.receiver);
-    if (client_ws !== undefined) {
-      sendData(JSON.stringify(response), 'FriendResponse', client_ws);
-    }
+  } else if (request.action === 'accept') {
+    const message = `'${request.sender}' accepted your friend request.`;
+    response = {
+      goal: 'accept',
+      message: message,
+      isSucces: true,
+    };
+  } else {
+    response = {
+      goal: '',
+      message: '',
+      isSucces: false,
+    };
+  }
+  const client_ws = chatServer.getUserById(request.receiver);
+  if (client_ws !== undefined) {
+    sendData(JSON.stringify(response), 'FriendResponse', client_ws);
   }
 }
