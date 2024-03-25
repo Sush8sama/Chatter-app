@@ -126,8 +126,8 @@ export function sendFile(channelId: ChannelId, filePath: string, ws: WebSocket):
   }
   const isDirectory = statSync(filePath).isDirectory();
   if (isDirectory) {
-    void displaySendError(channelId, 'Cannot send a directory, filepath should be a file', ws);
-    return;
+    void displaySendError(channelId, ws);
+    return false;
   }
   const fileName = path.basename(filePath);
   const fileBuffer = readFileSync(filePath);
