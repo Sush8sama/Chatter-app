@@ -10,6 +10,7 @@ import * as readline from 'readline/promises';
 import { channels, handleOpenChannel } from './ui-channels.mjs';
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
 import { handleChannelOptions } from './ui-messages.mjs';
+import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
 
 let currChannel: string | undefined = '';
 
@@ -38,7 +39,7 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
     } else {
       channels(ws);
     }
-  } else {
+  } else if (getUserOpenChannel() !== undefined) {
     if (channel !== undefined) {
       await displaySendError(channel, ws);
     }
