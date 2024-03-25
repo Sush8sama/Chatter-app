@@ -38,18 +38,23 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
     } else {
       channels(ws);
     }
+  } else {
+    if (channel !== undefined) {
+      await displaySendError(channel, ws);
+    }
   }
 }
 
 /**
  * displays error message if file or filepath is not correct
  */
-export async function displaySendError(channel: string, msg: string, ws: WebSocket) {
+export async function displaySendError(channel: string, ws: WebSocket) {
   const rlPromise = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
     terminal: true,
   });
+  hideCursor();
   console.log(`\rThe file you provided didn't meet the correct criteria.\n`);
   await rlPromise.question('Press enter to go back to the channel\n');
   rlPromise.close();
