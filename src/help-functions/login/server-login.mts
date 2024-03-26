@@ -119,13 +119,17 @@ export function getSalt(username: string, salt: string | undefined, ws: IWebSock
 
 export async function verifyEmail(otkObject: Otk, chatServer: ChatServer, ws: IWebSocket, db: Query) {
   const email = otkObject.email;
-  if (otkObject.otk !== null) {
-    if (chatServer.getTmpReg(email) === null) {
+  if (otkObject.otk === undefined) {
+    sendOtk(email, chatServer);
+  } else {
+    if (chatServer.getTmpReg(email) === undefined) {
+      console.log('no tmp reg');
       //otk has expired or wrong email
       const loginResponse: LoginResponse = {
         goal: 'expired_otk',
         success: false,
         message: 'Otk expired or invalid email, a new mail has been sent to: ' + email,
+        username: email,
       };
       sendOtk(email, chatServer);
       sendData(JSON.stringify(loginResponse), 'LoginRespons', ws);
@@ -133,13 +137,14 @@ export async function verifyEmail(otkObject: Otk, chatServer: ChatServer, ws: IW
       //otk is present but was entered wrong
       const register = chatServer.getTmpReg(email);
       if (register === undefined) {
+        console.log('register is undefined');
         //error
         const loginResponse: LoginResponse = {
           goal: 'register',
           success: false,
           message: 'Unexpected error.',
         };
-        sendData(JSON.stringify(loginResponse), 'loginResponse', ws);
+        sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
       } else {
         // check otk
         const otk = otkObject.otk;
@@ -150,7 +155,7 @@ export async function verifyEmail(otkObject: Otk, chatServer: ChatServer, ws: IW
         } else rejectOtk; //otk is wrong again
       }
     }
-  } else sendOtk(email, chatServer);
+  }
 }
 
 function sendOtk(email: string, chatServer: ChatServer) {
@@ -166,19 +171,15 @@ function emailHtml(otk: number): string {
     '<head>' +
     '<meta charset="UTF-8" />' +
     '<title>Email Example</title>' +
-    '<style>' +
     '</style>' +
     '</head>' +
     '<body>' +
     '<h1>Verify your email address</h1>' +
-    '<p>Please verify your email using the following code: ' +
+    '<p>Please verify your email using the following code:</p>' +
+    '<div style="font-size: larger;">' +
     '<br>' +
-    '<div>Your one time code is ' +
     otk +
     '</div>' +
-    '<br>' +
-    '<br>' +
-    '</p>' +
     '</body>' +
     '</html>'
   );

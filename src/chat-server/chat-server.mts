@@ -151,6 +151,9 @@ export class ChatServer {
   }
 
   addTmpReg(register: Register) {
+    if (this.tempRegUsers.has(register.username)) {
+      return;
+    }
     this.tempRegUsers.set(register.username, register);
   }
 
