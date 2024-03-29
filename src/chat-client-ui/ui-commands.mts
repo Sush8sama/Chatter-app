@@ -9,6 +9,13 @@ export function clearScreen() {
 }
 
 /**
+ * @param y y coördinate of line that has to be cleared
+ */
+export function clearLine(y: number) {
+  printOnScreenCoördinate(0, y, ' '.repeat(process.stdout.columns));
+}
+
+/**
  * Hides the cursor
  */
 export function hideCursor() {

@@ -12,6 +12,7 @@ import {
   createReadline,
 } from './ui-utils.mjs';
 import {
+  clearLine,
   clearScreen,
   getBoldMessage,
   getItalicMessage,
@@ -93,7 +94,7 @@ function printRows(currChoiceLR: number) {
       printOnScreenCoördinate(printUserOpenChannel().length + 1, process.stdout.rows, row);
       printOnScreenCoördinate(0, process.stdout.rows, printUserOpenChannel());
     } else {
-      printOnScreenCoördinate(0, process.stdout.rows, ' '.repeat(process.stdout.columns));
+      clearLine(process.stdout.rows);
       printOnScreenCoördinate(process.stdout.columns - length - 2, process.stdout.rows, '| ' + options);
       printOnScreenCoördinate(0, process.stdout.rows, printUserOpenChannel() + getCurrUserInput());
     }
@@ -110,8 +111,8 @@ function printRows(currChoiceLR: number) {
       } else {
         row = getCurrUserInput().slice(begin, end);
       }
-      printOnScreenCoördinate(0, process.stdout.rows - numberOfRows, ' '.repeat(process.stdout.columns));
-      printOnScreenCoördinate(0, process.stdout.rows - (numberOfRows - (i + 1)), ' '.repeat(process.stdout.columns));
+      clearLine(process.stdout.rows - numberOfRows);
+      clearLine(process.stdout.rows - (numberOfRows - (i + 1)));
       if (i === 0) {
         printOnScreenCoördinate(
           process.stdout.columns - length - 2,
@@ -170,7 +171,7 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
     });
     sendData(JSON.stringify(messageInfo), 'MessageInfo', ws);
   } else if (message === '') {
-    printOnScreenCoördinate(0, process.stdout.rows - 1, ' '.repeat(process.stdout.columns));
+    clearLine(process.stdout.rows - 1);
   }
 }
 
@@ -191,7 +192,8 @@ export function displayMessages(parsed: MessageResponse) {
       const decryptedMsg = decryptedData.toString('utf-8');
       message = decryptedMsg;
     } else {
-      console.log('Error: no private key found.');
+      clearLine(0);
+      printOnScreenCoördinate(0, 0, 'Error: no private key found.');
     }
   }
   const options = '|   Options  ';
@@ -201,7 +203,6 @@ export function displayMessages(parsed: MessageResponse) {
     process.stdout.rows - 1,
     '\r' + '\n' + getBoldMessage(parsed.sender) + ' ' + message.padEnd(messagePadding) + '\n',
   );
-  console.log('');
   printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
   setCursorBottomLeft();
   if (getCurrUserInput() === '') {

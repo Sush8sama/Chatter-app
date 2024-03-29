@@ -760,8 +760,8 @@ export async function showLoginError(
   while (!enterPressed) {
     clearScreen();
     setCursorTopLeft();
-    console.log(message);
-    console.log('Press enter to go back!');
+    printOnScreenCoördinate(0, 0, message);
+    printOnScreenCoördinate(0, 2, 'Press enter to go back!');
     const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
     enterPressed = newValues[2];
   }

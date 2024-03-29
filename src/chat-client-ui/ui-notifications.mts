@@ -15,7 +15,7 @@ import {
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import { viewAllInvites } from './ui-invites.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
-import { viewAllFriends, viewAllRequests } from './ui-friends.mjs';
+import { viewAllRequests } from './ui-friends.mjs';
 import { getUsername } from '../help-functions/login/login.mjs';
 
 export interface Notification {
@@ -91,7 +91,6 @@ export function displayNotification(
         message = `You have a new message in channel '${response.message}'.`.padEnd(process.stdout.columns);
       }
     }
-    console.log('\n');
     printOnScreenCoördinate(0, process.stdout.rows - 3, '\r' + '\n' + message + '\n');
     const options = '|   Options  ';
     printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
@@ -99,7 +98,7 @@ export function displayNotification(
     process.stdout.write(printUserOpenChannel() + getCurrUserInput());
   } else if (getUserOpenChannel() === undefined) {
     setCursorTopLeft();
-    console.log(`You have a new notification.`.padEnd(process.stdout.columns));
+    printOnScreenCoördinate(0, 0, `You have a new notification.`.padEnd(process.stdout.columns));
   }
   let currNotification: Notification = {
     message: response.message,
@@ -123,11 +122,6 @@ export function displayNotification(
     }
     case 'add': {
       currNotification.function = () => viewAllRequests(ws);
-      currNotifications.push(currNotification);
-      break;
-    }
-    case 'accept': {
-      currNotification.function = () => viewAllFriends(ws);
       currNotifications.push(currNotification);
       break;
     }

@@ -46,7 +46,12 @@ import { clientLogout } from '../../chat-message/logout.mjs';
 
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
 import { displayChannelMenu, displayChannelMessage, joinChannelUI } from '../../chat-client-ui/ui-channels.mjs';
-import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '../../chat-client-ui/ui-friends.mjs';
+import {
+  displayFriendViewMessage,
+  displayFriendMessage,
+  sendNewFriend,
+  viewAllFriends,
+} from '../../chat-client-ui/ui-friends.mjs';
 
 import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '../../chat-client-ui/ui-invites.mjs';
 import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
@@ -297,7 +302,7 @@ export async function parseMessageFromClient(
           await acceptFriend(friend, db, ws, chatServer);
           break;
         case 'remove':
-          await removeFriend(friend, db, ws);
+          await removeFriend(friend, db, ws, chatServer);
           break;
         case 'remove_request':
           await removeRequest(friend, db, ws);
@@ -461,8 +466,10 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));
-      if (parsed.goal === 'add' || parsed.goal === 'accept') {
+      if (parsed.goal === 'add') {
         displayNotification(parsed, ws);
+      } else if (parsed.goal === 'accept' || parsed.goal === 'remove') {
+        viewAllFriends(ws);
       } else {
         void displayFriendMessage(parsed, ws);
       }

@@ -3,6 +3,7 @@ import { parseMessageFromServer } from '../help-functions/type-parsing/data-pars
 import { clientStop } from './chat-client.mjs';
 import { argv } from 'process';
 import { startScreen } from '../chat-client-ui/ui-startscreen.mjs';
+import { clearLine, printOnScreenCoördinate } from '../chat-client-ui/ui-commands.mjs';
 //const ws = new WebSocket('ws://127.0.0.1:8080/');
 
 let address = 'wss://127.0.0.1:8080/';
@@ -20,30 +21,35 @@ ws.on('message', (data) => {
 
 //e.g. when using ctrl+C in terminal
 process.on('SIGINT', () => {
-  console.log('\r\x1b[?25hReceived SIGINT: starting logout.');
+  clearLine(process.stdout.rows);
+  printOnScreenCoördinate(0, process.stdout.rows, '\r\x1b[?25hReceived SIGINT: starting logout.');
   clientStop(ws);
 });
 
 //result of kill command in linux
 process.on('SIGTERM', () => {
-  console.log('\r\x1b[?25hReceived SIGTERM: starting logout.');
+  clearLine(process.stdout.rows);
+  printOnScreenCoördinate(0, process.stdout.rows, '\r\x1b[?25hReceived SIGTERM: starting logout.');
   clientStop(ws);
 });
 
 //result of lost connection
 process.on('SIGHUP', () => {
-  console.log('\r\x1b[?25hReceived SIGHUP: starting logout.');
+  clearLine(process.stdout.rows);
+  printOnScreenCoördinate(0, process.stdout.rows, '\r\x1b[?25hReceived SIGHUP: starting logout.');
   clientStop(ws);
 });
 
 //e.g. when using ctrl+C in terminal
 process.on('SIGTSTP', () => {
-  console.log('\r\x1b[?25hReceived SIGTSTP: starting logout.');
+  clearLine(process.stdout.rows);
+  printOnScreenCoördinate(0, process.stdout.rows, '\r\x1b[?25hReceived SIGTSTP: starting logout.');
   clientStop(ws);
 });
 
 //result of ctrl+break
 process.on('SIGBREAK', () => {
-  console.log('\r\x1b[?25hReceived SIGBREAK: starting logout.');
+  clearLine(process.stdout.rows);
+  printOnScreenCoördinate(0, process.stdout.rows, '\r\x1b[?25hReceived SIGBREAK: starting logout.');
   clientStop(ws);
 });

@@ -1,11 +1,9 @@
 // @author Luna Mei, Joran Dams
 // @date 2024-02-24
 
-import * as readline from 'readline/promises';
-import { hideCursor, setCursorTopLeft } from './ui-commands.mjs';
+import { hideCursor, printOnScreenCoördinate, setCursorTopLeft } from './ui-commands.mjs';
 import { WebSocket } from 'ws';
-import { type Option, type OptionList, createList, createDynamicList } from './ui-utils.mjs';
-
+import { type Option, type OptionList, createList, createDynamicList, createAsyncReadline } from './ui-utils.mjs';
 import { menu } from './ui-menu.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { FriendInfo, View, FriendResponse, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
@@ -103,14 +101,8 @@ export async function displayFriendMessage(response: FriendResponse, ws: WebSock
   if (!response.isSucces) {
     setCursorTopLeft();
     hideCursor();
-    console.log('\r' + response.message + '\n');
-    const rlPromise = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    });
-    await rlPromise.question('Press enter to go back to the menu\n');
-    rlPromise.close();
+    printOnScreenCoördinate(0, 0, '\r' + response.message + '\n');
+    await createAsyncReadline().question('Press enter to go back to the menu\n');
   }
   viewAllFriends(ws);
 }
@@ -125,14 +117,8 @@ export async function displayFriendViewMessage(response: ViewResponse, ws: WebSo
     friends(response.list, ws);
   } else if (response.view === 'friend_requests') {
     if (response.list.length === 0) {
-      const rlPromise = readline.createInterface({
-        input: process.stdin,
-        output: process.stdout,
-        terminal: true,
-      });
-      console.log('\rYou have no friend requests.\n');
-      await rlPromise.question('Press enter to go back to the menu\n');
-      rlPromise.close();
+      printOnScreenCoördinate(0, 0, '\rYou have no friend requests.\n');
+      await createAsyncReadline().question('Press enter to go back to the menu\n');
       viewAllFriends(ws);
     } else {
       friendRequests(response.list, ws);

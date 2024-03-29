@@ -95,7 +95,7 @@ export async function acceptFriend(request: FriendInfo, db: Query, ws: IWebSocke
   }
 }
 
-export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocket) {
+export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
   let response: FriendResponse;
   const sender = db.getUser(request.sender);
@@ -124,6 +124,7 @@ export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocke
         message: `You and '${request.receiver}' are no longer friends.`,
         isSucces: true,
       };
+      sendToFriend(request, db, cs);
     }
     sendData(JSON.stringify(response), 'FriendResponse', ws);
   }
@@ -182,6 +183,12 @@ function sendToFriend(request: FriendInfo, db: Query, chatServer: ChatServer) {
     response = {
       goal: 'accept',
       message: message,
+      isSucces: true,
+    };
+  } else if (request.action === 'remove') {
+    response = {
+      goal: 'remove',
+      message: '',
       isSucces: true,
     };
   } else {

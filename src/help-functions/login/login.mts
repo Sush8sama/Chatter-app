@@ -15,12 +15,18 @@ import { sendData } from '../type-parsing/data-parser.mjs';
 import { Register, type Login, type Salt } from '../type-parsing/protocol-types.mjs';
 import { fastHash, fastHashSalt } from '../../password-hash/fast-password-hash.mjs';
 import { createAsyncReadline, createReadline, showLoginError, waitForUser } from '../../chat-client-ui/ui-utils.mjs';
-import { clearScreen, printOnScreenCoördinate, setCursorTopLeft } from '../../chat-client-ui/ui-commands.mjs';
+import {
+  clearLine,
+  clearScreen,
+  printOnScreenCoördinate,
+  setCursorTopLeft,
+} from '../../chat-client-ui/ui-commands.mjs';
 
 let currUsername = '';
 
 export async function login(ws: WebSocket) {
-  console.log('Please give your username and password.\n');
+  clearLine(0);
+  printOnScreenCoördinate(0, 0, 'Please give your username and password.\n\n');
   const username = await createAsyncReadline().question('Username (email): ');
   currUsername = username;
   getSalt(username, ws); //continues the login process
@@ -103,8 +109,8 @@ async function askEmail(ws: WebSocket): Promise<string> {
 }
 
 async function askPassword(ws: WebSocket): Promise<string> {
-  printOnScreenCoördinate(0, 6, ' '.repeat(process.stdout.columns));
-  printOnScreenCoördinate(0, 7, ' '.repeat(process.stdout.columns));
+  clearLine(6);
+  clearLine(7);
   let enterPressed = false;
   let password = '';
   let repeat = '';
@@ -144,7 +150,8 @@ async function askPassword(ws: WebSocket): Promise<string> {
     const rl = createReadline();
     while (!enterPressed) {
       setCursorTopLeft();
-      console.log('Passwords did not match, press enter to try again!');
+      clearLine(0);
+      printOnScreenCoördinate(0, 0, 'Passwords did not match, press enter to try again!');
       const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed);
       enterPressed = newValues[2];
     }
