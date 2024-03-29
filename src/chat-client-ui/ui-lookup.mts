@@ -1,23 +1,28 @@
 // @author Luna Mei Baeyens, Hanzhe Wang
 // @date 2024-03-06
-import * as readline from 'readline/promises';
 
 import type { WebSocket } from 'ws';
 import {
   clearScreen,
   hideCursor,
   printOnScreenCoördinate,
-  setCursorTopLeft,
   showCursor,
   textWithBackgroundInColor,
 } from './ui-commands.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { MessageLookup, MessageLookupResponse } from '../help-functions/type-parsing/protocol-types.mjs';
-import { getUserOpenChannel, getUserPrivateKey } from '../chat-client/chat-client.mjs';
+import { getUserPrivateKey } from '../chat-client/chat-client.mjs';
 import { decryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
-import { createMenu, waitForUser, type Option, getCurrUserInput, resetUserInput } from './ui-utils.mjs';
-import { clear } from 'console';
+import {
+  createMenu,
+  waitForUser,
+  type Option,
+  getCurrUserInput,
+  resetUserInput,
+  createReadline,
+  createAsyncReadline,
+} from './ui-utils.mjs';
 // export function lookup(ws: WebSocket) {}
 
 /**
@@ -28,11 +33,7 @@ export async function lookup(channel: string | undefined, ws: WebSocket, retry: 
   showCursor();
   let currChoiceLR = 0;
   let enterPressed = false;
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  const rl = createReadline();
   let timePrompt = '';
 
   while (!enterPressed) {
@@ -44,7 +45,6 @@ export async function lookup(channel: string | undefined, ws: WebSocket, retry: 
   }
   timePrompt = getCurrUserInput();
   resetUserInput();
-  rl.close();
 
   const timePromptSplit = timePrompt.split(' ');
   if (currChoiceLR === 1 && channel !== undefined) {
@@ -124,14 +124,9 @@ export async function displayLookupMessages(parsed: MessageLookupResponse, ws: W
   for (const str of parsed.array.slice(1)) {
     console.log(str);
   }
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
-
-  await rl.question('Press enter to go back to the channel\n');
-  rl.close();
+  hideCursor();
+  const rl = createAsyncReadline();
+  await rl.question('\nPress enter to go back to the channel\n');
   handleOpenChannel(parsed.channel, ws);
 }
 

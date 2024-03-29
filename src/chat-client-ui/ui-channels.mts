@@ -14,7 +14,14 @@ import type { WebSocket } from 'ws';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
 
-import { createDynamicList, createList, getCurrUserInput, type Option, type OptionList } from './ui-utils.mjs';
+import {
+  createAsyncReadline,
+  createDynamicList,
+  createList,
+  getCurrUserInput,
+  type Option,
+  type OptionList,
+} from './ui-utils.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import { addPublicKeys, flushPublicKeys, removePublicKeys, setUserOpenChannel } from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
@@ -77,12 +84,8 @@ export function handleOpenChannel(channel: string, ws: WebSocket) {
  */
 export async function handleCreateChannel(ws: WebSocket) {
   setCursorTopLeft();
-  const rl = readlinePromise.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
   showCursor();
+  const rl = createAsyncReadline();
   const channelName = await rl.question('Please enter a channel name (max 20 characters): ');
   if (channelName === '') {
     channels(ws);
@@ -97,7 +100,6 @@ export async function handleCreateChannel(ws: WebSocket) {
     if (isEncrypted === 'y') {
       channel.action = 'create_encrypted';
     }
-    rl.close();
     clearScreen();
     sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
   }

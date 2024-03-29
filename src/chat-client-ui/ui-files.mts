@@ -4,7 +4,7 @@
 import { WebSocket } from 'ws';
 import { MessageResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import { createList, type Option, type OptionList } from './ui-utils.mjs';
+import { createAsyncReadline, createList, type Option, type OptionList } from './ui-utils.mjs';
 import { clearScreen, hideCursor, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import * as readline from 'readline/promises';
 import { channels, handleOpenChannel } from './ui-channels.mjs';
@@ -20,16 +20,11 @@ let currChannel: string | undefined = '';
 export async function sendFileChannel(channel: string | undefined, ws: WebSocket) {
   showCursor();
   let isSucces = false;
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  const rl = createAsyncReadline();
   const filePath = await rl.question('Please enter the path of the file: ');
   if (filePath === '' && channel !== undefined) {
     handleOpenChannel(channel, ws);
   } else if (channel !== undefined) {
-    rl.close();
     clearScreen();
     console.log('\rYour file is being processed...\n');
     isSucces = sendFile(channel, filePath, ws);

@@ -1,9 +1,16 @@
 // @author Luna Mei Baeyens
 // @date 2024-02-27
 
-import * as readline from 'readline';
 import type { WebSocket } from 'ws';
-import { getCurrUserInput, waitForUser, type Option, createMenu, type OptionList, createList } from './ui-utils.mjs';
+import {
+  getCurrUserInput,
+  waitForUser,
+  type Option,
+  createMenu,
+  type OptionList,
+  createList,
+  createReadline,
+} from './ui-utils.mjs';
 import {
   clearScreen,
   getBoldMessage,
@@ -57,11 +64,7 @@ export async function sendMessages(ws: WebSocket) {
  */
 async function sendNewUserMessages(ws: WebSocket) {
   let currChoiceLR = 0;
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  const rl = createReadline();
   while (!enterPressed) {
     printRows(currChoiceLR);
     const newValues = await waitForUser(ws, rl, 'messages', currChoiceLR, 0, 1, 0, enterPressed);
@@ -69,7 +72,6 @@ async function sendNewUserMessages(ws: WebSocket) {
     enterPressed = newValues[2];
   }
   hideCursor();
-  rl.close();
 }
 
 /**

@@ -3,6 +3,7 @@
 // TODO: rename file to ui_utils.mts
 
 import * as readline from 'readline';
+import * as readlinePromise from 'readline/promises';
 import type { WebSocket } from 'ws';
 import { handleChannelOptions, handleTypedMessage } from './ui-messages.mjs';
 import {
@@ -45,6 +46,42 @@ export interface OptionList {
   action: (chosenItem: string) => void;
 }
 
+const allReadlines: readline.Interface[] = [];
+
+/**
+ * Makes a new readline instance and closes all other readline instances. If you are using this in a while loop in the function waitForUser, define a const rl before the while loop.
+ * @returns readline instance
+ */
+export function createReadline(): readline.Interface {
+  for (const rl of allReadlines) {
+    rl.close();
+  }
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  allReadlines.push(rl);
+  return rl;
+}
+
+/**
+ * Makes a new async eadline instance and closes all other readline instances. For await readlinePromise you don't have to define a const rl before.
+ * @returns async readline instance
+ */
+export function createAsyncReadline(): readlinePromise.Interface {
+  for (const rl of allReadlines) {
+    rl.close();
+  }
+  const rl = readlinePromise.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  allReadlines.push(rl);
+  return rl;
+}
+
 /**
  * Will create a new menu and wait for userinput untill user presses enter and then call the right function
  *
@@ -58,12 +95,7 @@ export async function createMenu(title: string, options: Option[], escape: Optio
   let currChoiceUD = 0;
   let enterPressed = false;
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
-
+  const rl = createReadline();
   hideCursor();
 
   while (!enterPressed) {
@@ -188,12 +220,7 @@ export async function createList(
   let enterPressed = false;
   const maxChoiceUD = optionList.length === 0 ? 0 : options.length === 0 ? list.length : list.length + 1;
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
-
+  const rl = createReadline();
   hideCursor();
 
   while (!enterPressed) {
@@ -407,11 +434,7 @@ export async function createDynamicList(
   let enterPressed = false;
   let currList: string[] = [];
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  const rl = createReadline();
 
   while (!enterPressed) {
     const currInput = getCurrUserInput();
@@ -516,11 +539,7 @@ export async function createHelp(title: string, list: Help[], escape: Option, ws
   let enterPressed = false;
   let currChoiceUD = 0;
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  const rl = createReadline();
 
   while (!enterPressed) {
     printHelp(title, list, currChoiceUD, escape);
@@ -638,7 +657,6 @@ function splitString(input: string, substringLength: number): string[] {
  * Records all keypresses and stores it in the userInput (if it's a char) and checks if arrows or enter is pressed.
  *
  * @param ws Websocket
- * @param rl current readline interface
  * @param option type undefined unless for handling messages
  * @param currChoiceLR Where the user is located in terms of left and right on the screen
  * @param currChoiceUD Where the user is located in terms of up and down on the screen
@@ -648,7 +666,7 @@ function splitString(input: string, substringLength: number): string[] {
  */
 export function waitForUser(
   ws: WebSocket,
-  rl: readline.ReadLine,
+  rl: readline.Interface,
   option: string | undefined,
   currChoiceLR: number,
   currChoiceUD: number,
@@ -683,15 +701,10 @@ export function waitForUser(
         }
       } else if (key.name === 'return') {
         enterPressed = true;
-        if (option === 'lookup' && currChoiceLR === 0) {
-          rl.close();
-        } else {
-          lastUserInput = userInput;
-          userInput = '';
-          if (option === 'messages') {
-            messageOptions(lastUserInput, currChoiceLR, rl, ws);
-          }
-          rl.close();
+        lastUserInput = userInput;
+        userInput = '';
+        if (option === 'messages') {
+          messageOptions(lastUserInput, currChoiceLR, rl, ws);
         }
       } else if (key.name === 'backspace') {
         userInput = userInput.slice(0, -1);
@@ -727,7 +740,6 @@ function messageOptions(userInput: string, currChoiceLR: number, rl: readline.In
   if (currChoiceLR === 0) {
     handleTypedMessage(userInput, ws);
   } else {
-    rl.close();
     const channel = getUserOpenChannel();
     setUserOpenChannel(undefined);
     clearScreen();
@@ -754,7 +766,6 @@ export async function showLoginError(
     enterPressed = newValues[2];
   }
 
-  rl.close();
   clearScreen();
   setCursorTopLeft();
   if (type === 'startscreen') {
