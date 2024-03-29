@@ -132,7 +132,7 @@ export async function verifyEmail(otkObject: Otk, chatServer: ChatServer, ws: IW
         username: email,
       };
       sendOtk(email, chatServer);
-      sendData(JSON.stringify(loginResponse), 'LoginRespons', ws);
+      sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
     } else {
       //otk is present but was entered wrong
       const register = chatServer.getTmpReg(email);
@@ -152,7 +152,7 @@ export async function verifyEmail(otkObject: Otk, chatServer: ChatServer, ws: IW
           // otk is correct
           chatServer.removeTmpReg(email);
           await continueServerRegister(register, chatServer, ws, db);
-        } else rejectOtk; //otk is wrong again
+        } else rejectOtk(register, chatServer, ws); //otk is wrong again
       }
     }
   }

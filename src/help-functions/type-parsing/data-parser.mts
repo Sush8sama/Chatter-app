@@ -108,7 +108,7 @@ export async function parseMessageFromClient(
   const preParsed = preParseMessage(data);
   const [type, bytes] = preParsed;
   if (!isAuthenticated && type !== 'Login' && type !== 'Register' && type !== 'Salt' && type !== 'Otk') {
-    console.log('User is not authenticated');
+    console.log('User is not authenticated. Type: ' + type);
     return;
   }
   const string = bytes.toString();
