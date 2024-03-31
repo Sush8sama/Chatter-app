@@ -23,6 +23,7 @@ export class ChatServer {
   tempRegUsers = new Map<string, Register>(); // email -> Register
   db: Query;
   isTest: boolean;
+  eMailVerification: boolean;
 
   /**
    * Create a new chat server.
@@ -30,9 +31,16 @@ export class ChatServer {
    * @param server
    * @param db
    */
-  constructor(server: IWebSocketServer, db: Query = getProductionDb(), isTest: boolean = false) {
+  constructor(
+    server: IWebSocketServer,
+    db: Query = getProductionDb(),
+    isTest: boolean = false,
+    eMailVerification: boolean = true,
+  ) {
     this.server = server;
     this.db = db;
+    this.isTest = isTest;
+    this.eMailVerification = eMailVerification;
     this.ended = new Promise<void>((resolve, _reject) => {
       this.server.on('close', () => resolve());
     });
@@ -41,7 +49,6 @@ export class ChatServer {
       this.onConnection(ws, request),
     );
     this.onServerStart();
-    this.isTest = isTest;
     this.server.on('close', () => {
       this.onServerClose().catch((error) => console.log(error));
     });
@@ -143,7 +150,11 @@ export class ChatServer {
   }
 
   setOtk(email: string, otk: number) {
-    this.otk.set(email, otk);
+    if (this.eMailVerification) {
+      this.otk.set(email, otk);
+    } else {
+      this.otk.set(email, 111111);
+    }
   }
 
   getTmpReg(email: string) {
