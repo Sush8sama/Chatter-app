@@ -22,11 +22,12 @@ import {
   InviteInfo,
   InviteResponse,
   Salt,
+  Otk,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { closeChannel, createChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
-import { serverLogin, serverRegister } from '../login/server-login.mjs';
+import { getSalt, serverLogin, serverRegister, verifyEmail } from '../login/server-login.mjs';
 import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
@@ -50,7 +51,7 @@ import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '.
 
 import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '../../chat-client-ui/ui-invites.mjs';
 import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
-import { continueLogin, getUsername, invalidEmail } from '../login/login.mjs';
+import { continueLogin, getUsername, invalidEmail, retryOtk } from '../login/login.mjs';
 
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
 import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
@@ -106,8 +107,8 @@ export async function parseMessageFromClient(
   const db = chatServer.db;
   const preParsed = preParseMessage(data);
   const [type, bytes] = preParsed;
-  if (!isAuthenticated && type !== 'Login' && type !== 'Register' && type !== 'Salt') {
-    console.log('User is not authenticated');
+  if (!isAuthenticated && type !== 'Login' && type !== 'Register' && type !== 'Salt' && type !== 'Otk') {
+    console.log('User is not authenticated. Type: ' + type);
     return;
   }
   const string = bytes.toString();
@@ -256,16 +257,12 @@ export async function parseMessageFromClient(
     }
     case 'Salt': {
       const parsed: Salt = Salt.parse(JSON.parse(string));
-      const username = parsed.username;
-      db.loadUsersAndChannels();
-      const user = db.getUser(username);
-      if (user !== undefined) {
-        const s: Salt = { username: username, salt: user.salt };
-        sendData(JSON.stringify(s), 'Salt', ws);
-      } else {
-        const s: Salt = { username: username };
-        sendData(JSON.stringify(s), 'Salt', ws);
-      }
+      getSalt(parsed.username, parsed.salt, ws, db);
+      return;
+    }
+    case 'Otk': {
+      const parsed: Otk = Otk.parse(JSON.parse(string));
+      await verifyEmail(parsed, chatServer, ws, db);
       return;
     }
     case 'LogoutInfo': {
@@ -308,7 +305,6 @@ export async function parseMessageFromClient(
       }
       return;
     }
-
     default: {
       throw new Error('No case implemented for case: ' + type);
     }
@@ -348,7 +344,10 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'LoginResponse': {
       const parsed: LoginResponse = LoginResponse.parse(JSON.parse(string));
-      void displayLoginMessage(parsed, ws);
+      if (parsed.username !== undefined) {
+        console.log(parsed.message);
+        void retryOtk(parsed.username, ws);
+      } else void displayLoginMessage(parsed, ws);
       return;
     }
     case 'Salt': {

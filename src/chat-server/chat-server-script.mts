@@ -3,6 +3,7 @@ import { ChatServer } from './chat-server.mjs';
 import { createServer } from 'node:https';
 import { readFileSync } from 'node:fs';
 import Debug from 'debug';
+import { argv } from 'node:process';
 const debug = Debug('chatter:chat-server-script');
 
 const httpsServer = createServer({
@@ -10,8 +11,11 @@ const httpsServer = createServer({
   key: readFileSync('./src/chat-server/certificates/key.pem'),
 });
 
+let eMailVerification: boolean = true;
+if (argv.length > 2 && argv[2] === 'noemail') eMailVerification = false;
+
 const wsServer = new WebSocketServer({ noServer: true });
-const chatServer = new ChatServer(wsServer);
+const chatServer = new ChatServer(wsServer, undefined, false, eMailVerification);
 
 httpsServer.on('upgrade', (request, socket, head) => {
   wsServer.handleUpgrade(request, socket, head, (ws) => {
