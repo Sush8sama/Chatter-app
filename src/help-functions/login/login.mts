@@ -105,6 +105,10 @@ export async function registerFunction(ws: WebSocket) {
   }
   verifyEmail(username, ws);
   const otk = await askOtk();
+  if (otk === 0) {
+    startScreen(ws);
+    return;
+  }
   const keys = generateKeyPair();
   if (keys === undefined) {
     return await showLoginError(ws, rlnick, 'startscreen', 'Error generating keys, please try again.');
@@ -132,6 +136,10 @@ export async function registerFunction(ws: WebSocket) {
 
 export async function retryOtk(email: string, ws: WebSocket) {
   const otk: number = await askOtk();
+  if (otk === 0) {
+    startScreen(ws);
+    return;
+  }
   const otkSend: Otk = {
     email: email,
     otk: otk,
@@ -255,16 +263,21 @@ function verifyEmail(email: string, ws: WebSocket) {
   sendData(JSON.stringify(Otk), 'Otk', ws);
 }
 
+// returns 0 if user wants to cancel
 export async function askOtk(): Promise<number> {
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
   });
-  const input: string = await rl.question('You received an email with a One Time Key, please input it here: ');
+  const input: string = await rl.question(
+    'You received an email with a One Time Key, please input it here, leave empty to cancel: ',
+  );
   rl.close();
-  const otk: number = Number(input);
-  if (otk < 100000 || otk > 999999) {
-    console.log('Invalid input, please try again.');
+  const otk = Number(input);
+  if (input === '') {
+    return 0;
+  } else if (isNaN(otk) || otk < 100000 || otk > 999999) {
+    console.log('Invalid input, please try again. Leave empty to cancel.');
     return askOtk();
   }
   return otk;
