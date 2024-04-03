@@ -920,26 +920,18 @@ export class Query {
 
   databasePurge(online_users: UserId[]) {
     const parsedData: DatabaseClientsChannels = { channels: this.channels, clients: this.users };
-    for (const client of parsedData.clients) {
-      //check if currently online
-      if (online_users.includes(client.user)) {
-        break;
+    const clients = this.inactiveUsers(online_users, PURGE_TIME);
+    for (const client of clients) {
+      for (const channelID of client.channels) {
+        this.deleteInactiveUserFromChannel(parsedData, channelID, client.user);
       }
-      const last_seen_date = new Date(client.last_seen);
-      const last_seen_time = last_seen_date.getTime();
-      const currTime = new Date().getTime();
-      if (currTime - last_seen_time >= PURGE_TIME) {
-        for (const channelID of client.channels) {
-          this.deleteInactiveUserFromChannel(parsedData, channelID, client.user);
-        }
-        // use the removeUser function
-        const indexOfClient = parsedData.clients.indexOf(client);
-        parsedData.clients.splice(indexOfClient);
-        for (const user of parsedData.clients) {
-          user.friends = user.friends.filter((id) => id !== client.user);
-          user.invites = user.invites.filter((inv) => inv.user !== client.user);
-          user.friend_requests = user.friend_requests.filter((id) => id !== client.user);
-        }
+      // use the removeUser function
+      const indexOfClient = parsedData.clients.indexOf(client);
+      parsedData.clients.splice(indexOfClient);
+      for (const user of parsedData.clients) {
+        user.friends = user.friends.filter((id) => id !== client.user);
+        user.invites = user.invites.filter((inv) => inv.user !== client.user);
+        user.friend_requests = user.friend_requests.filter((id) => id !== client.user);
       }
     }
     // delete inactive channel (i.e channels without any users)
