@@ -52,7 +52,6 @@ export class ChatServer {
     this.server.on('close', () => {
       this.onServerClose().catch((error) => console.log(error));
     });
-    this.onServerStart();
   }
 
   onServerError(error: Error) {
