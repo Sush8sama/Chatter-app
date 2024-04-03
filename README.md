@@ -1,6 +1,32 @@
-# Chatter
+# CHATTER-APP 07
 
-## Demo
+This chat app was created for the course 'P&O 5'.
+
+It was developed by: Luna Mei Baeyens,
+Joran Dams,
+Lars Jacobs,
+Wouter Lambrecht,
+Abtin Mojarad,
+Kobe Raspoet,
+Yusuf Taskiran and
+Hanzhe Wang
+
+The app is developed in Typescipt and is terminal based.
+
+This README gives you a quick guide on how to use our app, hope you enjoy!!
+
+Here is a quick list to get to the features you want:
+
+- [Getting started](#getting-started)
+- [Logging in](#logging-in)
+- [Channels](#channels)
+- [Channel features](#channel-features)
+- [Friends](#friends)
+- [Notifications](#notifications)
+
+## Getting started
+
+To get the app working, you will need to start a server and at least one client.
 
 ### Start the server in a terminal
 
@@ -14,160 +40,104 @@ npm run server
 npm run client
 ```
 
-or 
+if you are running the server on the same device.
+
+or
 
 ```shell
 npm run client remote
 ```
 
-if you want to connect to our remote server.
+if you are working with a remote server.
 
+### User input
 
-### Register/Log in
+After you started up a client, you can user the arrow keys to select your options. This way of manouvering trough the screens will be the same across the whole app (with ofcourse some typing as well, it's a chatt app after all).
 
-After starting a client, you should see a messege asking if you want to register or login. Type register if you want to register and login if you already have an account.
+## Logging in
 
-If you want register a new account you'll need to accept our usage and storage of your data (we'll be good, I promise).
+To log in on your client, you need to have an account. No need to be sad if you don't have one though. By using the register function you can easily make one.
 
-You need to choose an email, nickame and a password to finish your account.
+### Register
 
-### Main
+If you want to register, you will need to accept us storing your data in a database. (Don't worry, we'll be good and your password will be safely hashed before it is stored).
 
-When you're logged in, you arrive in main. Here you can type _help_ to see all available commands. If you are heaving trouble with a specific command, type <command> help. (e.g. create_channel help)
+Depending on the server configuration, you might need to validate your email by typing a code you'll recieve in your inbox.
 
-### Creating and joining channels
+The nickname you choose will be the one displayed when you send a message in a channel.
 
-To be able to chat, you need to create a channel to do it in.
+### Log in
 
-```shell
-> create_channel <channelname>
-```
+Just type your email and password. You know how this works!
 
-When you create a channel, you can open it.
+## Channels
 
-```shell
-> open_channel <channelname>
-```
+In this chatt app, you'll send messages trough channels. In this section, we will guide you trough the channel hub.
 
-You can now start chatting with yourself in your newly made channel, but to start chatting with other persons, we'll need to add another user to the channel.\
-\
-If your logged in with a different user (it's easier to do this in a different terminal), you can join the already existing channel.
+### Channel hub
 
-```shell
-> join <channelname>
-```
+When opening the channel hub, you will get a list of channels to open. If this is your first time opening the channel hub, this list will be empty ofcouse and you'll need te create a channel firt.
 
-To see which channels you have joined you can type the command. _view_channels_\.
+### Create
 
-```shell
-> view_channels
-```
+When creating a channels, you will need to come up with a channel name below 20 characters. Then the app will ask you if you want to encrypt the channel or not. If anwser yess, all the messages in the database will be encrypted. If you anwser no, the messages will be stored as themself.
 
-After opening the channel you joined, you can see messeged that were send before you opend the channel.\
-\
-If you're tired of the channel you are currently in you're also able to close the channel ofcourse.
+### Open or leave
 
-```shell
-> close_channel
-```
+If you have at least one channel, you will see it in the channel hub with two options next to it: open and leave. Open will open the channel (duh!!) and leave will remove the channel from your channels list.
 
-If you'll get a message in a channel you're in but don't have open, you will get a message to let you know you have a new message in that channel.
+If you have a lot of channels, you can start typing the channel name, and the hub will filter your channels according to your input.
 
-### Lookup and file-sending
+### Join
 
-#### Lookup
+If you want to join a channel created by someone else, you can use the join feature. If there's a lot of channels, you can type the channel name to thin the list of channels and find the one you want to join.
 
-If you want to see what messages were send at a specific time, you can can use _lookup_.
+### View invites
 
-```shell
-> lookup <hh:mm> (for messages today)
-> lookup <hh:mm> <dd-mm-jj> (for specific date)
-```
+When you use the invite button, you will get a screen that show you all the pending invites (see later how to send invites) you have, you can choose to accept them and join the channel that way, or remove them to remove the invite from the list.
 
-You can also add seconds to your command if you need to be very specific.
+## Channel features
 
-#### Send-file
+Ater opening a channel, you'll see a screen with all the previous sent messages of that channel. Now you have two options, you can start sending messages by typing them out and pressing enter, or you can go to the option tab and use more of our channel features (they will be explained in this section).
 
-If you want to send a text file to the other users in the channel, you can use _send_file_.
+If you ever want to close the channel, you can press escape.
 
-```shell
-> send_file <filepath>
-```
+### Message sending
 
-A message will be sent in the channel that a file is shared and the file will be given a number ref. To download the file, you can use _download_file_.
+Every person in the channel will be assigned a color. If a persons name is white, it means they are no longer in the channel.
 
-```shell
-> download_file <file number ref>
-```
+### Send and download files
 
-After downloading you can find the file in the map downloads.
+The send and download feature are used to transfer files to other people in the channel. When sending a file, you need to give the file path of where the file is stored. When downloading a file, you will get a list of all the files sent over the channel. You can find the one you're looking for and download it.
 
-### Adding friends
+### Lookup
 
-This chatapp also allows you to (finally) have friends. To do this you'll need to send a friend request to another user.
+With this lookup feature, you are able to find the closest message to a given time.
 
-```shell
-> add_friend <email>
-```
+### Invite
 
-This user will get a message to let them know they have a new friend request. You can look at all your friend requests by typing _view_requests_.
+Using the invite option, you can invite a friend (see friends on how to make those) to your current channel.
 
-```shell
-> view_requests
-```
+## Friends
 
-To initialize the friendship, you'll need to accept the friend request.
+This app also alows you to have friends. In this section, we'll give a few instructions on how to handle friends.
 
-```shell
-> accept_friend <email of the sender of the request>
-```
+### Send a request
 
-If you get in a fight with someone, you're also able to end your friendship.
+The first step in making some friends is sending someone a friends request. To find the person you want to be your friend, you will need to select their email. By typing a bit of their email, the list of users will be filtered to give you options.
 
-```shell
-> accept_friend <email>
-```
+### Accept or remove a request
 
-### Extra friendship features
+You can go to the view requests tab and see all the request you have. Here you can choose to accept the request or remove them if you don't realy want to be friends with that user.
 
-#### Invites
+### Private message
 
-Now that you have a friend, you're able to use some extra commands.\
-\
-If you're in a channel that your friend is not in, you can invite your friend to the channel (you need to have the channel open to do this).
+You can send a message in a private channel to a friend. By going to the friend menu and selecting the friend you want to sent something private to, a new channel will be created for just the two of you. The perfect way to gossip about other people.
 
-```shell
-> invite <email of a friend>
-```
+### Remove friens
 
-Once again, you'll get a message to let you know you have a new invite. Very similar to friends requests, you can see your invites with _view_invites_ and accept an invite with _accept_invite_.
+You also have the option to remove a friend, this will remove the person from your friends list.
 
-```shell
-> view_invites
-```
+## Notifications
 
-```shell
-> accept_invite <email of the sender of the request>
-```
-
-#### Private messages
-
-When you're friends with someone and you're both in the same channel, you can send private_messages. These messages will be hidden to everyone accept you and your friend. The perfect way to gossip about other people.
-
-```shell
-> send_private <email of a friend> <message>
-```
-
-These messages will stay hidden for other people if they get reloaded when someone different joins and opens the channel.
-
-### Logout
-
-If you're done playing with the app, you can logout by using the logout command in the client terminal.
-
-```shell
-> logout
-```
-
-You can also use 'Ctrl+C' and other broadly used kill-features.
-\
-To terminate the server you can use the same kill-features to gracefully shut down the server.
+While using the app, you will get a number of notifications to make sure you know everything you need to know. For example a new friend request, a new message in a channel you're in or an invite to your friends new channel. By using the notification screen, you will get an overview of all the notifications you missed and an easy way to handle them. So if you got a notification but don't remember from who or why, just head over to the notification center.

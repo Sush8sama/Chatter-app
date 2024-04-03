@@ -22,11 +22,12 @@ import {
   InviteInfo,
   InviteResponse,
   Salt,
+  Otk,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { closeChannel, createChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
-import { serverLogin, serverRegister } from '../login/server-login.mjs';
+import { getSalt, serverLogin, serverRegister, verifyEmail } from '../login/server-login.mjs';
 import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
@@ -45,21 +46,18 @@ import { acceptFriend, addFriend, removeFriend, removeRequest } from '../friends
 import { clientLogout } from '../../chat-message/logout.mjs';
 
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
-import { printUserOpenChannel } from '../../chat-client/chat-client-send-messages.mjs';
-import {
-  displayChannelMessage,
-  joinChannelUI,
-  leaveChannelUI,
-  openChannelUI,
-} from '../../chat-client-ui/ui-channels.mjs';
+import { displayChannelMenu, displayChannelMessage, joinChannelUI } from '../../chat-client-ui/ui-channels.mjs';
 import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '../../chat-client-ui/ui-friends.mjs';
-import { displayInviteViewMessage, displayInviteMessage, inviteChannelUI } from '../../chat-client-ui/ui-invites.mjs';
-import { displayLoginMessage, startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
-import { continueLogin } from '../login/login.mjs';
+
+import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '../../chat-client-ui/ui-invites.mjs';
+import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
+import { continueLogin, getUsername, invalidEmail, retryOtk } from '../login/login.mjs';
+
 import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
 import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
 import { displayDownloadCompleted, displayDownloadMessage, displaySendFile } from '../../chat-client-ui/ui-files.mjs';
+import { displayLookupMessages } from '../../chat-client-ui/ui-lookup.mjs';
 import { send_private } from '../../chat-message/private_messages.mjs';
 
 /**
@@ -109,8 +107,8 @@ export async function parseMessageFromClient(
   const db = chatServer.db;
   const preParsed = preParseMessage(data);
   const [type, bytes] = preParsed;
-  if (!isAuthenticated && type !== 'Login' && type !== 'Register' && type !== 'Salt') {
-    console.log('User is not authenticated');
+  if (!isAuthenticated && type !== 'Login' && type !== 'Register' && type !== 'Salt' && type !== 'Otk') {
+    console.log('User is not authenticated. Type: ' + type);
     return;
   }
   const string = bytes.toString();
@@ -230,7 +228,7 @@ export async function parseMessageFromClient(
       } else if (invite.action === 'accept') {
         await acceptInvite(invite, db, ws, chatServer);
       } else if (invite.action === 'remove') {
-        await removeInvite(invite, db, ws, chatServer);
+        await removeInvite(invite, db, ws);
       }
       return;
     }
@@ -259,16 +257,12 @@ export async function parseMessageFromClient(
     }
     case 'Salt': {
       const parsed: Salt = Salt.parse(JSON.parse(string));
-      const username = parsed.username;
-      db.loadUsersAndChannels();
-      const user = db.getUser(username);
-      if (user !== undefined) {
-        const s: Salt = { username: username, salt: user.salt };
-        sendData(JSON.stringify(s), 'Salt', ws);
-      } else {
-        const s: Salt = { username: username };
-        sendData(JSON.stringify(s), 'Salt', ws);
-      }
+      getSalt(parsed.username, parsed.salt, ws, db);
+      return;
+    }
+    case 'Otk': {
+      const parsed: Otk = Otk.parse(JSON.parse(string));
+      await verifyEmail(parsed, chatServer, ws, db);
       return;
     }
     case 'LogoutInfo': {
@@ -300,18 +294,17 @@ export async function parseMessageFromClient(
           await acceptFriend(friend, db, ws, chatServer);
           break;
         case 'remove':
-          await removeFriend(friend, db, ws, chatServer);
+          await removeFriend(friend, db, ws);
           break;
         case 'remove_request':
-          await removeRequest(friend, db, ws, chatServer);
+          await removeRequest(friend, db, ws);
           break;
         case 'send_private_message':
-          await send_private(friend, db, ws, chatServer, true);
+          await send_private(friend, db, ws, chatServer, false);
           break;
       }
       return;
     }
-
     default: {
       throw new Error('No case implemented for case: ' + type);
     }
@@ -351,7 +344,10 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'LoginResponse': {
       const parsed: LoginResponse = LoginResponse.parse(JSON.parse(string));
-      void displayLoginMessage(parsed, ws);
+      if (parsed.username !== undefined) {
+        console.log(parsed.message);
+        void retryOtk(parsed.username, ws);
+      } else void displayLoginMessage(parsed, ws);
       return;
     }
     case 'Salt': {
@@ -359,17 +355,14 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       if (parsed.salt !== undefined) {
         void continueLogin(parsed.username, parsed.salt, ws);
       } else {
-        // user does not exist if salt is undefined
-        console.log('User does not exist. Please try again or register if you do not have an account yet.\n');
-        startScreen(ws);
+        void invalidEmail(ws);
       }
-      return;
+      break;
     }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
-      if (parsed.goal === 'allUsers') {
+      if ((parsed.goal === 'join' || parsed.goal === 'leave') && getUserOpenChannel() === undefined) {
         displayNotification(parsed, ws);
-
         if (parsed.data !== undefined && parsed.data !== null) {
           // TODO: zod?
           const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
@@ -382,8 +375,9 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
             }
           }
         }
+      } else {
+        void displayChannelMessage(parsed, ws);
       }
-      void displayChannelMessage(parsed, ws);
       return;
     }
     case 'ViewResponse': {
@@ -391,16 +385,14 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       const list = parsed.list;
       switch (parsed.view) {
         case 'channels_friends': {
-          inviteChannelUI(parsed.list, ws);
+          inviteFriendUI(parsed.action, parsed.list, ws);
           break;
         }
         case 'channels': {
-          if (parsed.action === 'open_channel') {
-            openChannelUI(list, ws);
-          } else if (parsed.action === 'leave_channel') {
-            leaveChannelUI(list, ws);
-          } else if (parsed.action === 'allChannels') {
+          if (parsed.action === 'allChannels') {
             joinChannelUI(list, ws);
+          } else if (parsed.action === 'channels') {
+            displayChannelMenu(list, ws);
           }
           break;
         }
@@ -432,12 +424,26 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'MessageResponse': {
       const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
-      if (getUserOpenChannel() === undefined && parsed.goal === 'send') {
-        parsed.goal = 'message';
+      if (
+        (getUserOpenChannel() === undefined || getUserOpenChannel() !== parsed.channel) &&
+        parsed.goal.includes('show:0:')
+      ) {
+        if (parsed.channel.length > 20) {
+          const tmp = parsed.channel.split('privateprivateprivate')[0];
+          if (tmp !== undefined) {
+            let tmp2 = tmp.split(getUsername())[0];
+            if (tmp2 === '') {
+              tmp2 = tmp.split(getUsername())[1];
+            }
+            if (tmp2 !== undefined) {
+              parsed.channel = (tmp2 + '$').padEnd(21, ' ');
+            }
+          }
+        }
         parsed.message = parsed.channel;
         displayNotification(parsed, ws);
       } else if (
-        parsed.goal === 'send' ||
+        (parsed.goal.includes('show') && getUserOpenChannel() === parsed.channel) ||
         (getUserOpenChannel() === undefined && parsed.goal === 'open') ||
         (parsed.goal === 'files' && getUserOpenChannel() !== undefined)
       ) {
@@ -449,18 +455,12 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'MessageLookupResponse': {
       const parsed: MessageLookupResponse = MessageLookupResponse.parse(JSON.parse(string));
-      console.log('\x1b[36m', '\rThe message closest to the given time:', '\x1b[0m');
-      console.log(parsed[0] + '\n');
-      console.log('\x1b[36m', '\rOther messages close to the given time:', '\x1b[0m');
-      for (const str of parsed.slice(1)) {
-        console.log(str);
-      }
-      process.stdout.write(printUserOpenChannel());
-      return;
+      void displayLookupMessages(parsed, ws);
+      break;
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));
-      if (parsed.goal === 'friendResponse') {
+      if (parsed.goal === 'add' || parsed.goal === 'accept') {
         displayNotification(parsed, ws);
       } else {
         void displayFriendMessage(parsed, ws);
@@ -469,7 +469,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'InviteResponse': {
       const parsed: InviteResponse = InviteResponse.parse(JSON.parse(string));
-      if (parsed.goal === 'inviteResponse') {
+      if (parsed.goal === 'inviteFriend') {
         displayNotification(parsed, ws);
       } else {
         void displayInviteMessage(parsed, ws);

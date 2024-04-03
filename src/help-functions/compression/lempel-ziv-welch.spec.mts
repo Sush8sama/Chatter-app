@@ -3,18 +3,29 @@
 
 import { expect, describe, it } from 'vitest';
 import { decode, encode } from './lempel-ziv-welch.mjs';
-import { Readable } from 'stream';
+import { readFileSync } from 'fs';
 
 describe('lzw encoding', () => {
-  it('can encode a simple ASCII string correctly', async () => {
+  it('can encode a simple ASCII string correctly', () => {
     const text = 'aaa';
-    const result1 = await encode(Readable.from(text));
-    // code is ascci(a) = 97 in 8 bits, 256 for 'aa' in 9 bits, so 1 bit used in last data byte
-    expect(result1).toEqual(new Uint8Array([97, 128, 0, 1]));
+    const result1 = encode(Buffer.from(text));
+    // code is ascci(a) = 97 in 7 bits, 256 for 'aa' in 8 bits, so 1 bit used in last data byte
+    expect(result1).toEqual(new Uint8Array([195, 0, 7]));
   });
-  it('can encode + decode using lzw', async () => {
-    const text = 'to be or not to be that is the question!';
-    const result1 = await encode(Readable.from(text));
+  it('can encode + decode using lzw', () => {
+    const text = 'to be or not to be that is the question!\x00';
+    const result1 = encode(Buffer.from(text));
+    console.log(decode(result1));
+    expect(decode(result1).toString()).toEqual(text);
+  });
+  it('can encode + decode using lzw, single char', () => {
+    const text = 'aaaaaaaaaaaaaaaaaaaaaaaaaaa';
+    const result1 = encode(Buffer.from(text));
+    expect(decode(result1).toString()).toEqual(text);
+  });
+  it('can encode + decode using lzw, file', () => {
+    const text = readFileSync('./README.md');
+    const result1 = encode(text);
     expect(decode(result1)).toEqual(text);
   });
 });

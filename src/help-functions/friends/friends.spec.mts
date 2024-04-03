@@ -5,7 +5,7 @@ import { it, describe, expect, afterAll } from 'vitest';
 import { Query } from '../../database/queries.mjs';
 import type { User } from '../../database/interfaces.mjs';
 import { FriendInfo } from '../type-parsing/protocol-types.mjs';
-import { acceptFriend, addFriend, removeFriend } from './friends.mjs';
+import { acceptFriend, addFriend, removeFriend, removeRequest } from './friends.mjs';
 import { MockIWebSocket, MockWebSocketServer } from '../../protocol/__mock__/ws-mock.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
 import * as fs from 'fs';
@@ -122,6 +122,22 @@ describe('Friends test', async () => {
     }
   });
 
+  it(`doesn't send a friend request to themself`, async () => {
+    db.loadUsersAndChannels();
+    const friendRequest: FriendInfo = {
+      sender: user1.user,
+      receiver: user1.user,
+      action: 'add',
+    };
+    await addFriend(friendRequest, db, ws, cs);
+    const updatedUser1 = db.getUser(user1.user);
+    const updatedUser2 = db.getUser(user2.user);
+    if (updatedUser2 !== undefined && updatedUser1 !== undefined) {
+      expect(updatedUser2.friend_requests).toEqual(['user1']);
+      expect(updatedUser1.friend_requests).toEqual([]);
+    }
+  });
+
   it(`doesn't accept a friend request when the user does not exist`, async () => {
     db.loadUsersAndChannels();
     const friendRequest: FriendInfo = {
@@ -185,6 +201,28 @@ describe('Friends test', async () => {
     }
   });
 
+  it(`doesn't send a new friend request when they are already friends`, async () => {
+    db.loadUsersAndChannels();
+    const friendRequest: FriendInfo = {
+      sender: user2.user,
+      receiver: user1.user,
+      action: 'add',
+    };
+    await addFriend(friendRequest, db, ws, cs);
+    await db.saveUsersAndChannels();
+    const updatedUser1 = db.getUser(user1.user);
+    const updatedUser2 = db.getUser(user2.user);
+    const updatedUser3 = db.getUser(user3.user);
+    if (updatedUser2 !== undefined && updatedUser1 !== undefined && updatedUser3 !== undefined) {
+      expect(updatedUser2.friends).toEqual(['user1']);
+      expect(updatedUser2.friend_requests).toEqual([]);
+      expect(updatedUser1.friends).toEqual(['user2']);
+      expect(updatedUser1.friend_requests).toEqual([]);
+      expect(updatedUser3.friends).toEqual([]);
+      expect(updatedUser3.friend_requests).toEqual([]);
+    }
+  });
+
   it(`doesn't remove a friend when user does not exist`, async () => {
     db.loadUsersAndChannels();
     const friendRequest: FriendInfo = {
@@ -192,7 +230,7 @@ describe('Friends test', async () => {
       receiver: 'user4',
       action: 'remove',
     };
-    await removeFriend(friendRequest, db, ws, cs);
+    await removeFriend(friendRequest, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
@@ -214,7 +252,7 @@ describe('Friends test', async () => {
       receiver: user3.user,
       action: 'remove',
     };
-    await removeFriend(friendRequest, db, ws, cs);
+    await removeFriend(friendRequest, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);
@@ -236,7 +274,81 @@ describe('Friends test', async () => {
       receiver: user2.user,
       action: 'remove',
     };
-    await removeFriend(friendRequest, db, ws, cs);
+    await removeFriend(friendRequest, db, ws);
+    await db.saveUsersAndChannels();
+    const updatedUser1 = db.getUser(user1.user);
+    const updatedUser2 = db.getUser(user2.user);
+    const updatedUser3 = db.getUser(user3.user);
+    if (updatedUser2 !== undefined && updatedUser1 !== undefined && updatedUser3 !== undefined) {
+      expect(updatedUser2.friends).toEqual([]);
+      expect(updatedUser2.friend_requests).toEqual([]);
+      expect(updatedUser1.friends).toEqual([]);
+      expect(updatedUser1.friend_requests).toEqual([]);
+      expect(updatedUser3.friends).toEqual([]);
+      expect(updatedUser3.friend_requests).toEqual([]);
+    }
+  });
+
+  it(`doesn't remove a friend request when user does not exist`, async () => {
+    db.loadUsersAndChannels();
+    const friendRequest: FriendInfo = {
+      sender: user1.user,
+      receiver: 'user4',
+      action: 'remove_request',
+    };
+    await removeRequest(friendRequest, db, ws);
+    await db.saveUsersAndChannels();
+    const updatedUser1 = db.getUser(user1.user);
+    const updatedUser2 = db.getUser(user2.user);
+    const updatedUser3 = db.getUser(user3.user);
+    if (updatedUser2 !== undefined && updatedUser1 !== undefined && updatedUser3 !== undefined) {
+      expect(updatedUser2.friends).toEqual([]);
+      expect(updatedUser2.friend_requests).toEqual([]);
+      expect(updatedUser1.friends).toEqual([]);
+      expect(updatedUser1.friend_requests).toEqual([]);
+      expect(updatedUser3.friends).toEqual([]);
+      expect(updatedUser3.friend_requests).toEqual([]);
+    }
+  });
+
+  it(`doesn't remove a friend request when there is no friend request`, async () => {
+    db.loadUsersAndChannels();
+    const friendRequest: FriendInfo = {
+      sender: user1.user,
+      receiver: user3.user,
+      action: 'remove_request',
+    };
+    await removeRequest(friendRequest, db, ws);
+    await db.saveUsersAndChannels();
+    const updatedUser1 = db.getUser(user1.user);
+    const updatedUser2 = db.getUser(user2.user);
+    const updatedUser3 = db.getUser(user3.user);
+    if (updatedUser2 !== undefined && updatedUser1 !== undefined && updatedUser3 !== undefined) {
+      expect(updatedUser2.friends).toEqual([]);
+      expect(updatedUser2.friend_requests).toEqual([]);
+      expect(updatedUser1.friends).toEqual([]);
+      expect(updatedUser1.friend_requests).toEqual([]);
+      expect(updatedUser3.friends).toEqual([]);
+      expect(updatedUser3.friend_requests).toEqual([]);
+    }
+  });
+
+  it(`removes a friend request when when they both exist and a request has been sent`, async () => {
+    db.loadUsersAndChannels();
+    const friendRequest: FriendInfo = {
+      sender: user1.user,
+      receiver: user3.user,
+      action: 'add',
+    };
+    await addFriend(friendRequest, db, ws, cs);
+    await db.saveUsersAndChannels();
+
+    const friendRequest2: FriendInfo = {
+      sender: user3.user,
+      receiver: user1.user,
+      action: 'remove_request',
+    };
+    await removeRequest(friendRequest2, db, ws);
     await db.saveUsersAndChannels();
     const updatedUser1 = db.getUser(user1.user);
     const updatedUser2 = db.getUser(user2.user);

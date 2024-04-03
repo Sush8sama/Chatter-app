@@ -8,7 +8,7 @@ import { MockIWebSocket, MockWebSocketServer } from '../protocol/__mock__/ws-moc
 import { ChatServer } from '../chat-server/chat-server.mjs';
 import type { Channel, User } from '../database/interfaces.mjs';
 import type { InviteInfo } from '../help-functions/type-parsing/protocol-types.mjs';
-import { acceptInvite, inviteUser } from './invites.mjs';
+import { acceptInvite, inviteUser, removeInvite } from './invites.mjs';
 
 let file_name: string;
 if (__filename.endsWith('.mjs')) {
@@ -17,7 +17,7 @@ if (__filename.endsWith('.mjs')) {
   file_name = './database-files/database-test/database-channels-test/invites-test-mts.json';
 }
 
-describe('Friends test', async () => {
+describe('Invites test', async () => {
   const db: Query = new Query(
     file_name,
     './database-files/database-test/database-clients-channels',
@@ -61,10 +61,18 @@ describe('Friends test', async () => {
     messages: [],
     files: [],
   };
+  const channel3: Channel = {
+    name: 'test',
+    id: 'test',
+    users: [],
+    messages: [],
+    files: [],
+  };
   db.addUser(user1);
   db.addUser(user2);
   db.addChannel(channel);
   db.addChannel(channel2);
+  db.addChannel(channel3);
   await db.saveUsersAndChannels();
   it(`doesn't send an invite to another user if they don't exist`, async () => {
     db.loadUsersAndChannels();
@@ -141,7 +149,7 @@ describe('Friends test', async () => {
     }
   });
 
-  it(`doesn't accept a friend request when the user does not exist`, async () => {
+  it(`doesn't accept an invite when the user does not exist`, async () => {
     db.loadUsersAndChannels();
     const invite: InviteInfo = {
       sender: user2.user,
@@ -193,7 +201,7 @@ describe('Friends test', async () => {
     }
   });
 
-  it(`accepts a friend request when the user exists and a friend request has been sent`, async () => {
+  it(`accepts an invite when the user exists and an invite has been sent`, async () => {
     db.loadUsersAndChannels();
     const invite: InviteInfo = {
       sender: user2.user,
@@ -209,6 +217,71 @@ describe('Friends test', async () => {
       expect(updatedUser2.channels).toEqual(['idk']);
       expect(updatedUser2.invites).toEqual([]);
       expect(updatedUser1.channels).toEqual(['idk']);
+    }
+  });
+
+  it(`doesn't remove an invite for a channel that does not exist`, async () => {
+    const invite: InviteInfo = {
+      sender: user1.user,
+      receiver: user2.user,
+      channel: 'test',
+      action: 'invite',
+    };
+    db.joinChannel(user1.user, 'test');
+    await db.saveUsersAndChannels();
+    db.loadUsersAndChannels();
+    await inviteUser(invite, db, ws, cs);
+    await db.saveUsersAndChannels();
+    db.loadUsersAndChannels();
+    const invite2: InviteInfo = {
+      sender: user2.user,
+      receiver: '',
+      channel: 'ppppp',
+      action: 'remove',
+    };
+    await removeInvite(invite2, db, ws);
+    await db.saveUsersAndChannels();
+    const updatedUser1 = db.getUser(user1.user);
+    const updatedUser2 = db.getUser(user2.user);
+    if (updatedUser2 !== undefined && updatedUser1 !== undefined) {
+      expect(updatedUser2.invites).toEqual([{ user: 'user1', channel: 'test' }]);
+      expect(updatedUser1.invites).toEqual([]);
+    }
+  });
+
+  it(`doesn't remove an invite when it was not sent`, async () => {
+    db.loadUsersAndChannels();
+    const invite: InviteInfo = {
+      sender: user2.user,
+      receiver: '',
+      channel: 'hi',
+      action: 'remove',
+    };
+    await removeInvite(invite, db, ws);
+    await db.saveUsersAndChannels();
+    const updatedUser1 = db.getUser(user1.user);
+    const updatedUser2 = db.getUser(user2.user);
+    if (updatedUser2 !== undefined && updatedUser1 !== undefined) {
+      expect(updatedUser2.invites).toEqual([{ user: 'user1', channel: 'test' }]);
+      expect(updatedUser1.invites).toEqual([]);
+    }
+  });
+
+  it(`removes an invite when the user exists and an invite has been sent`, async () => {
+    db.loadUsersAndChannels();
+    const invite: InviteInfo = {
+      sender: user2.user,
+      receiver: '',
+      channel: 'test',
+      action: 'remove',
+    };
+    await removeInvite(invite, db, ws);
+    await db.saveUsersAndChannels();
+    const updatedUser1 = db.getUser(user1.user);
+    const updatedUser2 = db.getUser(user2.user);
+    if (updatedUser2 !== undefined && updatedUser1 !== undefined) {
+      expect(updatedUser2.channels).toEqual(['idk']);
+      expect(updatedUser2.invites).toEqual([]);
     }
   });
 });

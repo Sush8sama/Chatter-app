@@ -2,7 +2,17 @@
 // @date 2023-11-20
 
 import { it, describe, afterEach, expect } from 'vitest';
-import { viewChannels, viewFriendRequests, viewFriends, viewInvites, viewUsers } from './view.mjs';
+import {
+  viewAllChannels,
+  viewAllUsers,
+  viewChannels,
+  viewChannelsFriends,
+  viewDownloads,
+  viewFriendRequests,
+  viewFriends,
+  viewInvites,
+  viewUsers,
+} from './view.mjs';
 import { Query } from '../database/queries.mjs';
 import * as fs from 'fs';
 import type { Channel, User } from '../database/interfaces.mjs';
@@ -140,6 +150,36 @@ describe('ViewChannel test', async () => {
     };
     expect(viewInvites(invite, db, ws)).toEqual(['user1: idk']);
   });
+  it(`returns all the correct channels`, async () => {
+    await db.saveUsersAndChannels();
+    const viewAllChannel: View = {
+      view: 'allChannels',
+      action: 'allChannels',
+      channel: '',
+      user: newUser.user,
+    };
+    expect(viewAllChannels(viewAllChannel, db, ws)).toEqual(['channel2']);
+  });
+  it(`returns all the correct users`, async () => {
+    await db.saveUsersAndChannels();
+    const viewAllUser: View = {
+      view: 'allUsers',
+      action: 'allUsers',
+      channel: '',
+      user: newUser3.user,
+    };
+    expect(viewAllUsers(viewAllUser, db, ws)).toEqual(['user1', 'user2']);
+  });
+  it(`returns all the correct friends and channels`, async () => {
+    await db.saveUsersAndChannels();
+    const viewAllChannelFriends: View = {
+      view: 'channels_friends',
+      action: 'channels_friends',
+      channel: '',
+      user: newUser.username,
+    };
+    expect(viewChannelsFriends(viewAllChannelFriends, db, ws)).toEqual(['channel:channel', 'friend:user2']);
+  });
   it(`gives an empty array when user joined no channels`, () => {
     const viewChannel: View = {
       view: 'channels',
@@ -185,6 +225,15 @@ describe('ViewChannel test', async () => {
       user: newUser.user,
     };
     expect(viewFriendRequests(viewFriendsRequest, db, ws)).toEqual([]);
+  });
+  it(`gives an empty array when channel has no downloads`, () => {
+    const viewDownload: View = {
+      view: 'downloads',
+      action: '',
+      channel: newChannel.id,
+      user: '',
+    };
+    expect(viewDownloads(viewDownload, db, ws)).toEqual([]);
   });
 });
 

@@ -23,7 +23,7 @@ export const FileSharing = z.object({
   from: z.string(),
   to: z.string(),
   fileName: z.string(),
-  decodeBitLength: z.number(),
+  //decodeBitLength: z.number(),
 });
 export type FileSharing = z.infer<typeof FileSharing>;
 
@@ -50,6 +50,7 @@ export type InviteInfo = z.infer<typeof InviteInfo>;
 export const InviteResponse = z.object({
   goal: z.string(),
   message: z.string(),
+  isSucces: z.boolean(),
 });
 export type InviteResponse = z.infer<typeof InviteResponse>;
 
@@ -99,6 +100,7 @@ export const Register = z.object({
   password: z.string(),
   nickname: z.string(),
   salt: z.string(),
+  otk: z.number(),
   publicKey: z.string(),
   privateKey: z.string(),
   iv: z.string(),
@@ -115,10 +117,17 @@ export const LoginResponse = z.object({
   goal: z.string(),
   success: z.boolean(),
   message: z.string(),
+  username: z.string().optional(),
   privateKey: z.string().optional(),
   iv: z.string().optional(),
 });
 export type LoginResponse = z.infer<typeof LoginResponse>;
+
+export const Otk = z.object({
+  email: z.string(),
+  otk: z.number().optional(),
+});
+export type Otk = z.infer<typeof Otk>;
 
 export const LogoutInfo = z.string();
 export type LogoutInfo = z.infer<typeof LogoutInfo>;
@@ -138,23 +147,30 @@ export type MessageResponse = z.infer<typeof MessageResponse>;
 export const FriendResponse = z.object({
   goal: z.string(),
   message: z.string(),
+  isSucces: z.boolean(),
 });
 export type FriendResponse = z.infer<typeof FriendResponse>;
 
 export const ChannelResponse = z.object({
   goal: z.string(),
+  isSucces: z.boolean(),
   message: z.string(),
   data: z.string().optional(),
 });
 export type ChannelResponse = z.infer<typeof ChannelResponse>;
 
 export const MessageLookup = z.object({
-  time: z.string(),
+  time: z.array(z.number()),
   channel: z.string(),
 });
 export type MessageLookup = z.infer<typeof MessageLookup>;
 
-export const MessageLookupResponse = z.array(z.string());
+export const MessageLookupResponse = z.object({
+  array: z.array(z.string()),
+  channel: z.string(),
+  isEncrypted: z.boolean(),
+});
+
 export type MessageLookupResponse = z.infer<typeof MessageLookupResponse>;
 
 export const typeList = [
@@ -168,6 +184,7 @@ export const typeList = [
   'Register',
   'Salt',
   'LoginResponse',
+  'Otk',
   'UserInfo',
   'LogoutInfo',
   'ChannelResponse',

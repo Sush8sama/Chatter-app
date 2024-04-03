@@ -69,6 +69,9 @@ const user2: User = {
   last_seen: new Date().toUTCString(),
 };
 
+chatServer.setOtk(user1.user, 123456);
+chatServer.setOtk(user2.user, 123456);
+
 //connect, ask and askpassword are not tested due to the difficulty of simulating user input
 //this code can be tested manually
 //also, this code is not very complex and can be evaluated by inspection
@@ -88,6 +91,7 @@ describe('serverRegister', () => {
     username: user1.user,
     password: user1.hashed_pass,
     salt: 'salt',
+    otk: 123456,
     nickname: user1.username,
     publicKey: '',
     privateKey: '',
@@ -97,6 +101,7 @@ describe('serverRegister', () => {
     username: user2.user,
     password: user2.hashed_pass,
     salt: 'salt',
+    otk: 123456,
     nickname: user2.username,
     publicKey: '',
     privateKey: '',

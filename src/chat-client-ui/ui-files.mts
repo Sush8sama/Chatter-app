@@ -7,16 +7,19 @@ import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { createList, type Option, type OptionList } from './ui-utils.mjs';
 import { clearScreen, hideCursor, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import * as readline from 'readline/promises';
-import { handleOpenChannel } from './ui-channels.mjs';
-import { menu } from './ui-menu.mjs';
+import { channels, handleOpenChannel } from './ui-channels.mjs';
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
 import { handleChannelOptions } from './ui-messages.mjs';
+import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
+
+let currChannel: string | undefined = '';
 
 /**
  * asks for the path of the file the user wants to send and sends it to the server
  */
 export async function sendFileChannel(channel: string | undefined, ws: WebSocket) {
   showCursor();
+  let isSucces = false;
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
@@ -28,19 +31,32 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
   } else if (channel !== undefined) {
     rl.close();
     clearScreen();
-    void sendFile(channel, filePath, ws);
+    console.log('\rYour file is being processed...\n');
+    isSucces = sendFile(channel, filePath, ws);
+  }
+  if (isSucces) {
+    if (channel !== undefined) {
+      handleOpenChannel(channel, ws);
+    } else {
+      channels(ws);
+    }
+  } else if (getUserOpenChannel() !== undefined) {
+    if (channel !== undefined) {
+      await displaySendError(channel, ws);
+    }
   }
 }
 
 /**
  * displays error message if file or filepath is not correct
  */
-export async function displaySendError(channel: string, msg: string, ws: WebSocket) {
+export async function displaySendError(channel: string, ws: WebSocket) {
   const rlPromise = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
     terminal: true,
   });
+  hideCursor();
   console.log(`\rThe file you provided didn't meet the correct criteria.\n`);
   await rlPromise.question('Press enter to go back to the channel\n');
   rlPromise.close();
@@ -66,17 +82,35 @@ export function viewDownloadedFiles(channel: string | undefined, ws: WebSocket) 
  * lets user select a certain file
  */
 function viewAllDownloads(list: string[], channel: string, ws: WebSocket) {
+  currChannel = channel;
   const message = 'This channel contains the following files:';
-  const options: OptionList[] = [
-    { label: ' View ', action: (chosenItem: string) => handleDownload(chosenItem, 'download', ws) },
+  const fileList = list.map((file) => {
+    return JSON.parse(file) as [string, string];
+  });
+  const fileNames = fileList.map((file) => {
+    return file[1];
+  });
+  const optionList: OptionList[] = [
+    {
+      label: ' Download ',
+      action: (chosenItem: string) => {
+        const fileTuple = fileList.find((file) => file[1] === chosenItem);
+        if (fileTuple !== undefined) {
+          handleDownload(fileTuple[0], 'download', ws);
+        } else {
+          console.log('Could not find file');
+        }
+      },
+    },
   ];
+  const options: Option[] = [];
   let escape: Option;
   if (channel !== undefined) {
-    escape = { label: ' Back to menu ', action: () => handleChannelOptions(channel, ws) };
+    escape = { label: ' Back to menu ', action: () => handleOpenChannel(channel, ws) };
   } else {
-    escape = { label: ' Back to menu ', action: () => menu(ws) };
+    escape = { label: ' Back to menu ', action: () => channels(ws) };
   }
-  void createList(message, list, options, escape, ws);
+  void createList(message, '', fileNames, optionList, options, escape, ws);
 }
 
 /**
@@ -111,10 +145,14 @@ export async function displayDownloadCompleted(ws: WebSocket) {
     output: process.stdout,
     terminal: true,
   });
-  console.log(`\rDownload succesfull, view map 'Downloads' to view your file.\n`);
+  console.log(`\rDownload succesfull, view map 'downloads' to view your file.\n`);
   await rlPromise.question('Press enter to go back to the menu\n');
   rlPromise.close();
-  menu(ws);
+  if (currChannel !== undefined) {
+    handleOpenChannel(currChannel, ws);
+  } else {
+    channels(ws);
+  }
 }
 
 /**
