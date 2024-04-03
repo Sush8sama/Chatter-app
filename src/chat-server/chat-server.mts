@@ -57,10 +57,13 @@ export class ChatServer {
     this.db.loadUsersAndChannels();
 
     // purge the database every day
-    this.db.databasePurge(Array.from(this.users.keys()));
+    const onlineUsers = Array.from(this.users.keys());
+    this.db.databasePurge(onlineUsers);
+    this.db.purgeNotification(onlineUsers);
     const everyDay = 1000 * 60 * 60 * 24;
     setInterval(() => {
       this.db.databasePurge(Array.from(this.users.keys()));
+      this.db.purgeNotification(onlineUsers);
     }, everyDay);
   }
 

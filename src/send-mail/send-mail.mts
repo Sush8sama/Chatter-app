@@ -3,6 +3,7 @@
 
 import nodemailer from 'nodemailer';
 import { mailTemplate } from './mail-template.html.mjs';
+import { mailPurgeNotification } from './mail-purge-notification.html.mjs';
 
 /**
  * Allows for a custom mail to be sent to a mail address using a html in string format. uses a mailservice to send mails.
@@ -56,6 +57,10 @@ export function sendMailEmail(targetMail: string, subject: string) {
  */
 export function sendVerMailEmail(targetMail: string) {
   sendMailEmail(targetMail, 'Verify your (title) email address.');
+}
+
+export function sendPurgeNotification(targetMail: string) {
+  sendCustomMailEmail(targetMail, 'Inactivity warning', mailPurgeNotification);
 }
 
 /**

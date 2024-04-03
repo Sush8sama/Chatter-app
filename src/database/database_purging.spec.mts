@@ -23,6 +23,40 @@ describe('the database deletes inactive users and channels', () => {
     db = new Query(file_name, './database-files/database-test/database-purging-messages-test-' + test_id, '');
   });
 
+  const activeUser: User = {
+    user: 'active.user@poeze.ke',
+    username: 'activeUser',
+    hashed_pass: '1234',
+    salt: 'salt',
+    channels: [],
+    friends: [],
+    friend_requests: [],
+    invites: [],
+    last_seen: new Date().toUTCString(),
+  };
+  const onlineUser: User = {
+    user: 'online.user@poeze.ke',
+    username: 'onlineUser',
+    hashed_pass: '1234',
+    salt: 'salt',
+    channels: [],
+    friends: [],
+    friend_requests: [],
+    invites: [],
+    last_seen: new Date('06-11-2021').toUTCString(),
+  };
+  const inactiveUser: User = {
+    user: 'inactive.user@poeze.ke',
+    username: 'inactiveUser',
+    hashed_pass: '1234',
+    salt: 'salt',
+    channels: [],
+    friends: [],
+    friend_requests: [],
+    invites: [],
+    last_seen: new Date('06-11-2021').toUTCString(),
+  };
+
   const purgingTestUser: User = {
     user: 'user-1@kuleuven.be',
     username: 'user1',
@@ -75,6 +109,52 @@ describe('the database deletes inactive users and channels', () => {
   if (__filename.endsWith('ts')) {
     message2.time = new Date('06-11-8023').toUTCString();
   }
+
+  it('can find the inactive users', async () => {
+    // add users
+    db.addUser(activeUser);
+    db.addUser(onlineUser);
+    db.addUser(inactiveUser);
+    await db.saveUsersAndChannels();
+
+    const oneMonth = 1000 * 60 * 60 * 24 * 31;
+
+    let inactiveUsers = db.inactiveUsers([onlineUser.user], oneMonth);
+    expect(inactiveUsers.length).toEqual(1);
+    expect(inactiveUsers[0]).toEqual(inactiveUser);
+
+    // test interval
+    const oneDay = 1000 * 60 * 60 * 24;
+    inactiveUsers = db.inactiveUsers([onlineUser.user], oneMonth, oneDay);
+    expect(inactiveUsers.length).toEqual(0);
+
+    const now = new Date();
+    const oneMonthAgo = new Date(now.getTime() - oneMonth);
+    inactiveUser.last_seen = oneMonthAgo.toUTCString();
+    db.updateUser(inactiveUser);
+    await db.saveUsersAndChannels();
+
+    inactiveUsers = db.inactiveUsers([onlineUser.user], oneMonth, oneDay);
+    expect(inactiveUsers.length).toEqual(1);
+    expect(inactiveUsers[0]).toEqual(inactiveUser);
+
+    const oneMonthAgoPlusOneDay = new Date(oneMonthAgo.getTime() - oneDay);
+    inactiveUser.last_seen = oneMonthAgoPlusOneDay.toUTCString();
+    db.updateUser(inactiveUser);
+    await db.saveUsersAndChannels();
+
+    inactiveUsers = db.inactiveUsers([onlineUser.user], oneMonth, oneDay);
+    expect(inactiveUsers.length).toEqual(0);
+
+    const oneMonthAgoPlusLessThanOneDay = new Date(oneMonthAgo.getTime() - oneDay / 2);
+    inactiveUser.last_seen = oneMonthAgoPlusLessThanOneDay.toUTCString();
+    db.updateUser(inactiveUser);
+    await db.saveUsersAndChannels();
+
+    inactiveUsers = db.inactiveUsers([onlineUser.user], oneMonth, oneDay);
+    expect(inactiveUsers.length).toEqual(1);
+    expect(inactiveUsers[0]).toEqual(inactiveUser);
+  });
 
   it('can delete inactive users', async () => {
     // add inactive user and 2 channels in which the user is located

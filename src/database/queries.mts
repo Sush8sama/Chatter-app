@@ -18,9 +18,14 @@ import {
 import { debug, error } from 'console';
 import { commandRegistry } from '../chat-client/user-commands.mjs';
 import { resolve } from 'path';
+import { sendPurgeNotification } from '../send-mail/send-mail.mjs';
 
 //1 year in ms
 const PURGE_TIME = 365 * 24 * 60 * 60 * 1000;
+// 31 days less than purge time
+const WARN_TIME = PURGE_TIME - 31 * 24 * 60 * 60 * 1000;
+// 24 hours
+const INTERVAL = 24 * 60 * 60 * 1000;
 const MAX_BUFFER = 10;
 
 /**
@@ -853,6 +858,35 @@ export class Query {
         }
       }
     }
+  }
+
+  /**
+   * returns all users that have been inactive for a certain amount of time
+   * @param online_users: id's of users that are currently online
+   * @param time: time in ms that a user has to be inactive
+   * @param interval: time in ms, if positive, the user has to be inactive for at least time and at most time + interval
+   */
+  inactiveUsers(online_users: UserId[], time: number, interval: number = -1) {
+    const currentTime = new Date().getTime();
+    return this.users
+      .filter((user) => !online_users.includes(user.user))
+      .filter((user) => {
+        const inactiveTime = currentTime - new Date(user.last_seen).getTime();
+        return inactiveTime >= time && (interval === -1 || inactiveTime <= time + interval);
+      });
+  }
+
+  /**
+   * Send an email to inactive users a month before their data will be purged.
+   * Assumes this function is called once a day.
+   * @param online_users
+   */
+  purgeNotification(online_users: UserId[]) {
+    const clients = this.inactiveUsers(online_users, WARN_TIME, INTERVAL);
+    for (const client of clients) {
+      sendPurgeNotification(client.user);
+    }
+    return;
   }
 
   /**
