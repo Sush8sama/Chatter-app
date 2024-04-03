@@ -20,6 +20,7 @@ export class ChatServer {
   users = new Map<string, IWebSocket>(); // email -> ws
   db: Query;
   isTest: boolean;
+  sendMail: boolean;
 
   /**
    * Create a new chat server.
@@ -27,7 +28,12 @@ export class ChatServer {
    * @param server
    * @param db
    */
-  constructor(server: IWebSocketServer, db: Query = getProductionDb(), isTest: boolean = false) {
+  constructor(
+    server: IWebSocketServer,
+    db: Query = getProductionDb(),
+    isTest: boolean = false,
+    sendMail: boolean = false,
+  ) {
     this.server = server;
     this.db = db;
     this.ended = new Promise<void>((resolve, _reject) => {
@@ -39,6 +45,7 @@ export class ChatServer {
     );
     this.onServerStart();
     this.isTest = isTest;
+    this.sendMail = sendMail;
     this.server.on('close', () => {
       this.onServerClose().catch((error) => console.log(error));
     });
@@ -59,11 +66,11 @@ export class ChatServer {
     // purge the database every day
     const onlineUsers = Array.from(this.users.keys());
     this.db.databasePurge(onlineUsers);
-    this.db.purgeNotification(onlineUsers);
+    if (this.sendMail) this.db.purgeNotification(onlineUsers);
     const everyDay = 1000 * 60 * 60 * 24;
     setInterval(() => {
       this.db.databasePurge(Array.from(this.users.keys()));
-      this.db.purgeNotification(onlineUsers);
+      if (this.sendMail) this.db.purgeNotification(onlineUsers);
     }, everyDay);
   }
 

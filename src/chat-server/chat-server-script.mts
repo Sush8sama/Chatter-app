@@ -11,7 +11,8 @@ const httpsServer = createServer({
 });
 
 const wsServer = new WebSocketServer({ noServer: true });
-const chatServer = new ChatServer(wsServer);
+const SEND_MAIL = true;
+const chatServer = new ChatServer(wsServer, undefined, undefined, SEND_MAIL);
 
 httpsServer.on('upgrade', (request, socket, head) => {
   wsServer.handleUpgrade(request, socket, head, (ws) => {
