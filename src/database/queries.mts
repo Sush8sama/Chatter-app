@@ -22,8 +22,6 @@ import { Locks } from './locks.mjs';
 const PURGE_TIME = 365 * 24 * 60 * 60 * 1000;
 // 31 days less than purge time
 const WARN_TIME = PURGE_TIME - 31 * 24 * 60 * 60 * 1000;
-// 24 hours
-const INTERVAL = 24 * 60 * 60 * 1000;
 const MAX_BUFFER = 10;
 
 /**
@@ -905,8 +903,8 @@ export class Query {
    * Assumes this function is called once a day.
    * @param online_users
    */
-  purgeNotification(online_users: UserId[]) {
-    const clients = this.inactiveUsers(online_users, WARN_TIME, INTERVAL);
+  purgeNotification(online_users: UserId[], interval: number) {
+    const clients = this.inactiveUsers(online_users, WARN_TIME, interval);
     for (const client of clients) {
       sendPurgeNotification(client.user);
     }
