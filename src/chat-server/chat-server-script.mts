@@ -15,7 +15,8 @@ let eMailVerification: boolean = true;
 if (argv.length > 2 && argv[2] === 'noemail') eMailVerification = false;
 
 const wsServer = new WebSocketServer({ noServer: true });
-const chatServer = new ChatServer(wsServer, undefined, false, eMailVerification);
+const PRODUCTION = true;
+const chatServer = new ChatServer(wsServer, undefined, PRODUCTION, eMailVerification);
 
 httpsServer.on('upgrade', (request, socket, head) => {
   wsServer.handleUpgrade(request, socket, head, (ws) => {

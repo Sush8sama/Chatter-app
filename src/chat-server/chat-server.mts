@@ -22,7 +22,7 @@ export class ChatServer {
   otk = new Map<string, number>(); // email -> otk
   tempRegUsers = new Map<string, Register>(); // email -> Register
   db: Query;
-  isTest: boolean;
+  isProduction: boolean;
   eMailVerification: boolean;
 
   /**
@@ -34,12 +34,12 @@ export class ChatServer {
   constructor(
     server: IWebSocketServer,
     db: Query = getProductionDb(),
-    isTest: boolean = false,
+    isProduction: boolean = false,
     eMailVerification: boolean = true,
   ) {
     this.server = server;
     this.db = db;
-    this.isTest = isTest;
+    this.isProduction = isProduction;
     this.eMailVerification = eMailVerification;
     this.ended = new Promise<void>((resolve, _reject) => {
       this.server.on('close', () => resolve());
@@ -52,7 +52,6 @@ export class ChatServer {
     this.server.on('close', () => {
       this.onServerClose().catch((error) => console.log(error));
     });
-    this.onServerStart();
   }
 
   onServerError(error: Error) {
@@ -67,10 +66,13 @@ export class ChatServer {
     this.db.loadUsersAndChannels();
 
     // purge the database every day
-    this.db.databasePurge(Array.from(this.users.keys()));
+    const getOnlineUsers = () => Array.from(this.users.keys());
+    this.db.databasePurge(getOnlineUsers());
     const everyDay = 1000 * 60 * 60 * 24;
+    if (this.isProduction) this.db.purgeNotification(getOnlineUsers(), everyDay);
     setInterval(() => {
-      this.db.databasePurge(Array.from(this.users.keys()));
+      this.db.databasePurge(getOnlineUsers());
+      if (this.isProduction) this.db.purgeNotification(getOnlineUsers(), everyDay);
     }, everyDay);
     const everyFiveMinutes = 1000 * 60 * 5;
     setInterval(() => {
@@ -107,7 +109,7 @@ export class ChatServer {
     debug('Received raw message %o', data);
     // Now do something (parse the message and act accordingly).
     const isAuthenticated = Array.from(this.users.values()).includes(ws);
-    await parseMessageFromClient(data, this, ws, isAuthenticated || this.isTest);
+    await parseMessageFromClient(data, this, ws, isAuthenticated || !this.isProduction);
   }
 
   onClientClose(code: number, reason: Buffer) {

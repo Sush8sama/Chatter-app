@@ -15,10 +15,13 @@ import {
   promises as fsPromises,
 } from 'fs';
 import { debug, error } from 'console';
+import { sendPurgeNotification } from '../send-mail/send-mail.mjs';
 import { Locks } from './locks.mjs';
 
 //1 year in ms
 const PURGE_TIME = 365 * 24 * 60 * 60 * 1000;
+// 31 days less than purge time
+const WARN_TIME = PURGE_TIME - 31 * 24 * 60 * 60 * 1000;
 const MAX_BUFFER = 10;
 
 /**
@@ -880,32 +883,53 @@ export class Query {
   }
 
   /**
+   * returns all users that have been inactive for a certain amount of time
+   * @param online_users: id's of users that are currently online
+   * @param time: time in ms that a user has to be inactive
+   * @param interval: time in ms, if positive, the user has to be inactive for at least time and at most time + interval
+   */
+  inactiveUsers(online_users: UserId[], time: number, interval: number = -1) {
+    const currentTime = new Date().getTime();
+    return this.users
+      .filter((user) => !online_users.includes(user.user))
+      .filter((user) => {
+        const inactiveTime = currentTime - new Date(user.last_seen).getTime();
+        return inactiveTime >= time && (interval === -1 || inactiveTime <= time + interval);
+      });
+  }
+
+  /**
+   * Send an email to inactive users a month before their data will be purged.
+   * Assumes this function is called once a day.
+   * @param online_users
+   */
+  purgeNotification(online_users: UserId[], interval: number) {
+    const clients = this.inactiveUsers(online_users, WARN_TIME, interval);
+    for (const client of clients) {
+      sendPurgeNotification(client.user);
+    }
+    return;
+  }
+
+  /**
    * deletes inactive users and channels from the database
    * @param online_users: id's off users that are currently online
    */
 
   databasePurge(online_users: UserId[]) {
     const parsedData: DatabaseClientsChannels = { channels: this.channels, clients: this.users };
-    for (const client of parsedData.clients) {
-      //check if currently online
-      if (online_users.includes(client.user)) {
-        break;
+    const clients = this.inactiveUsers(online_users, PURGE_TIME);
+    for (const client of clients) {
+      for (const channelID of client.channels) {
+        this.deleteInactiveUserFromChannel(parsedData, channelID, client.user);
       }
-      const last_seen_date = new Date(client.last_seen);
-      const last_seen_time = last_seen_date.getTime();
-      const currTime = new Date().getTime();
-      if (currTime - last_seen_time >= PURGE_TIME) {
-        for (const channelID of client.channels) {
-          this.deleteInactiveUserFromChannel(parsedData, channelID, client.user);
-        }
-        // use the removeUser function
-        const indexOfClient = parsedData.clients.indexOf(client);
-        parsedData.clients.splice(indexOfClient);
-        for (const user of parsedData.clients) {
-          user.friends = user.friends.filter((id) => id !== client.user);
-          user.invites = user.invites.filter((inv) => inv.user !== client.user);
-          user.friend_requests = user.friend_requests.filter((id) => id !== client.user);
-        }
+      // use the removeUser function
+      const indexOfClient = parsedData.clients.indexOf(client);
+      parsedData.clients.splice(indexOfClient);
+      for (const user of parsedData.clients) {
+        user.friends = user.friends.filter((id) => id !== client.user);
+        user.invites = user.invites.filter((inv) => inv.user !== client.user);
+        user.friend_requests = user.friend_requests.filter((id) => id !== client.user);
       }
     }
     // delete inactive channel (i.e channels without any users)
