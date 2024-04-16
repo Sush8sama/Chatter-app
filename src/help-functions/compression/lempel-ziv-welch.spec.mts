@@ -15,8 +15,10 @@ describe('lzw encoding', () => {
   it('can encode + decode using lzw', () => {
     const text = 'to be or not to be that is the question!\x00';
     const result1 = encode(Buffer.from(text));
-    console.log(decode(result1));
     expect(decode(result1).toString()).toEqual(text);
+    const text2 = '';
+    const result2 = encode(Buffer.from(text2));
+    expect(decode(result2).toString()).toEqual(text2);
   });
   it('can encode + decode using lzw, single char', () => {
     const text = 'aaaaaaaaaaaaaaaaaaaaaaaaaaa';

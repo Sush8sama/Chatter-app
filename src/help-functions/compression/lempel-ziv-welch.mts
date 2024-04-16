@@ -105,6 +105,8 @@ export function convert_to_binary(code: number, nBits: number): string {
  */
 export function decode(encoded_data: encoded_lzw_type, max_size = MAX_CODE_SIZE): Buffer {
   let result = '';
+  //special case: original data was empty
+  if (encoded_data.length === 1) return Buffer.from(result);
   // initialize starting dictionnary
   const dict = initialize_decoding_dict();
   let bits: number[] = ByteToBits(Number(encoded_data[0]));
@@ -114,7 +116,7 @@ export function decode(encoded_data: encoded_lzw_type, max_size = MAX_CODE_SIZE)
   // the last sequence (before current char)
   let last = '';
   let i = 1;
-  // add first char to result (first one is initialized before while loop), firs ASCII_BITS bits determine this
+  // add first char to result (first one is initialized before while loop), first ASCII_BITS bits determine this
   result += dict.get(bits_to_number(bits.slice(0, ASCII_BITS)));
   last = String(dict.get(bits_to_number(bits.slice(0, ASCII_BITS))));
   bits = bits.slice(ASCII_BITS);
