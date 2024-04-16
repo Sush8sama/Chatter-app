@@ -61,7 +61,12 @@ export function decodeAs2Bytes(bytes: Uint8Array) {
  * 2-x: json string
  * x-end: file data
  */
-export function createByteFormat(channelId: string, fileName: string, encoded_lzw: Uint8Array, userId: string = ''): Buffer {
+export function createByteFormat(
+  channelId: string,
+  fileName: string,
+  encoded_lzw: Uint8Array,
+  userId: string = '',
+): Buffer {
   //const decodeInfoLength = encoded_huffman_type.decode_information.length;
   const fileSharing: FileSharing = {
     from: userId,
@@ -157,7 +162,7 @@ export async function handleFileUpload(
   // modify from field
   fileSharing.from = userId;
   const newBytes = createByteFormat(fileSharing.to, fileSharing.fileName, data, userId);
-  
+
   const res = await db.addFile(fileId, fileSharing.to, newBytes);
   if (!res) {
     console.log('Could not save file');

@@ -111,7 +111,8 @@ export function viewDownloads(viewDownloadsRequests: View, db: Query, ws: IWebSo
           res = [fileId, ''];
         } else {
           const fileObject = parseFileSharingObjectFromByteFormat(buffer);
-          const fileInfo = fileObject.fileName + ' - shared on ' + date.toLocaleString('en-BE') + ' by ' + fileObject.from;
+          const fileInfo =
+            fileObject.fileName + ' - shared on ' + date.toLocaleString('en-BE') + ' by ' + fileObject.from;
           res = [fileId, fileInfo];
         }
         return res;
