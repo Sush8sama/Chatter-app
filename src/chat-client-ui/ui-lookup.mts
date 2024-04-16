@@ -105,14 +105,14 @@ export async function displayLookupMessages(parsed: MessageLookupResponse, ws: W
   if (parsed.isEncrypted) {
     const decryptArray = [];
     for (const str of parsed.array) {
-      const strSplit = str.split(' CET > ');
+      const strSplit = str.split(' CEST > ');
       if (strSplit[1] !== undefined) {
         const privateKey = getUserPrivateKey();
         if (privateKey !== undefined) {
           const messageData = Buffer.from(strSplit[1], 'base64');
           const decryptedData = decryptData(privateKey, messageData);
           const decryptedMsg = decryptedData.toString('utf-8');
-          decryptArray.push(strSplit[0] + ' CET > ' + decryptedMsg);
+          decryptArray.push(strSplit[0] + ' CEST > ' + decryptedMsg);
         }
       }
     }
