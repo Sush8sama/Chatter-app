@@ -105,11 +105,14 @@ export function viewDownloads(viewDownloadsRequests: View, db: Query, ws: IWebSo
     const channelFileIdsWithNames: [string, string][] = channelFileIds
       .map((fileId) => {
         const buffer = db.getFileSync(fileId);
+        const date = db.getFileCreateDate(fileId);
         let res: [string, string];
-        if (buffer === undefined) {
+        if (buffer === undefined || date === undefined) {
           res = [fileId, ''];
         } else {
-          res = [fileId, parseFileSharingObjectFromByteFormat(buffer).fileName];
+          const fileObject = parseFileSharingObjectFromByteFormat(buffer);
+          const fileInfo = fileObject.fileName + ' - shared on ' + date.toLocaleString('en-BE') + ' by ' + fileObject.from;
+          res = [fileId, fileInfo];
         }
         return res;
       })
