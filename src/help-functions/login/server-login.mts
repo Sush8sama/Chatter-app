@@ -123,16 +123,26 @@ export async function verifyEmail(otkObject: Otk, chatServer: ChatServer, ws: IW
     sendOtk(email, chatServer);
   } else {
     if (chatServer.getTmpReg(email) === undefined) {
-      console.log('no tmp reg');
-      //otk has expired or wrong email
-      const loginResponse: LoginResponse = {
-        goal: 'expired_otk',
-        success: false,
-        message: 'Otk expired or invalid email, a new mail has been sent to: ' + email,
-        username: email,
-      };
-      sendOtk(email, chatServer);
-      sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+      db.loadUsersAndChannels();
+      if (db.getUser(email) !== undefined) {
+        //user already exists
+        const loginResponse: LoginResponse = {
+          goal: 'register',
+          success: false,
+          message: 'User already exists.',
+        };
+        sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+      } else {
+        //otk has expired
+        const loginResponse: LoginResponse = {
+          goal: 'expired_otk',
+          success: false,
+          message: 'Otk expired or invalid email, a new mail has been sent to: ' + email,
+          username: email,
+        };
+        sendOtk(email, chatServer);
+        sendData(JSON.stringify(loginResponse), 'LoginResponse', ws);
+      }
     } else {
       //otk is present but was entered wrong
       const register = chatServer.getTmpReg(email);
