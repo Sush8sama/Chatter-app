@@ -10,6 +10,7 @@ import {
   type OptionList,
   createList,
   createReadline,
+  clearAllReadline,
 } from './ui-utils.mjs';
 import {
   clearLine,
@@ -34,6 +35,7 @@ import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import {
   ChannelInfoSchema,
   MessageInfo,
+  MessageList,
   MessageResponse,
   View,
 } from '../help-functions/type-parsing/protocol-types.mjs';
@@ -53,6 +55,7 @@ let enterPressed = false;
  */
 export async function sendMessages(ws: WebSocket) {
   while (getUserOpenChannel() !== undefined) {
+    clearAllReadline();
     enterPressed = false;
     showCursor();
     await sendNewUserMessages(ws);
@@ -203,6 +206,44 @@ export function displayMessages(parsed: MessageResponse) {
     process.stdout.rows - 1,
     '\r' + '\n' + getBoldMessage(parsed.sender) + ' ' + message.padEnd(messagePadding) + '\n',
   );
+  printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
+  setCursorBottomLeft();
+  if (getCurrUserInput() === '') {
+    const row = getItalicMessage(textInColor('Press escape to close channel.', 'grey'));
+    printOnScreenCoördinate(printUserOpenChannel().length + 1, process.stdout.rows, row);
+    setCursorBottomLeft();
+    process.stdout.write(printUserOpenChannel());
+  } else {
+    process.stdout.write(printUserOpenChannel() + getCurrUserInput());
+  }
+}
+
+export function displayMessageList(messageList: MessageList) {
+  const availableRows = Math.floor((process.stdout.rows - 3) / 2) + 1;
+  const list = messageList.list.slice(-availableRows);
+
+  clearScreen();
+  let i = 0;
+  for (const item of list.reverse()) {
+    let message = item.message;
+    if (item.isEncrypted && message !== '') {
+      // TODO: message should never be able to be empty
+      const privateKey = getUserPrivateKey();
+      if (privateKey !== undefined) {
+        const messageData = Buffer.from(message, 'base64');
+        const decryptedData = decryptData(privateKey, messageData);
+        const decryptedMsg = decryptedData.toString('utf-8');
+        message = decryptedMsg;
+      } else {
+        clearLine(0);
+        printOnScreenCoördinate(0, 0, 'Error: no private key found.');
+      }
+    }
+    printOnScreenCoördinate(0, process.stdout.rows - 2 - 2 * i, getBoldMessage(item.sender) + ' ' + message);
+    i++;
+  }
+  const options = '|   Options  ';
+  printOnScreenCoördinate(0, process.stdout.rows - 1, '_'.repeat(process.stdout.columns));
   printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
   setCursorBottomLeft();
   if (getCurrUserInput() === '') {

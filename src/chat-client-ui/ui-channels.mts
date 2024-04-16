@@ -1,14 +1,7 @@
 // @author Luna Mei Baeyens
 // @date 2024-02-24
 
-import {
-  clearScreen,
-  hideCursor,
-  printOnScreenCoördinate,
-  setCursorBottomLeft,
-  setCursorTopLeft,
-  showCursor,
-} from './ui-commands.mjs';
+import { clearScreen, hideCursor, printOnScreenCoördinate, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
@@ -72,8 +65,6 @@ export function handleOpenChannel(channel: string, ws: WebSocket) {
     user: '',
     action: 'open',
   });
-  clearScreen();
-  setCursorBottomLeft();
   sendData(JSON.stringify(channelInfo), 'ChannelInfoSchema', ws);
 }
 
@@ -191,6 +182,7 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
       viewAllFriends(ws);
     }
   } else if (response.goal === 'open' && response.isSucces) {
+    clearScreen();
     if (response.message !== undefined) {
       setUserOpenChannel(response.message);
       flushPublicKeys();

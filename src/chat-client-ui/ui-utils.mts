@@ -53,9 +53,7 @@ const allReadlines: readline.Interface[] = [];
  * @returns readline instance
  */
 export function createReadline(): readline.Interface {
-  for (const rl of allReadlines) {
-    rl.close();
-  }
+  clearAllReadline();
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
@@ -65,14 +63,21 @@ export function createReadline(): readline.Interface {
   return rl;
 }
 
+export function clearAllReadline() {
+  while (allReadlines.length > 0) {
+    const rl = allReadlines.pop();
+    if (rl !== undefined) {
+      rl.close();
+    }
+  }
+}
+
 /**
  * Makes a new async eadline instance and closes all other readline instances. For await readlinePromise you don't have to define a const rl before.
  * @returns async readline instance
  */
 export function createAsyncReadline(): readlinePromise.Interface {
-  for (const rl of allReadlines) {
-    rl.close();
-  }
+  clearAllReadline();
   const rl = readlinePromise.createInterface({
     input: process.stdin,
     output: process.stdout,
@@ -247,7 +252,6 @@ export async function createList(
   ) {
     escape.action();
   } else if (currChoiceUD === 0 && options.length !== 0) {
-    clearScreen();
     const option = options[currChoiceLR];
     if (option !== undefined) {
       option.action();
@@ -260,8 +264,6 @@ export async function createList(
       chosenItem = list[currChoiceUD - 1];
     }
     if (chosenItem !== undefined) {
-      clearScreen();
-      setCursorTopLeft();
       if (currChoiceLR === 0 && optionList[1] !== undefined) {
         optionList[1].action(chosenItem);
       } else if (optionList[0] !== undefined) {
@@ -291,12 +293,10 @@ function printList(
   currChoiceLR: number,
   currChoiceUD: number,
 ) {
+  clearScreen();
   let back = escape.label;
   let remove = '';
   let accept = '';
-
-  clearScreen();
-  setCursorTopLeft();
 
   const availableRows = process.stdout.rows - (options.length === 0 ? 6 : 7);
   const middleColumn = Math.floor(process.stdout.columns / 2);

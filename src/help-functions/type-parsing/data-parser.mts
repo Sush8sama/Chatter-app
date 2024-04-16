@@ -22,6 +22,7 @@ import {
   InviteInfo,
   InviteResponse,
   Salt,
+  MessageList,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -57,7 +58,7 @@ import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '
 import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
 import { continueLogin, getUsername, invalidEmail } from '../login/login.mjs';
 
-import { displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
+import { displayMessageList, displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
 import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
 import { displayDownloadCompleted, displayDownloadMessage, displaySendFile } from '../../chat-client-ui/ui-files.mjs';
@@ -457,6 +458,11 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       } else if (parsed.goal === 'files' && getUserOpenChannel() === undefined) {
         void displaySendFile(parsed, ws);
       }
+      break;
+    }
+    case 'MessageList': {
+      const parsed: MessageList = MessageList.parse(JSON.parse(string));
+      displayMessageList(parsed);
       break;
     }
     case 'MessageLookupResponse': {
