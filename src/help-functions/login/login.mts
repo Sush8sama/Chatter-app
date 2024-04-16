@@ -13,11 +13,12 @@ import {
 } from '../crypto/symmetric-encryption.mjs';
 import { validate } from 'email-validator';
 import { sendData } from '../type-parsing/data-parser.mjs';
-import type { Login, Otk, Register, Salt } from '../type-parsing/protocol-types.mjs';
+import { Login, type Otk, type Register, type Salt } from '../type-parsing/protocol-types.mjs';
 import { fastHash, fastHashSalt } from '../../password-hash/fast-password-hash.mjs';
 import { showLoginError, waitForUser } from '../../chat-client-ui/ui-utils.mjs';
 import { clearScreen, printOnScreenCoördinate, setCursorTopLeft } from '../../chat-client-ui/ui-commands.mjs';
 import { startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
+import { moveCursor } from 'readline';
 
 let currUsername = '';
 
@@ -165,7 +166,10 @@ async function askEmail(ws: WebSocket): Promise<string> {
   return email;
 }
 
-async function askPassword(ws: WebSocket): Promise<string> {
+async function askPassword(
+  ws: WebSocket,
+  message: string = 'Please input your password. Your password must be at least 8 characters long and contain at least one uppercase letter, one special character and one number.\n',
+): Promise<string> {
   printOnScreenCoördinate(0, 6, ' '.repeat(process.stdout.columns));
   printOnScreenCoördinate(0, 7, ' '.repeat(process.stdout.columns));
   const rl = readline.createInterface({
@@ -176,10 +180,13 @@ async function askPassword(ws: WebSocket): Promise<string> {
   let password = '';
   let repeat = '';
 
+  const messageLen = message.length;
+  const terminalWidth = process.stdout.columns;
+  const messageLines = Math.ceil(messageLen / terminalWidth); //used to place input directly below message
   while (!enterPressed) {
-    printOnScreenCoördinate(0, 6, 'Please input your password: ');
+    printOnScreenCoördinate(0, 6, message);
     if (password.length !== 0) {
-      printOnScreenCoördinate(29, 6, '*'.repeat(password.length));
+      printOnScreenCoördinate(0, 6 + messageLines, '*'.repeat(password.length));
     }
     const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed);
     enterPressed = newValues[2];
@@ -197,6 +204,21 @@ async function askPassword(ws: WebSocket): Promise<string> {
     await showLoginError(ws, rlempty, 'startscreen', 'No password entered');
     return password;
   }
+  if (password.length < 8) {
+    clearScreen();
+    message = 'Password must be at least 8 characters long.\n';
+    rlempty.close();
+    rl.close();
+    return (password = await askPassword(ws, message));
+  }
+  const passwordRegex = /^(?=.*[A-Z])(?=.*[!@#$%^&*])(?=.*[0-9]).+$/;
+  if (!passwordRegex.test(password)) {
+    clearScreen();
+    message = 'Password must contain at least one uppercase letter, one special character and one number.\n';
+    rlempty.close();
+    rl.close();
+    return (password = await askPassword(ws, message));
+  }
   rlempty.close();
   rl.close();
 
@@ -206,9 +228,9 @@ async function askPassword(ws: WebSocket): Promise<string> {
   });
 
   while (!enterPressed) {
-    printOnScreenCoördinate(0, 7, 'Repeat password: ');
+    printOnScreenCoördinate(0, 7 + messageLines, 'Repeat password: ');
     if (repeat.length !== 0) {
-      printOnScreenCoördinate(18, 7, '*'.repeat(repeat.length));
+      printOnScreenCoördinate(18, 7 + messageLines, '*'.repeat(repeat.length));
     }
     const newValues = await waitForUser(ws, rl2, 'dynamic', 0, 0, 0, 0, enterPressed);
     enterPressed = newValues[2];
