@@ -1,4 +1,4 @@
-// @author Luna Mei Baeyens, Hanzhe Wang
+// @author Luna Mei Baeyens, Hanzhe Wang, Joran Dams
 // @date 2024-03-06
 import * as readline from 'readline/promises';
 
@@ -7,17 +7,15 @@ import {
   clearScreen,
   hideCursor,
   printOnScreenCoördinate,
-  setCursorTopLeft,
   showCursor,
   textWithBackgroundInColor,
 } from './ui-commands.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { MessageLookup, MessageLookupResponse } from '../help-functions/type-parsing/protocol-types.mjs';
-import { getUserOpenChannel, getUserPrivateKey } from '../chat-client/chat-client.mjs';
+import { getUserPrivateKey } from '../chat-client/chat-client.mjs';
 import { decryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
 import { createMenu, waitForUser, type Option, getCurrUserInput, resetUserInput } from './ui-utils.mjs';
-import { clear } from 'console';
 // export function lookup(ws: WebSocket) {}
 
 /**
@@ -38,7 +36,7 @@ export async function lookup(channel: string | undefined, ws: WebSocket, retry: 
   while (!enterPressed) {
     clearScreen();
     showLookupScreen(currChoiceLR, retry);
-    const newValues = await waitForUser(ws, rl, 'lookup', currChoiceLR, 0, 1, 0, enterPressed);
+    const newValues = await waitForUser(ws, rl, 'lookup', currChoiceLR, 0, 1, 0, enterPressed, false);
     enterPressed = newValues[2];
     currChoiceLR = newValues[0];
   }

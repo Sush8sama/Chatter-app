@@ -1,7 +1,5 @@
-// @author Luna Mei Baeyens
+// @author Luna Mei Baeyens, Joran Dams
 // @date 2024-02-21
-// TODO: rename file to ui_utils.mts
-
 import * as readline from 'readline';
 import type { WebSocket } from 'ws';
 import { handleChannelOptions, handleTypedMessage } from './ui-messages.mjs';
@@ -57,6 +55,7 @@ export async function createMenu(title: string, options: Option[], escape: Optio
   let currChoiceLR = 0;
   let currChoiceUD = 0;
   let enterPressed = false;
+  let escapePressed = false;
 
   const rl = readline.createInterface({
     input: process.stdin,
@@ -66,7 +65,7 @@ export async function createMenu(title: string, options: Option[], escape: Optio
 
   hideCursor();
 
-  while (!enterPressed) {
+  while (!enterPressed && !escapePressed) {
     print(
       title,
       options.map((option) => option.label),
@@ -83,10 +82,19 @@ export async function createMenu(title: string, options: Option[], escape: Optio
       options.length - 1,
       1,
       enterPressed,
+      false,
     );
     currChoiceLR = newValues[0];
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
+    escapePressed = newValues[4];
+  }
+
+  if (escapePressed) {
+    rl.close();
+    clearScreen();
+    setCursorTopLeft();
+    escape.action();
   }
 
   showCursor();
@@ -94,7 +102,7 @@ export async function createMenu(title: string, options: Option[], escape: Optio
     clearScreen();
     setCursorTopLeft();
     const chosenOption = options[currChoiceLR];
-    if (chosenOption !== undefined) {
+    if (chosenOption !== undefined && !escapePressed) {
       chosenOption.action();
     }
   } else {
@@ -186,6 +194,7 @@ export async function createList(
   let currChoiceLR = 0;
   let currChoiceUD = options.length === 0 || list.length === 0 ? 0 : 1;
   let enterPressed = false;
+  let escapePressed = false;
   const maxChoiceUD = optionList.length === 0 ? 0 : options.length === 0 ? list.length : list.length + 1;
 
   const rl = readline.createInterface({
@@ -196,7 +205,7 @@ export async function createList(
 
   hideCursor();
 
-  while (!enterPressed) {
+  while (!enterPressed && !escapePressed) {
     printList(title, emptyListMsg, list, optionList, options, escape, currChoiceLR, currChoiceUD);
     const newValues = await waitForUser(
       ws,
@@ -207,25 +216,31 @@ export async function createList(
       currChoiceUD !== 0 || options.length === 0 ? optionList.length - 1 : options.length - 1,
       maxChoiceUD,
       enterPressed,
+      false,
     );
     currChoiceLR = newValues[0];
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
+    escapePressed = newValues[4];
   }
 
   if (
     (currChoiceUD === list.length && options.length === 0) ||
     (currChoiceUD === list.length + 1 && options.length !== 0) ||
-    optionList.length === 0
+    optionList.length === 0 ||
+    escapePressed
   ) {
+    rl.close();
+    clearScreen();
+    setCursorTopLeft();
     escape.action();
-  } else if (currChoiceUD === 0 && options.length !== 0) {
+  } else if (currChoiceUD === 0 && options.length !== 0 && !escapePressed) {
     clearScreen();
     const option = options[currChoiceLR];
     if (option !== undefined) {
       option.action();
     }
-  } else {
+  } else if (!escapePressed) {
     let chosenItem;
     if (options.length === 0) {
       chosenItem = list[currChoiceUD];
@@ -406,6 +421,7 @@ export async function createDynamicList(
   let currChoiceUD = 0;
   let enterPressed = false;
   let currList: string[] = [];
+  let escapePressed = false;
 
   const rl = readline.createInterface({
     input: process.stdin,
@@ -413,21 +429,25 @@ export async function createDynamicList(
     terminal: true,
   });
 
-  while (!enterPressed) {
+  while (!enterPressed && !escapePressed) {
     const currInput = getCurrUserInput();
     currList = list.filter((item) => item.toLowerCase().includes(currInput.toLowerCase()));
     const maxChoiceUD = currList.length;
     printDynamicList(title, emptyListMsg, currList, escape, currChoiceUD, maxChoiceUD);
-    const newValues = await waitForUser(ws, rl, 'dynamic', 0, currChoiceUD, 0, maxChoiceUD, enterPressed);
+    const newValues = await waitForUser(ws, rl, 'dynamic', 0, currChoiceUD, 0, maxChoiceUD, enterPressed, false);
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
+    escapePressed = newValues[4];
   }
 
-  if (currChoiceUD === currList.length || currList.length === 0) {
+  if (currChoiceUD === currList.length || currList.length === 0 || escapePressed) {
+    rl.close();
+    clearScreen();
+    setCursorTopLeft();
     escape.action();
   } else {
     const chosenItem = currList[currChoiceUD];
-    if (chosenItem !== undefined) {
+    if (chosenItem !== undefined && !escapePressed) {
       clearScreen();
       setCursorTopLeft();
       options.action(chosenItem);
@@ -515,6 +535,7 @@ function printDynamicList(
 export async function createHelp(title: string, list: Help[], escape: Option, ws: WebSocket) {
   let enterPressed = false;
   let currChoiceUD = 0;
+  let escapePressed = false;
 
   const rl = readline.createInterface({
     input: process.stdin,
@@ -522,13 +543,16 @@ export async function createHelp(title: string, list: Help[], escape: Option, ws
     terminal: true,
   });
 
-  while (!enterPressed) {
+  while (!enterPressed && !escapePressed) {
     printHelp(title, list, currChoiceUD, escape);
-    const newValues = await waitForUser(ws, rl, undefined, 0, currChoiceUD, 0, list.length, enterPressed);
+    const newValues = await waitForUser(ws, rl, undefined, 0, currChoiceUD, 0, list.length, enterPressed, false);
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
+    escapePressed = newValues[4];
   }
-  if (currChoiceUD === list.length) {
+  if (currChoiceUD === list.length || escapePressed) {
+    rl.close();
+    clearScreen();
     escape.action();
   } else {
     const chosen = list[currChoiceUD];
@@ -655,11 +679,13 @@ export function waitForUser(
   maxLR: number,
   maxUD: number,
   enterPressed: boolean,
-): Promise<[number, number, boolean, string]> {
+  escapePressed: boolean,
+): Promise<[number, number, boolean, string, boolean]> {
   return new Promise((resolve) => {
     readline.emitKeypressEvents(process.stdin);
     process.stdin.once('keypress', (ch, key: readline.Key) => {
       enterPressed = false;
+      escapePressed = false;
       let lastUserInput = '';
       if (key.name === 'left') {
         if (currChoiceLR > 0) {
@@ -679,7 +705,11 @@ export function waitForUser(
         }
       } else if (key.name === 'escape') {
         if (option === 'messages') {
+          rl.close();
           handleTypedMessage('close_channel', ws);
+        } else {
+          escapePressed = true;
+          rl.close();
         }
       } else if (key.name === 'return') {
         enterPressed = true;
@@ -708,7 +738,7 @@ export function waitForUser(
           userInput += key.sequence;
         }
       }
-      resolve([currChoiceLR, currChoiceUD, enterPressed, lastUserInput]);
+      resolve([currChoiceLR, currChoiceUD, enterPressed, lastUserInput, escapePressed]);
     });
   });
 }
@@ -750,7 +780,7 @@ export async function showLoginError(
     setCursorTopLeft();
     console.log(message);
     console.log('Press enter to go back!');
-    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
+    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
   }
 
