@@ -13,6 +13,7 @@ import {
   writeFile,
   mkdirSync,
   promises as fsPromises,
+  statSync,
 } from 'fs';
 import { debug, error } from 'console';
 import { sendPurgeNotification } from '../send-mail/send-mail.mjs';
@@ -749,6 +750,13 @@ export class Query {
   getFileSync(id: FileId): Buffer | undefined {
     if (existsSync(this.database_files + '/' + id + '.bin')) {
       return readFileSync(this.database_files + '/' + id + '.bin');
+    }
+    return undefined;
+  }
+
+  getFileCreateDate(id: FileId): Date | undefined {
+    if (existsSync(this.database_files + '/' + id + '.bin')) {
+      return statSync(this.database_files + '/' + id + '.bin').mtime;
     }
     return undefined;
   }
