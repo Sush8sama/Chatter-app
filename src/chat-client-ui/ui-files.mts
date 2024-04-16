@@ -25,12 +25,15 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
     output: process.stdout,
     terminal: true,
   });
-  const filePath = await rl.question('Please enter the path of the file: ');
+  let filePath = await rl.question('Please enter the path of the file or drag the file from your file explorer: \n');
   if (filePath === '' && channel !== undefined) {
     handleOpenChannel(channel, ws);
   } else if (channel !== undefined) {
     rl.close();
     clearScreen();
+    //check if apostrophies are still there from dragging the file into the window
+    if (filePath.startsWith("'")) filePath = filePath.slice(1);
+    if (filePath.endsWith("'")) filePath = filePath.slice(0, filePath.length - 1);
     console.log('\rYour file is being processed...\n');
     isSucces = sendFile(channel, filePath, ws);
   }
