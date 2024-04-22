@@ -104,7 +104,8 @@ export async function displayInviteViewMessage(response: ViewResponse, ws: WebSo
   setCursorTopLeft();
   hideCursor();
   if (response.list.length === 0) {
-    printOnScreenCoördinate(0, 0, '\rYou have no invites.\n');
+    clearScreen();
+    printOnScreenCoördinate(0, 0, '\rYou have no invites.\n\n');
     await createAsyncReadline().question('Press enter to go back to the menu\n');
     channels(ws);
   } else {

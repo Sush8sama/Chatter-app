@@ -37,6 +37,7 @@ import {
   MessageInfo,
   MessageList,
   MessageResponse,
+  Notification,
   View,
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import { decryptData, encryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
@@ -45,7 +46,7 @@ import { lookup } from './ui-lookup.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { menu } from './ui-menu.mjs';
 import { getChannelFriend } from './ui-invites.mjs';
-import { notifications } from './ui-notifications.mjs';
+import { displayNotification, notifications } from './ui-notifications.mjs';
 import { help } from './ui-help.mjs';
 
 let enterPressed = false;
@@ -181,8 +182,17 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
 /**
  * displays all messages
  */
-export function displayMessages(parsed: MessageResponse) {
-  if (parsed.goal.includes(`show:0:`)) {
+export function displayMessages(parsed: MessageResponse, ws: WebSocket) {
+  if (getUserOpenChannel() !== parsed.channel) {
+    const notification: Notification = {
+      type: 'message',
+      action: '',
+      channel: parsed.channel,
+      user: '',
+    };
+    displayNotification(notification, ws);
+  }
+  if (parsed.goal.includes(`open`)) {
     clearScreen();
   }
   let message = parsed.message;

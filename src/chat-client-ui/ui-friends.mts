@@ -1,9 +1,16 @@
 // @author Luna Mei, Joran Dams
 // @date 2024-02-24
 
-import { hideCursor, printOnScreenCoördinate, setCursorTopLeft } from './ui-commands.mjs';
+import { clearScreen, hideCursor, printOnScreenCoördinate, setCursorTopLeft } from './ui-commands.mjs';
 import { WebSocket } from 'ws';
-import { type Option, type OptionList, createList, createDynamicList, createAsyncReadline } from './ui-utils.mjs';
+import {
+  type Option,
+  type OptionList,
+  createList,
+  createDynamicList,
+  createAsyncReadline,
+  setCurrentPage,
+} from './ui-utils.mjs';
 import { menu } from './ui-menu.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { FriendInfo, View, FriendResponse, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
@@ -13,6 +20,7 @@ import { help } from './ui-help.mjs';
  * friends menu
  */
 export function friends(list: string[], ws: WebSocket) {
+  setCurrentPage('friendsMenu');
   const msg = 'FRIENDS MENU';
   const emptyListMsg = 'You have no friends.';
   const optionsList: OptionList[] = [
@@ -117,7 +125,8 @@ export async function displayFriendViewMessage(response: ViewResponse, ws: WebSo
     friends(response.list, ws);
   } else if (response.view === 'friend_requests') {
     if (response.list.length === 0) {
-      printOnScreenCoördinate(0, 0, '\rYou have no friend requests.\n');
+      clearScreen();
+      printOnScreenCoördinate(0, 0, '\rYou have no friend requests.\n\n');
       await createAsyncReadline().question('Press enter to go back to the menu\n');
       viewAllFriends(ws);
     } else {

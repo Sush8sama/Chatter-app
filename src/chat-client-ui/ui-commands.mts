@@ -117,6 +117,7 @@ const textColors: Record<string, string> = {
 };
 
 const textBackgroundColors: Record<string, string> = {
+  standard: `\x1b[49m`,
   black: `\x1b[40m`,
   red: `\x1b[41m`,
   green: `\x1b[42m`,

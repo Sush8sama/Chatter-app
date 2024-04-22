@@ -5,7 +5,7 @@ import { ChatServer } from '../../chat-server/chat-server.mjs';
 import type { Query } from '../../database/queries.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import { sendData } from '../type-parsing/data-parser.mjs';
-import type { FriendInfo, FriendResponse } from '../type-parsing/protocol-types.mjs';
+import type { FriendInfo, FriendResponse, Notification } from '../type-parsing/protocol-types.mjs';
 
 export async function addFriend(request: FriendInfo, db: Query, ws: IWebSocket, cs: ChatServer) {
   db.loadUsersAndChannels();
@@ -121,7 +121,7 @@ export async function removeFriend(request: FriendInfo, db: Query, ws: IWebSocke
       await db.saveUsersAndChannels();
       response = {
         goal: 'removeFriend',
-        message: `You and '${request.receiver}' are no longer friends.`,
+        message: `${request.receiver}`,
         isSucces: true,
       };
       sendToFriend(request, db, cs);
@@ -170,36 +170,42 @@ export async function removeRequest(request: FriendInfo, db: Query, ws: IWebSock
 
 function sendToFriend(request: FriendInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
-  let response: FriendResponse;
-  if (request.action === 'add') {
-    const message = `'${request.sender}' sent you a friend request.`;
-    response = {
-      goal: 'add',
-      message: message,
-      isSucces: true,
-    };
-  } else if (request.action === 'accept') {
-    const message = `'${request.sender}' accepted your friend request.`;
-    response = {
-      goal: 'accept',
-      message: message,
-      isSucces: true,
-    };
-  } else if (request.action === 'remove') {
-    response = {
-      goal: 'remove',
-      message: '',
-      isSucces: true,
-    };
-  } else {
-    response = {
-      goal: '',
-      message: '',
-      isSucces: false,
-    };
-  }
+  // let response: FriendResponse;
+  // if (request.action === 'add') {
+  //   const message = `'${request.sender}' sent you a friend request.`;
+  //   response = {
+  //     goal: 'add',
+  //     message: message,
+  //     isSucces: true,
+  //   };
+  // } else if (request.action === 'accept') {
+  //   const message = `'${request.sender}' accepted your friend request.`;
+  //   response = {
+  //     goal: 'accept',
+  //     message: message,
+  //     isSucces: true,
+  //   };
+  // } else if (request.action === 'remove') {
+  //   response = {
+  //     goal: 'remove',
+  //     message: '',
+  //     isSucces: true,
+  //   };
+  // } else {
+  //   response = {
+  //     goal: '',
+  //     message: '',
+  //     isSucces: false,
+  //   };
+  // }
+  const response: Notification = {
+    channel: '',
+    user: request.sender,
+    type: 'friend',
+    action: request.action,
+  };
   const client_ws = chatServer.getUserById(request.receiver);
   if (client_ws !== undefined) {
-    sendData(JSON.stringify(response), 'FriendResponse', client_ws);
+    sendData(JSON.stringify(response), 'Notification', client_ws);
   }
 }

@@ -26,6 +26,8 @@ import { registerFunction } from '../help-functions/login/login.mjs';
  */
 let userInput = '';
 
+export const friendsList: string[] = [];
+
 /**
  * label: string
  * action if function is not async: () => Function( <parameters> )
@@ -64,19 +66,18 @@ export function createReadline(): readline.Interface {
 }
 
 export function clearAllReadline() {
-  while (allReadlines.length > 0) {
+  while (allReadlines.length !== 0) {
     const rl = allReadlines.pop();
     if (rl !== undefined) {
       rl.close();
     }
   }
 }
-
 /**
  * Makes a new async eadline instance and closes all other readline instances. For await readlinePromise you don't have to define a const rl before.
  * @returns async readline instance
  */
-export function createAsyncReadline(): readlinePromise.Interface {
+export function createAsyncReadline(): readline.promises.Interface {
   clearAllReadline();
   const rl = readlinePromise.createInterface({
     input: process.stdin,
@@ -220,6 +221,15 @@ export async function createList(
   escape: Option,
   ws: WebSocket,
 ) {
+  if (title.includes('FRIENDS')) {
+    for (const friend of list) {
+      if (friendsList.indexOf(friend) === -1) {
+        friendsList.push(friend);
+      }
+    }
+    list = friendsList;
+  }
+
   let currChoiceLR = 0;
   let currChoiceUD = options.length === 0 || list.length === 0 ? 0 : 1;
   let enterPressed = false;
@@ -229,7 +239,16 @@ export async function createList(
   hideCursor();
 
   while (!enterPressed) {
-    printList(title, emptyListMsg, list, optionList, options, escape, currChoiceLR, currChoiceUD);
+    printList(
+      title,
+      emptyListMsg,
+      title.includes('FRIENDS') ? friendsList : list,
+      optionList,
+      options,
+      escape,
+      currChoiceLR,
+      currChoiceUD,
+    );
     const newValues = await waitForUser(
       ws,
       rl,
@@ -244,7 +263,7 @@ export async function createList(
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
   }
-
+  setCurrentPage('');
   if (
     (currChoiceUD === list.length && options.length === 0) ||
     (currChoiceUD === list.length + 1 && options.length !== 0) ||
@@ -785,4 +804,14 @@ export function getCurrUserInput(): string {
 
 export function resetUserInput() {
   userInput = '';
+}
+
+let currentPage = '';
+
+export function getCurrentPage(): string {
+  return currentPage;
+}
+
+export function setCurrentPage(page: string) {
+  currentPage = page;
 }

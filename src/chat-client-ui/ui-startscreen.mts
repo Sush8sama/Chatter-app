@@ -52,7 +52,6 @@ export async function displayLoginMessage(message: LoginResponse, ws: WebSocket)
         Buffer.from(encryptedPrivateKey, 'base64'),
       );
       setUserPrivateKey(decryptedPrivateKey.toString('utf-8'));
-
       enableMessaging(ws);
     } else {
       clearLine(0);

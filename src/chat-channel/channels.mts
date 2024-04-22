@@ -9,6 +9,7 @@ import {
   MessageInfo,
   MessageList,
   MessageResponse,
+  Notification,
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 import type { Channel } from '../database/interfaces.mjs';
@@ -180,13 +181,15 @@ export async function openChannel(
           state = false;
         }
       }
-      await showAllChannelMessages(channelRequest.user, 'open', channel, db, chatServer);
     } else {
       response = {
         goal: 'open',
         message: `Failed to open channel '` + channelRequest.channelName + `'. Reason: not in channel.`,
         isSucces: false,
       };
+    }
+    if (response.isSucces) {
+      await showAllChannelMessages(channelRequest.user, 'open', channel, db, chatServer);
     }
   } else {
     response = {
@@ -237,16 +240,23 @@ export function closeChannel(channelRequest: ChannelInfo, db: Query, ws: IWebSoc
  */
 function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
-  let message = '';
-  if (channelRequest.action === 'join') {
-    message = `'${channelRequest.user}' joined channel '${channelRequest.channelName}'`;
-  } else if (channelRequest.action === 'leave') {
-    message = `'${channelRequest.user}' left channel '${channelRequest.channelName}'`;
-  }
-  const response: ChannelResponse = {
-    goal: channelRequest.action,
-    message: message,
-    isSucces: true,
+  // let message = '';
+  // if (channelRequest.action === 'join') {
+  //   message = `'${channelRequest.user}' joined channel '${channelRequest.channelName}'`;
+  // } else if (channelRequest.action === 'leave') {
+  //   message = `'${channelRequest.user}' left channel '${channelRequest.channelName}'`;
+  // }
+  // const response: ChannelResponse = {
+  //   goal: channelRequest.action,
+  //   message: message,
+  //   isSucces: true,
+  // };
+
+  const response: Notification = {
+    channel: channelRequest.channelName,
+    user: channelRequest.user,
+    type: 'channel',
+    action: channelRequest.action,
   };
 
   const channel = db.getChannel(channelRequest.channelID);
@@ -265,7 +275,7 @@ function sendToAllJoinedUsers(channelRequest: ChannelInfo, db: Query, chatServer
       .forEach((filteredUser) => {
         const client_ws = chatServer.getUserById(filteredUser);
         if (client_ws !== undefined) {
-          sendData(JSON.stringify(response), 'ChannelResponse', client_ws);
+          sendData(JSON.stringify(response), 'Notification', client_ws);
         }
       });
   }
@@ -339,7 +349,7 @@ function sendOpenChannelMessages(
       currSender = color + nickname + ':' + white;
     }
     const response: MessageResponse = {
-      goal: goal === 'open' ? goal : message.action,
+      goal: goal,
       sender: currSender,
       channel: message.channel,
       message: '',

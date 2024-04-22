@@ -129,7 +129,7 @@ async function askPassword(ws: WebSocket): Promise<string> {
 
   if (password === '') {
     clearScreen();
-    await showLoginError(ws, createReadline(), 'startscreen', 'No password entered');
+    await showLoginError(ws, createAsyncReadline(), 'startscreen', 'No password entered');
     return password;
   }
 

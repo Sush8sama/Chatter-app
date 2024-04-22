@@ -171,6 +171,15 @@ export const MessageLookupResponse = z.object({
 
 export type MessageLookupResponse = z.infer<typeof MessageLookupResponse>;
 
+export const Notification = z.object({
+  channel: z.string(),
+  user: z.string(),
+  type: z.string(),
+  action: z.string(),
+  data: z.string().optional(),
+});
+export type Notification = z.infer<typeof Notification>;
+
 export const typeList = [
   'Not_Implemented',
   'Test',
@@ -196,4 +205,5 @@ export const typeList = [
   'ViewResponse',
   'InviteInfo',
   'InviteResponse',
+  'Notification',
 ];

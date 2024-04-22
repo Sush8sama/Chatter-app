@@ -23,6 +23,7 @@ import {
   InviteResponse,
   Salt,
   MessageList,
+  Notification,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -47,12 +48,7 @@ import { clientLogout } from '../../chat-message/logout.mjs';
 
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
 import { displayChannelMenu, displayChannelMessage, joinChannelUI } from '../../chat-client-ui/ui-channels.mjs';
-import {
-  displayFriendViewMessage,
-  displayFriendMessage,
-  sendNewFriend,
-  viewAllFriends,
-} from '../../chat-client-ui/ui-friends.mjs';
+import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '../../chat-client-ui/ui-friends.mjs';
 
 import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '../../chat-client-ui/ui-invites.mjs';
 import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
@@ -64,6 +60,8 @@ import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
 import { displayDownloadCompleted, displayDownloadMessage, displaySendFile } from '../../chat-client-ui/ui-files.mjs';
 import { displayLookupMessages } from '../../chat-client-ui/ui-lookup.mjs';
 import { send_private } from '../../chat-message/private_messages.mjs';
+import { friendsList, getCurrentPage } from '../../chat-client-ui/ui-utils.mjs';
+import { clearScreen } from '../../chat-client-ui/ui-commands.mjs';
 
 /**
  * Send data to the server or client.
@@ -368,23 +366,23 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
-      if ((parsed.goal === 'join' || parsed.goal === 'leave') && getUserOpenChannel() === undefined) {
-        displayNotification(parsed, ws);
-        if (parsed.data !== undefined && parsed.data !== null) {
-          // TODO: zod?
-          const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
-          if (parsed.message !== undefined) {
-            const userHasLeft = parsed.message.includes('left channel');
-            if (userHasLeft) {
-              removePublicKeys(publicKeys);
-            } else {
-              addPublicKeys(publicKeys);
-            }
-          }
-        }
-      } else {
-        void displayChannelMessage(parsed, ws);
-      }
+      // if ((parsed.goal === 'join' || parsed.goal === 'leave') && getUserOpenChannel() === undefined) {
+      //   displayNotification(parsed, ws);
+      //   if (parsed.data !== undefined && parsed.data !== null) {
+      //     // TODO: zod?
+      //     const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
+      //     if (parsed.message !== undefined) {
+      //       const userHasLeft = parsed.message.includes('left channel');
+      //       if (userHasLeft) {
+      //         removePublicKeys(publicKeys);
+      //       } else {
+      //         addPublicKeys(publicKeys);
+      //       }
+      //     }
+      //   }
+      // } else {
+      void displayChannelMessage(parsed, ws);
+      // }
       return;
     }
     case 'ViewResponse': {
@@ -431,10 +429,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'MessageResponse': {
       const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
-      if (
-        (getUserOpenChannel() === undefined || getUserOpenChannel() !== parsed.channel) &&
-        parsed.goal.includes('show:0:')
-      ) {
+      if ((getUserOpenChannel() === undefined || getUserOpenChannel() !== parsed.channel) && parsed.goal === 'send') {
         if (parsed.channel.length > 20) {
           const tmp = parsed.channel.split('privateprivateprivate')[0];
           if (tmp !== undefined) {
@@ -447,14 +442,20 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
             }
           }
         }
-        parsed.message = parsed.channel;
-        displayNotification(parsed, ws);
+        const notification: Notification = {
+          type: 'message',
+          action: 'message',
+          channel: parsed.channel,
+          user: '',
+        };
+        displayNotification(notification, ws);
       } else if (
-        (parsed.goal.includes('show') && getUserOpenChannel() === parsed.channel) ||
-        (getUserOpenChannel() === undefined && parsed.goal === 'open') ||
+        (parsed.goal === 'send' && getUserOpenChannel() === parsed.channel) ||
+        parsed.goal === 'open' ||
         (parsed.goal === 'files' && getUserOpenChannel() !== undefined)
       ) {
-        displayMessages(parsed);
+        clearScreen();
+        displayMessages(parsed, ws);
       } else if (parsed.goal === 'files' && getUserOpenChannel() === undefined) {
         void displaySendFile(parsed, ws);
       }
@@ -462,7 +463,25 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'MessageList': {
       const parsed: MessageList = MessageList.parse(JSON.parse(string));
-      displayMessageList(parsed);
+      const message = parsed.list[0];
+      if (message !== undefined) {
+        if (
+          ((getUserOpenChannel() !== message.channel && getUserOpenChannel() !== undefined) ||
+            getCurrentPage() !== 'messages') &&
+          message.goal !== 'open'
+        ) {
+          const notification: Notification = {
+            type: 'message',
+            action: 'message',
+            channel: message.channel,
+            user: '',
+          };
+          displayNotification(notification, ws);
+        } else {
+          clearScreen();
+          displayMessageList(parsed);
+        }
+      }
       break;
     }
     case 'MessageLookupResponse': {
@@ -472,21 +491,56 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));
-      if (parsed.goal === 'add') {
-        displayNotification(parsed, ws);
-      } else if (parsed.goal === 'accept' || parsed.goal === 'remove') {
-        viewAllFriends(ws);
-      } else {
-        void displayFriendMessage(parsed, ws);
+      // if (parsed.goal === 'add') {
+      //   displayNotification(parsed, ws);
+      // } else if (parsed.goal === 'accept' || parsed.goal === 'remove') {
+      //   viewAllFriends(ws);
+      // } else {
+      if (parsed.goal === 'removeFriend' && parsed.isSucces) {
+        const index = friendsList.indexOf(parsed.message);
+        if (index !== -1) {
+          friendsList.splice(index, 1);
+        }
       }
+      void displayFriendMessage(parsed, ws);
+      // }
       return;
     }
     case 'InviteResponse': {
       const parsed: InviteResponse = InviteResponse.parse(JSON.parse(string));
-      if (parsed.goal === 'inviteFriend') {
-        displayNotification(parsed, ws);
+      // if (parsed.goal === 'inviteFriend') {
+      //   displayNotification(parsed, ws);
+      // } else {
+      void displayInviteMessage(parsed, ws);
+      // }
+      return;
+    }
+    case 'Notification': {
+      const parsed: Notification = Notification.parse(JSON.parse(string));
+      if ((parsed.action === 'accept' || parsed.action === 'remove') && parsed.type === 'friend') {
+        if (getCurrentPage() === 'friendsMenu') {
+          if (parsed.action === 'accept') {
+            if (friendsList.indexOf(parsed.user) === -1) {
+              friendsList.push(parsed.user);
+            }
+          } else if (parsed.action === 'remove') {
+            const index = friendsList.indexOf(parsed.user);
+            if (index !== -1) {
+              friendsList.splice(index, 1);
+            }
+          }
+        }
       } else {
-        void displayInviteMessage(parsed, ws);
+        if (parsed.data !== undefined && parsed.data !== null && parsed.type === 'channel') {
+          // TODO: zod?
+          const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
+          if (parsed.action === 'leave') {
+            removePublicKeys(publicKeys);
+          } else {
+            addPublicKeys(publicKeys);
+          }
+        }
+        displayNotification(parsed, ws);
       }
       return;
     }

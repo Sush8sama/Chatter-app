@@ -6,7 +6,14 @@ import type { WebSocket } from 'ws';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
 
-import { createAsyncReadline, createDynamicList, createList, type Option, type OptionList } from './ui-utils.mjs';
+import {
+  createAsyncReadline,
+  createDynamicList,
+  createList,
+  setCurrentPage,
+  type Option,
+  type OptionList,
+} from './ui-utils.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import {
   addPublicKeys,
@@ -59,6 +66,7 @@ export function channels(ws: WebSocket) {
  * sends the channel the user wants to open to the server
  */
 export function handleOpenChannel(channel: string, ws: WebSocket) {
+  clearScreen();
   const channelInfo: ChannelInfoSchema = ChannelInfoSchema.parse({
     channelName: channel,
     channelID: channel,
@@ -177,12 +185,13 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     hideCursor();
     setUserOpenChannel(undefined);
     if (response.message.length <= 20) {
+      setCurrentPage('');
       channels(ws);
     } else {
       viewAllFriends(ws);
     }
   } else if (response.goal === 'open' && response.isSucces) {
-    clearScreen();
+    setCurrentPage('messages');
     if (response.message !== undefined) {
       setUserOpenChannel(response.message);
       flushPublicKeys();
