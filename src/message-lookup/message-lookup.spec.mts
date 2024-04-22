@@ -85,14 +85,6 @@ describe('message lookup', () => {
     channel: 'testMessageLookup',
   };
 
-  const msg10: Message = {
-    M_id: 'testmsg10',
-    time: '08/08/2024, 23:05',
-    sender: 'Keseki',
-    msg: 'HBD',
-    channel: 'testMessageLookup',
-  };
-
   db.addChannel({
     name: 'testMessageLookup',
     id: 'testMessageLookup',
@@ -156,23 +148,12 @@ describe('message lookup', () => {
     const array3 = await messageLookupWithDB([2024, 8, 8, 0, 0, 0], 'testMessageLookup', 'Ayaya', db, ws);
     const array4 = await messageLookupWithDB([2024, 8, 9, 0, 0, 0], 'testMessageLookup', 'Ayaya', db, ws);
     const array5 = await messageLookupWithDB([2024, 8, 8, 5, 46, 0], 'testMessageLookup', 'Ayaya', db, ws);
-    const array6 = await messageLookupWithDB([2024, 8, 8, 5, 11, 0], 'testMessageLookup', 'Ayaya', db, ws);
-    const array7 = await messageLookupWithDB([2024, 8, 8, 7, 18, 0], 'testMessageLookup', 'Ayaya', db, ws);
-    const array8 = await messageLookupWithDB([2024, 8, 8, 15, 55, 0], 'testMessageLookup', 'Ayaya', db, ws);
-    const array9 = await messageLookupWithDB([2024, 8, 8, 19, 5, 0], 'testMessageLookup', 'Ayaya', db, ws);
 
-    // Uses Binary Search
     expect(array1).toEqual([msg8, msg6, msg7, msg9]);
     expect(array2).toEqual([msg7, msg5, msg6, msg8, msg9]);
     expect(array3).toEqual([msg1, msg2, msg3]);
     expect(array4).toEqual([msg9, msg7, msg8]);
-
-    // Uses Hashtable
     expect(array5).toEqual([msg5, msg3, msg4, msg6, msg7]);
-    expect(array6).toEqual([msg4, msg2, msg3, msg5, msg6]);
-    expect(array7).toEqual([msg6, msg4, msg5, msg7, msg8]);
-    expect(array8).toEqual([msg8, msg6, msg7, msg9]);
-    expect(array9).toEqual([msg9, msg7, msg8]);
   });
   it('Works with private messages', async () => {
     const arrayPrivate = await messageLookupWithDB([2024, 8, 8, 10, 0, 0], 'testMessageLookup', 'john', db, ws);

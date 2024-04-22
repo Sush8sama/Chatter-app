@@ -23,12 +23,14 @@ export class Locks {
       lock = new Locks(true, lockedFilePath);
       this.locksMap.set(lockedFilePath, lock);
       lock.isLocked = true;
+      console.log('Lock acquired');
     } else {
       // If path is in locksMap and the lock is being used => wait until the lock is released and acquire the lock
       while (lock.isLocked) {
         await new Promise((resolve) => setTimeout(resolve, 50));
       }
       lock.isLocked = true;
+      console.log('Lock acquired');
     }
     return lock;
   }
@@ -42,5 +44,6 @@ export class Locks {
 
   releaseLock() {
     this.isLocked = false;
+    console.log('Lock released');
   }
 }
