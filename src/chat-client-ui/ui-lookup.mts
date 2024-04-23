@@ -38,7 +38,7 @@ export async function lookup(channel: string | undefined, ws: WebSocket, retry: 
   while (!enterPressed) {
     clearScreen();
     showLookupScreen(currChoiceLR, retry);
-    const newValues = await waitForUser(ws, rl, 'lookup', currChoiceLR, 0, 1, 0, enterPressed);
+    const newValues = await waitForUser(ws, rl, 'lookup', currChoiceLR, 0, 1, 0, enterPressed, false);
     enterPressed = newValues[2];
     currChoiceLR = newValues[0];
   }

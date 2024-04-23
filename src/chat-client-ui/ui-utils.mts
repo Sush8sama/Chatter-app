@@ -4,7 +4,7 @@
 
 import * as readline from 'readline';
 import type { WebSocket } from 'ws';
-import { handleChannelOptions, handleTypedMessage } from './ui-messages.mjs';
+import { handleChannelOptions, handleTypedMessage, maxMessageLength } from './ui-messages.mjs';
 import {
   hideCursor,
   showCursor,
@@ -14,6 +14,7 @@ import {
   getBoldMessage,
   textWithBackgroundInColor,
   setCursorBottomLeft,
+  printBorder,
 } from './ui-commands.mjs';
 import { getUserOpenChannel, setUserOpenChannel } from '../chat-client/chat-client.mjs';
 import { type Help } from './ui-help.mjs';
@@ -83,6 +84,7 @@ export async function createMenu(title: string, options: Option[], escape: Optio
       options.length - 1,
       1,
       enterPressed,
+      false,
     );
     currChoiceLR = newValues[0];
     currChoiceUD = newValues[1];
@@ -207,6 +209,7 @@ export async function createList(
       currChoiceUD !== 0 || options.length === 0 ? optionList.length - 1 : options.length - 1,
       maxChoiceUD,
       enterPressed,
+      false,
     );
     currChoiceLR = newValues[0];
     currChoiceUD = newValues[1];
@@ -418,7 +421,7 @@ export async function createDynamicList(
     currList = list.filter((item) => item.toLowerCase().includes(currInput.toLowerCase()));
     const maxChoiceUD = currList.length;
     printDynamicList(title, emptyListMsg, currList, escape, currChoiceUD, maxChoiceUD);
-    const newValues = await waitForUser(ws, rl, 'dynamic', 0, currChoiceUD, 0, maxChoiceUD, enterPressed);
+    const newValues = await waitForUser(ws, rl, 'dynamic', 0, currChoiceUD, 0, maxChoiceUD, enterPressed, false);
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
   }
@@ -524,7 +527,7 @@ export async function createHelp(title: string, list: Help[], escape: Option, ws
 
   while (!enterPressed) {
     printHelp(title, list, currChoiceUD, escape);
-    const newValues = await waitForUser(ws, rl, undefined, 0, currChoiceUD, 0, list.length, enterPressed);
+    const newValues = await waitForUser(ws, rl, undefined, 0, currChoiceUD, 0, list.length, enterPressed, false);
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
   }
@@ -655,31 +658,50 @@ export function waitForUser(
   maxLR: number,
   maxUD: number,
   enterPressed: boolean,
-): Promise<[number, number, boolean, string]> {
+  isOverview: boolean,
+): Promise<[number, number, boolean, boolean, string]> {
   return new Promise((resolve) => {
     readline.emitKeypressEvents(process.stdin);
     process.stdin.once('keypress', (ch, key: readline.Key) => {
       enterPressed = false;
       let lastUserInput = '';
       if (key.name === 'left') {
-        if (currChoiceLR > 0) {
-          currChoiceLR -= 1;
+        if ((option === 'messages' && isOverview) || option !== 'messages') {
+          if (currChoiceLR > 0) {
+            currChoiceLR -= 1;
+          }
         }
       } else if (key.name === 'right') {
-        if (currChoiceLR < maxLR) {
-          currChoiceLR += 1;
+        if ((option === 'messages' && isOverview) || option !== 'messages') {
+          if (currChoiceLR < maxLR) {
+            currChoiceLR += 1;
+          }
         }
       } else if (key.name === 'up') {
-        if (currChoiceUD > 0) {
-          currChoiceUD -= 1;
+        if (
+          (option === 'messages' && (isOverview || currChoiceLR === 1 || (currChoiceLR === 0 && currChoiceUD === 1))) ||
+          option !== 'messages'
+        ) {
+          if (currChoiceUD > 0) {
+            currChoiceUD -= 1;
+          }
         }
       } else if (key.name === 'down') {
-        if (currChoiceUD < maxUD) {
-          currChoiceUD += 1;
+        if (
+          (option === 'messages' && (isOverview || currChoiceLR === 1 || (currChoiceLR === 0 && currChoiceUD === 1))) ||
+          option !== 'messages'
+        ) {
+          if (currChoiceUD < maxUD) {
+            currChoiceUD += 1;
+          }
         }
       } else if (key.name === 'escape') {
         if (option === 'messages') {
-          handleTypedMessage('close_channel', ws);
+          if (isOverview) {
+            handleTypedMessage('close_channel', ws);
+          } else {
+            isOverview = true;
+          }
         }
       } else if (key.name === 'return') {
         enterPressed = true;
@@ -689,15 +711,29 @@ export function waitForUser(
           lastUserInput = userInput;
           userInput = '';
           if (option === 'messages') {
-            messageOptions(lastUserInput, currChoiceLR, rl, ws);
+            if (!isOverview && currChoiceLR === 0 && currChoiceUD === 2) {
+              handleTypedMessage(lastUserInput, ws);
+              rl.close();
+            } else if (isOverview) {
+              userInput = lastUserInput;
+              enterPressed = false;
+              isOverview = false;
+            } else {
+              rl.close();
+            }
+          } else {
+            rl.close();
           }
-          rl.close();
         }
       } else if (key.name === 'backspace') {
         userInput = userInput.slice(0, -1);
         lastUserInput = userInput;
       } else if (key.sequence !== undefined && isPrintableASCII(key.sequence)) {
-        if ((option === 'messages' && currChoiceLR === 0) || option === undefined || option === 'dynamic') {
+        if (
+          (option === 'messages' && userInput.length <= maxMessageLength) ||
+          option === undefined ||
+          option === 'dynamic'
+        ) {
           userInput += key.sequence;
           lastUserInput = userInput;
         }
@@ -708,7 +744,7 @@ export function waitForUser(
           userInput += key.sequence;
         }
       }
-      resolve([currChoiceLR, currChoiceUD, enterPressed, lastUserInput]);
+      resolve([currChoiceLR, currChoiceUD, enterPressed, isOverview, lastUserInput]);
     });
   });
 }
@@ -721,20 +757,6 @@ function isPrintableASCII(sequence: string) {
     }
   }
   return true;
-}
-
-function messageOptions(userInput: string, currChoiceLR: number, rl: readline.Interface, ws: WebSocket) {
-  if (currChoiceLR === 0) {
-    handleTypedMessage(userInput, ws);
-  } else {
-    rl.close();
-    const channel = getUserOpenChannel();
-    setUserOpenChannel(undefined);
-    clearScreen();
-    if (channel !== undefined) {
-      handleChannelOptions(channel, ws);
-    }
-  }
 }
 
 export async function showLoginError(
@@ -750,7 +772,7 @@ export async function showLoginError(
     setCursorTopLeft();
     console.log(message);
     console.log('Press enter to go back!');
-    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
+    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
   }
 

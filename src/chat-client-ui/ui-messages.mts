@@ -9,8 +9,10 @@ import {
   getBoldMessage,
   getItalicMessage,
   hideCursor,
+  printBorder,
   printOnScreenCoördinate,
   setCursorBottomLeft,
+  setCursorTopLeft,
   showCursor,
   textInColor,
   textWithBackgroundInColor,
@@ -39,6 +41,16 @@ import { notifications } from './ui-notifications.mjs';
 import { help } from './ui-help.mjs';
 
 let enterPressed = false;
+const maxLength = Math.floor(process.stdout.columns / 5);
+export const maxMessageLength =
+  process.stdout.columns - maxLength - (getUserOpenChannel() === undefined ? 7 : getUserOpenChannel()!.length) - 6;
+
+enum PossiblePositions {
+  TITLE,
+  MESSAGES,
+  OPTIONS,
+  TYPING,
+}
 
 /**
  * keeps asking for user input while user is in open channel
@@ -57,19 +69,167 @@ export async function sendMessages(ws: WebSocket) {
  */
 async function sendNewUserMessages(ws: WebSocket) {
   let currChoiceLR = 0;
+  let currChoiceUD = 2;
+  let isOverview = false;
+  let currScreen: PossiblePositions = PossiblePositions.TYPING;
   const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
     terminal: true,
   });
-  while (!enterPressed) {
-    printRows(currChoiceLR);
-    const newValues = await waitForUser(ws, rl, 'messages', currChoiceLR, 0, 1, 0, enterPressed);
-    currChoiceLR = newValues[0];
-    enterPressed = newValues[2];
+
+  const channel = getUserOpenChannel();
+  if (channel !== undefined) {
+    while (!enterPressed) {
+      printScreenWithOptions(currScreen, currChoiceLR, currChoiceUD, channel, isOverview);
+      const newValues = await waitForUser(
+        ws,
+        rl,
+        'messages',
+        currChoiceLR,
+        currChoiceUD,
+        1,
+        isOverview ? 2 : channel.length <= 20 ? 6 : 4,
+        enterPressed,
+        isOverview,
+      );
+      currChoiceLR = newValues[0];
+      currChoiceUD = newValues[1];
+      enterPressed = newValues[2];
+      const oldIsOverview = isOverview;
+      isOverview = newValues[3];
+      if (oldIsOverview === true && isOverview === false) {
+        if (currChoiceLR === 0) {
+          if (currChoiceUD === 0) {
+            currScreen = PossiblePositions.TITLE;
+          } else if (currChoiceUD === 1) {
+            currScreen = PossiblePositions.MESSAGES;
+          } else if (currChoiceUD === 2) {
+            currScreen = PossiblePositions.TYPING;
+          }
+        } else if (currChoiceLR === 1) {
+          currScreen = PossiblePositions.OPTIONS;
+        }
+        currChoiceUD = 0;
+      }
+      if (oldIsOverview === false && isOverview === true) {
+        if (currScreen === PossiblePositions.TYPING) {
+          currChoiceLR = 0;
+          currChoiceUD = 2;
+        } else if (currScreen === PossiblePositions.MESSAGES) {
+          currChoiceLR = 0;
+          currChoiceUD = 1;
+        } else if (currScreen === PossiblePositions.TITLE) {
+          currChoiceLR = 0;
+          currChoiceUD = 0;
+        } else if (currScreen === PossiblePositions.OPTIONS) {
+          currChoiceLR = 1;
+          currChoiceUD = 0;
+        }
+      }
+    }
   }
   hideCursor();
   rl.close();
+}
+
+function printScreenWithOptions(
+  current: PossiblePositions,
+  currChoiceLR: number,
+  currChoiceUD: number,
+  channel: string,
+  isOverview: boolean,
+) {
+  setCursorTopLeft();
+  printBorder(
+    0,
+    1,
+    process.stdout.columns - maxLength,
+    3,
+    isOverview
+      ? currChoiceLR === 0
+        ? currChoiceUD === 0
+          ? 'magenta'
+          : 'white'
+        : 'white'
+      : current === PossiblePositions.TITLE
+      ? 'green'
+      : 'white',
+  );
+  printBorder(
+    process.stdout.columns - maxLength + 1,
+    1,
+    maxLength,
+    process.stdout.rows,
+    isOverview ? (currChoiceLR === 1 ? 'magenta' : 'white') : current === PossiblePositions.OPTIONS ? 'green' : 'white',
+  );
+  printBorder(
+    0,
+    4,
+    process.stdout.columns - maxLength,
+    process.stdout.rows - 6,
+    isOverview
+      ? currChoiceLR === 0
+        ? currChoiceUD === 1
+          ? 'magenta'
+          : 'white'
+        : 'white'
+      : current === PossiblePositions.MESSAGES
+      ? 'green'
+      : 'white',
+  );
+  printBorder(
+    0,
+    process.stdout.rows - 2,
+    process.stdout.columns - maxLength,
+    3,
+    isOverview
+      ? currChoiceLR === 0
+        ? currChoiceUD === 2
+          ? 'magenta'
+          : 'white'
+        : 'white'
+      : current === PossiblePositions.TYPING
+      ? 'green'
+      : 'white',
+  );
+  printOnScreenCoördinate(
+    Math.floor((process.stdout.columns - maxLength) / 2) - Math.floor((7 + channel.length) / 2),
+    2,
+    getBoldMessage('Channel: ' + channel),
+  );
+  printOnScreenCoördinate(
+    2,
+    2,
+    ' ' +
+      (current === PossiblePositions.TITLE && !isOverview ? textWithBackgroundInColor(' < Back ', 'grey') : ' < Back '),
+  );
+
+  printOnScreenCoördinate(process.stdout.columns - Math.floor(maxLength / 2) - 4, 2, getBoldMessage('OPTIONS:'));
+  const list = [' Send file ', ' Download file ', ' Message lookup '];
+  if (channel.length <= 20) {
+    list.push(' View users ', ' Invite ');
+  }
+  list.push(' Notifications ', ' Help ');
+  let i = 0;
+  for (const item of list) {
+    printOnScreenCoördinate(
+      process.stdout.columns - maxLength + 3,
+      4 + i,
+      '-> ' +
+        (!isOverview && current === PossiblePositions.OPTIONS && currChoiceUD === list.indexOf(item)
+          ? textWithBackgroundInColor(item, 'grey')
+          : item),
+    );
+    i += 2;
+  }
+
+  printOnScreenCoördinate(3, process.stdout.rows - 1, `${getBoldMessage(channel + ' >')} ${getCurrUserInput()}`);
+  if (current !== PossiblePositions.TYPING) {
+    hideCursor();
+  } else {
+    showCursor();
+  }
 }
 
 /**
@@ -270,3 +430,33 @@ export function displayUsers(list: string[], channel: string, ws: WebSocket) {
 
   void createList(message, '', list, optionList, options, escape, ws);
 }
+
+// if (channel !== undefined) {
+//   const options: Option[] = [
+//     { label: ' Send file ', action: () => void sendFileChannel(channel, ws) },
+//     { label: ' Download file ', action: () => viewDownloadedFiles(channel, ws) },
+//     { label: ' Lookup ', action: () => void lookup(channel, ws, false) },
+//   ];
+//   if (channel.length <= 20) {
+//     options.push({ label: ' View users ', action: () => handleViewUsers(channel, ws) });
+//     options.push({ label: ' Invite ', action: () => getChannelFriend(channel, ws) });
+//     options.push({ label: ' Help ', action: () => void help(channel, 'channelOptions', ws) });
+//   } else {
+//     options.push({ label: ' Help ', action: () => void help(channel, 'privateChannelOptions', ws) });
+//   }
+//   options.push({ label: ' Notifications ', action: () => notifications(ws) });
+// }
+
+// } else if (oldOverview === true && isOverview === false) {
+//   if (currChoiceLR === 0) {
+//     if (currChoiceUD === 0) {
+//       currScreen = PossiblePositions.TITLE;
+//     } else if (currChoiceUD === 1) {
+//       currScreen = PossiblePositions.MESSAGES;
+//     } else {
+//       currScreen = PossiblePositions.TYPING;
+//     }
+//   } else {
+//     currScreen = PossiblePositions.OPTIONS;
+//   }
+//   currChoiceUD = 0;

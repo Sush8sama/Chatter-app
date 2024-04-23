@@ -188,9 +188,9 @@ async function askPassword(
     if (password.length !== 0) {
       printOnScreenCoördinate(0, 6 + messageLines, '*'.repeat(password.length));
     }
-    const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed);
+    const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
-    password = newValues[3];
+    password = newValues[4];
   }
   enterPressed = false;
 
@@ -232,9 +232,9 @@ async function askPassword(
     if (repeat.length !== 0) {
       printOnScreenCoördinate(18, 7 + messageLines, '*'.repeat(repeat.length));
     }
-    const newValues = await waitForUser(ws, rl2, 'dynamic', 0, 0, 0, 0, enterPressed);
+    const newValues = await waitForUser(ws, rl2, 'dynamic', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
-    repeat = newValues[3];
+    repeat = newValues[4];
   }
   enterPressed = false;
   rl2.close();
@@ -249,7 +249,7 @@ async function askPassword(
     while (!enterPressed) {
       setCursorTopLeft();
       console.log('Passwords did not match, press enter to try again!');
-      const newValues = await waitForUser(ws, rl3, 'dynamic', 0, 0, 0, 0, enterPressed);
+      const newValues = await waitForUser(ws, rl3, 'dynamic', 0, 0, 0, 0, enterPressed, false);
       enterPressed = newValues[2];
     }
     rl3.close();
