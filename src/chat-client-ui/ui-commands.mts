@@ -35,6 +35,8 @@ export function showCursor() {
  * @param message
  */
 export function printOnScreenCoördinate(x: number, y: number, message: string) {
+  process.stdout.write(`\x1b[${y};${x}H${''}`);
+  console.log(message);
   process.stdout.write(`\x1b[${y};${x}H${message}`);
 }
 

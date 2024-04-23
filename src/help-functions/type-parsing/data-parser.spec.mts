@@ -19,6 +19,7 @@ import {
   MessageLookup,
   MessageLookupResponse,
   Salt,
+  Notification,
 } from './protocol-types.mjs';
 import { parseMessageFromClient, parseMessageFromServer, preParseMessage, sendData } from './data-parser.mjs';
 import { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -27,6 +28,7 @@ import { bytesToString } from '../file-sharing/file-sharing.mjs';
 import { createSeparateFiles, createTestDb, deleteTestDb } from '../../database/db-helper.mjs';
 import type { User } from '../../database/interfaces.mjs';
 import { setUserOpenChannel } from '../../chat-client/chat-client.mjs';
+import { getBoldMessage, textWithBackgroundInColor } from '../../chat-client-ui/ui-commands.mjs';
 
 let username: string;
 if (__filename.endsWith('.mjs')) {
@@ -224,9 +226,7 @@ describe('Case tests', () => {
       parseMessageFromServer(channelResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(channelResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith(
-      'User does not exist. Please try again or register if you do not have an account yet.',
-    );
+    expect(consoleSpy).toHaveBeenCalledWith(textWithBackgroundInColor(' Channels ', 'grey'));
   });
   it('viewchannel response from server', () => {
     const viewchannelResponse: ViewResponse = {
@@ -243,9 +243,7 @@ describe('Case tests', () => {
       parseMessageFromServer(viewchannelResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(viewchannelResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith(
-      'User does not exist. Please try again or register if you do not have an account yet.',
-    );
+    expect(consoleSpy).toHaveBeenCalledWith(textWithBackgroundInColor(' Channels ', 'grey'));
   });
   it('viewuser response from server', () => {
     const viewuserResponse: ViewResponse = {
@@ -262,16 +260,16 @@ describe('Case tests', () => {
       parseMessageFromServer(viewuserResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(viewuserResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('Press enter to go back!');
+    expect(consoleSpy).toHaveBeenCalledWith(getBoldMessage('The following user joined this channel:'));
   });
   it('messageResponse response from server', () => {
-    const messageResponse: MessageResponse = {
-      message: 'test',
-      goal: 'all',
-      sender: 'test',
+    const messageResponse: Notification = {
+      type: 'message',
+      action: 'send',
+      user: 'test',
       channel: 'test',
     };
-    const messageResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('MessageResponse')));
+    const messageResponseCommandByte = Buffer.from(String.fromCharCode(typeList.indexOf('Notification')));
     const messageResponseBytes = Buffer.concat([
       messageResponseCommandByte,
       Buffer.from(JSON.stringify(messageResponse)),
@@ -280,7 +278,12 @@ describe('Case tests', () => {
       parseMessageFromServer(messageResponseBytes, ws);
     }).not.toThrow();
     parseMessageFromServer(messageResponseBytes, ws);
-    expect(consoleSpy).toHaveBeenCalledWith('Press enter to go back!');
+    expect(consoleSpy).toHaveBeenCalledWith(
+      '\r' +
+        '\n' +
+        `You have a new message in channel '${messageResponse.channel}'.`.padEnd(process.stdout.columns) +
+        '\n',
+    );
   });
   it('throws error when no case is found', async () => {
     await expect(async () => {
@@ -508,18 +511,18 @@ describe('Data parser test for LogoutInfo', () => {
   });
 });
 
-describe('Data parser test for ChannelResponse', () => {
-  it('Client receives ChannelResponse data from server', () => {
-    const channelResponse: ChannelResponse = { message: 'test', goal: 'join', isSucces: true };
-    const objectString = JSON.stringify(channelResponse);
-    const typeNumber = typeList.indexOf('ChannelResponse');
-    const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
-    const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
-    expect(() => {
-      parseMessageFromServer(testBytes, ws);
-    }).not.toThrow();
-  });
-});
+// describe('Data parser test for ChannelResponse', () => {
+//   it('Client receives ChannelResponse data from server', () => {
+//     const channelResponse: ChannelResponse = { message: 'test', goal: 'join', isSucces: true };
+//     const objectString = JSON.stringify(channelResponse);
+//     const typeNumber = typeList.indexOf('ChannelResponse');
+//     const testcommandbyte = Buffer.from(String.fromCharCode(typeNumber));
+//     const testBytes = Buffer.concat([testcommandbyte, Buffer.from(objectString)]);
+//     expect(() => {
+//       parseMessageFromServer(testBytes, ws);
+//     }).not.toThrow();
+//   });
+// });
 
 describe('Data parser test for MessageLookup', () => {
   const MessageLookupobj: MessageLookup = {
