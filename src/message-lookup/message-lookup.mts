@@ -1,6 +1,7 @@
 // @author Hanzhe Wang
 // @date 20/11/2023
 
+import { HashIndexObjectMessage } from '../database/index.mjs';
 import type { Message } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
@@ -15,7 +16,7 @@ import type { IWebSocket } from '../protocol/ws-interface.mjs';
  * @param channelId : channel in which the message was send.
  * @returns : time in the format of a "Date" object ==> date.getTime().
  */
-async function messageGetTime(messageId: MessageId, db: Query, channelId: ChannelId): Promise<number> {
+export async function messageGetTime(messageId: MessageId, db: Query, channelId: ChannelId): Promise<number> {
   // console.log(messageId + ' ' + channelId);
   const message = await db.getMessage(messageId, channelId);
   if (message === undefined) throw new Error('MESSAGE DOES NOT EXIST');
@@ -134,46 +135,10 @@ function checkPrivate(message: Message, user: UserId) {
  * @param ws
  * @returns
  */
-// export async function messageLookupWithDB(
-//   time: string,
-//   channelId: ChannelId,
-//   user: UserId,
-//   db: Query,
-//   ws: IWebSocket,
-// ): Promise<Array<Message | undefined>> {
-//   const messages = await db.loadMessagesFrom(channelId, -1);
 
-//   if (messages === undefined) return []; // means that there are no messages in this channel!
-//   const messagesWithPrivate: Array<Message> = [];
-
-//   for (const message of messages) {
-//     if (checkPrivate(message, user)) messagesWithPrivate.push(message);
-//   }
-//   if (messagesWithPrivate.length === 0) return [];
-//   const messageIds = messagesWithPrivate.flatMap((x) => x.M_id);
-
-//   const timeAsked = new Date(time);
-//   // console.log(timeAsked);
-
-//   const result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
-//   const resultArray = result.flatMap(async (x) => await db.getMessage(x as string, channelId));
-//   const resultstrArray = await Promise.all(
-//     result.map(async (x) => {
-//       if (typeof x === 'string') {
-//         const message = await db.getMessage(x, channelId);
-//         if (message) {
-//           return message.sender + ' ~ ' + message.time + ' > ' + message.msg;
-//         }
-//       }
-//       return ''; // Handle the case when x is not a string or getMessage returns undefined
-//     }),
-//   );
-
-//   const response: MessageLookupResponse = MessageLookupResponse.parse(resultstrArray);
-//   const responsestr = JSON.stringify(response, null);
-//   sendData(responsestr, 'MessageLookupResponse', ws);
-//   return resultArray;
-// }
+// Version: Hybrid Hashtable + Binary Search
+// Als er op het gezochte tijdstip effectief een bericht gestuurd is, kan het bericht opgezocht worden m.b.v hashtable (O(1))
+// Zo niet, wordt het bericht opgezocht met binary search (O(log(n)))
 
 export async function messageLookupWithDB(
   time: Array<number>,
@@ -184,15 +149,6 @@ export async function messageLookupWithDB(
 ): Promise<Array<Message | undefined>> {
   const messages = await db.loadMessagesFrom(channelId, -1);
 
-  if (messages === undefined) return []; // means that there are no messages in this channel!
-  const messagesWithPrivate: Array<Message> = [];
-
-  for (const message of messages) {
-    if (checkPrivate(message, user)) messagesWithPrivate.push(message);
-  }
-  if (messagesWithPrivate.length === 0) return [];
-  const messageIds = messagesWithPrivate.flatMap((x) => x.M_id);
-
   const timeAsked = new Date(
     time[0] as number,
     (time[1] as number) - 1,
@@ -201,7 +157,33 @@ export async function messageLookupWithDB(
     time[4] as number,
     time[5] as number,
   );
-  const result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
+
+  if (messages === undefined) return []; // means that there are no messages in this channel!
+  const messagesWithPrivate: Array<Message> = [];
+
+  const hashTable = new HashIndexObjectMessage();
+  let counter = 0;
+
+  for (const message of messages) {
+    if (checkPrivate(message, user)) {
+      messagesWithPrivate.push(message);
+      hashTable.add(String(await messageGetTime(message.M_id, db, channelId)), [message, counter]);
+    }
+    counter++;
+  }
+
+  if (messagesWithPrivate.length === 0) return [];
+  const messageIds = messagesWithPrivate.flatMap((x) => x.M_id);
+
+  let result;
+  if (hashTable.search(String(timeAsked.getTime())) === undefined) {
+    result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
+  } else {
+    const value = hashTable.search(String(timeAsked.getTime())) as [Message, number];
+    result = new Array<MessageId | undefined>();
+    addHigherandLower(messageIds, result, value?.[1]);
+  }
+
   const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));
 
   // let encripted: boolean = false;
