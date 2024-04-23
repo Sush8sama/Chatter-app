@@ -209,16 +209,47 @@ function showLookupScreen(currChoiceLR: number, retry: boolean) {
   } else {
     showCursor();
   }
+  const message1 = 'The input format should be: "hh:mm:ss dd-mm-yyyy" with the seconds parameter optional';
+  const message2 = 'If no date is given the current date will be chosen.';
+  const messageError = 'Terminal window is too small!';
 
-  if (!retry) {
+  if (process.stdout.columns < message1.length) {
     clearScreen();
+    printOnScreenCoördinate(
+      Math.floor(process.stdout.columns / 2 - messageError.length / 2),
+      Math.floor(process.stdout.rows / 2) + 1,
+      messageError,
+    );
+  } else if (!retry) {
+    clearScreen();
+    printOnScreenCoördinate(
+      Math.floor(process.stdout.columns / 2 - message1.length / 2),
+      Math.floor(process.stdout.rows / 2) + 1,
+      message1,
+    );
+    printOnScreenCoördinate(
+      Math.floor(process.stdout.columns / 2) - message2.length / 2,
+      Math.floor(process.stdout.rows / 2) + 3,
+      message2,
+    );
     printOnScreenCoördinate(0, 0, ' '.repeat(process.stdout.columns));
     printOnScreenCoördinate(process.stdout.columns - length - 2, 0, '| ' + help);
     printOnScreenCoördinate(0, 0, 'Please give a time and date: ' + getCurrUserInput());
   } else {
     clearScreen();
+
+    printOnScreenCoördinate(
+      Math.floor(process.stdout.columns / 2 - message1.length / 2),
+      Math.floor(process.stdout.rows / 2) + 1,
+      message1,
+    );
+    printOnScreenCoördinate(
+      Math.floor(process.stdout.columns / 2) - message2.length / 2,
+      Math.floor(process.stdout.rows / 2) + 3,
+      message2,
+    );
     printOnScreenCoördinate(0, 2, ' '.repeat(process.stdout.columns));
-    printOnScreenCoördinate(0, 0, 'Please use the correct format! refer help if needed ==> ');
+    printOnScreenCoördinate(0, 0, 'Please use the correct format!');
 
     printOnScreenCoördinate(process.stdout.columns - length - 2, 0, '| ' + help);
     printOnScreenCoördinate(0, 2, 'Please give a time and date in the: ' + getCurrUserInput());
