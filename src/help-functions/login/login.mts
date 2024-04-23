@@ -47,7 +47,7 @@ export async function continueLogin(username: string, salt: string, ws: WebSocke
   const terminalWidth = process.stdout.columns;
   const messageLines = Math.ceil(messageLen / terminalWidth); //used to place input directly below message
   let bottomLen = messageLen;
-  while (bottomLen >= terminalWidth + 5) {
+  while (bottomLen >= terminalWidth) {
     bottomLen = bottomLen - terminalWidth;
   }
 
@@ -189,7 +189,7 @@ async function askEmail(ws: WebSocket): Promise<string> {
 
 async function askPassword(
   ws: WebSocket,
-  message: string = 'Please input your password. Your password must be at least 8 characters long and contain at least one uppercase letter, one special character and one number.\n',
+  message: string = 'Please input your password. Your password must be at least 8 characters long and contain at least one uppercase letter, one special character and one number:',
 ): Promise<string> {
   printOnScreenCoördinate(0, 6, ' '.repeat(process.stdout.columns));
   printOnScreenCoördinate(0, 7, ' '.repeat(process.stdout.columns));
@@ -204,10 +204,15 @@ async function askPassword(
   const messageLen = message.length;
   const terminalWidth = process.stdout.columns;
   const messageLines = Math.ceil(messageLen / terminalWidth); //used to place input directly below message
+  let bottomLen = messageLen;
+  while (bottomLen >= terminalWidth) {
+    bottomLen -= terminalWidth;
+  }
+
   while (!enterPressed) {
     printOnScreenCoördinate(0, 6, message);
     if (password.length !== 0) {
-      printOnScreenCoördinate(0, 6 + messageLines, '*'.repeat(password.length));
+      printOnScreenCoördinate(bottomLen + 1, 5 + messageLines, '*'.repeat(password.length));
     }
     const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
@@ -249,9 +254,9 @@ async function askPassword(
   });
 
   while (!enterPressed) {
-    printOnScreenCoördinate(0, 7 + messageLines, 'Repeat password: ');
+    printOnScreenCoördinate(0, 6 + messageLines, 'Repeat password: ');
     if (repeat.length !== 0) {
-      printOnScreenCoördinate(18, 7 + messageLines, '*'.repeat(repeat.length));
+      printOnScreenCoördinate(18, 6 + messageLines, '*'.repeat(repeat.length));
     }
     const newValues = await waitForUser(ws, rl2, 'dynamic', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
