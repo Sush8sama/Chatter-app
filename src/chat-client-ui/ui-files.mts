@@ -50,7 +50,8 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
  */
 export async function displaySendError(channel: string, ws: WebSocket) {
   hideCursor();
-  printOnScreenCoördinate(0, 0, `\rThe file you provided didn't meet the correct criteria.\n`);
+  setCursorTopLeft();
+  console.log(`\rThe file you provided didn't meet the correct criteria.\n`);
   await createAsyncReadline().question('Press enter to go back to the channel\n');
   handleOpenChannel(channel, ws);
 }

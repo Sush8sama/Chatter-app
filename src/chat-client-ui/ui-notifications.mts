@@ -6,12 +6,19 @@ import { createList, getCurrUserInput, type Option, type OptionList } from './ui
 import { menu } from './ui-menu.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
-import { clearScreen, printOnScreenCoördinate, setCursorBottomLeft, setCursorTopLeft } from './ui-commands.mjs';
+import {
+  clearScreen,
+  getBoldMessage,
+  printOnScreenCoördinate,
+  setCursorBottomLeft,
+  setCursorTopLeft,
+} from './ui-commands.mjs';
 import { Notification } from '../help-functions/type-parsing/protocol-types.mjs';
 import { viewAllInvites } from './ui-invites.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { viewAllRequests } from './ui-friends.mjs';
 import { getUsername } from '../help-functions/login/login.mjs';
+import { maxLength } from './ui-messages.mjs';
 
 export interface StoredNotification {
   message: string;
@@ -72,29 +79,34 @@ export function displayNotification(response: Notification, ws: WebSocket) {
   if (getUserOpenChannel() !== undefined) {
     let message = '';
     if (getUserOpenChannel() === response.channel) {
-      message = getMessage(response.user, response.channel, response.action).padEnd(process.stdout.columns);
+      message = getMessage(response.user, response.channel, response.action).padEnd(
+        process.stdout.columns - maxLength - 3,
+      );
     } else if (getUserOpenChannel() !== response.channel) {
       if (response.type === 'invite' || response.type === 'friends') {
-        message = getMessage(response.user, response.channel, response.action).padEnd(process.stdout.columns);
+        message = getMessage(response.user, response.channel, response.action).padEnd(
+          process.stdout.columns - maxLength - 3,
+        );
       } else if (response.channel.length > 20) {
         const tmp = response.channel; //.split('$')[0];
         if (tmp !== undefined) {
-          message = `You have a new message from '${tmp}'.`.padEnd(process.stdout.columns);
+          message = `You have a new message from '${tmp}'.`.padEnd(process.stdout.columns - maxLength - 3);
         } else {
-          message = `You have a new message from '${response.user}'.`.padEnd(process.stdout.columns);
+          message = `You have a new message from '${response.user}'.`.padEnd(process.stdout.columns - maxLength - 3);
         }
       } else if (response.channel.length <= 20) {
-        message = `You have a new message in channel '${response.channel}'.`.padEnd(process.stdout.columns);
+        message = `You have a new message in channel '${response.channel}'.`.padEnd(
+          process.stdout.columns - maxLength - 3,
+        );
       }
     }
-    printOnScreenCoördinate(0, process.stdout.rows - 3, '\r' + '\n' + message + '\n');
-    const options = '|   Options  ';
-    printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
+    printOnScreenCoördinate(3, process.stdout.rows - 4, '');
+    console.log(message);
     setCursorBottomLeft();
-    process.stdout.write(printUserOpenChannel() + getCurrUserInput());
+    printOnScreenCoördinate(3, process.stdout.rows - 1, getBoldMessage(printUserOpenChannel()) + getCurrUserInput());
   } else if (getUserOpenChannel() === undefined) {
     setCursorTopLeft();
-    printOnScreenCoördinate(0, 0, `You have a new notification.`.padEnd(process.stdout.columns));
+    printOnScreenCoördinate(1, 1, `You have a new notification.`.padEnd(process.stdout.columns - 2));
   }
   let currNotification: StoredNotification = {
     message: getMessage(response.user, response.channel, response.action),

@@ -23,6 +23,8 @@ import {
   InviteResponse,
   Salt,
   Otk,
+  Notification,
+  MessageList,
 } from './protocol-types.mjs';
 import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
@@ -475,7 +477,6 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
           };
           displayNotification(notification, ws);
         } else {
-          clearScreen();
           displayMessageList(parsed);
         }
       }

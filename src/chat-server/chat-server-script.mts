@@ -4,6 +4,7 @@ import { createServer } from 'node:https';
 import { readFileSync } from 'node:fs';
 import Debug from 'debug';
 import { clearLine, printOnScreenCoördinate } from '../chat-client-ui/ui-commands.mjs';
+import { argv } from 'node:process';
 const debug = Debug('chatter:chat-server-script');
 
 const httpsServer = createServer({

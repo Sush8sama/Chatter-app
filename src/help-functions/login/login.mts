@@ -14,10 +14,14 @@ import { validate } from 'email-validator';
 import { sendData } from '../type-parsing/data-parser.mjs';
 import { Login, type Otk, type Register, type Salt } from '../type-parsing/protocol-types.mjs';
 import { fastHash, fastHashSalt } from '../../password-hash/fast-password-hash.mjs';
-import { showLoginError, waitForUser } from '../../chat-client-ui/ui-utils.mjs';
-import { clearScreen, printOnScreenCoördinate, setCursorTopLeft } from '../../chat-client-ui/ui-commands.mjs';
+import { createAsyncReadline, createReadline, showLoginError, waitForUser } from '../../chat-client-ui/ui-utils.mjs';
+import {
+  clearLine,
+  clearScreen,
+  printOnScreenCoördinate,
+  setCursorTopLeft,
+} from '../../chat-client-ui/ui-commands.mjs';
 import { startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
-import { moveCursor } from 'readline';
 
 let currUsername = '';
 
@@ -30,10 +34,7 @@ export async function login(ws: WebSocket) {
 }
 
 export async function continueLogin(username: string, salt: string, ws: WebSocket) {
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
+  const rl = createAsyncReadline();
   const password = await rl.question('Password: ');
   const hash = fastHash(password.concat(salt));
   const login: Login = {
@@ -149,10 +150,7 @@ async function askPassword(
 ): Promise<string> {
   printOnScreenCoördinate(0, 6, ' '.repeat(process.stdout.columns));
   printOnScreenCoördinate(0, 7, ' '.repeat(process.stdout.columns));
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
+  const rl = createReadline();
   let enterPressed = false;
   let password = '';
   let repeat = '';
@@ -179,7 +177,6 @@ async function askPassword(
   if (password.length < 8) {
     clearScreen();
     message = 'Password must be at least 8 characters long.\n';
-    rlempty.close();
     rl.close();
     return (password = await askPassword(ws, message));
   }
@@ -187,17 +184,10 @@ async function askPassword(
   if (!passwordRegex.test(password)) {
     clearScreen();
     message = 'Password must contain at least one uppercase letter, one special character and one number.\n';
-    rlempty.close();
     rl.close();
     return (password = await askPassword(ws, message));
   }
-  rlempty.close();
   rl.close();
-
-  const rl2 = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
 
   const rl2 = createReadline();
   while (!enterPressed) {
@@ -213,7 +203,7 @@ async function askPassword(
 
   if (password !== repeat) {
     clearScreen();
-    const rl = createReadline();
+    const rl3 = createReadline();
     while (!enterPressed) {
       setCursorTopLeft();
       console.log('Passwords did not match, press enter to try again!');
@@ -253,10 +243,7 @@ function verifyEmail(email: string, ws: WebSocket) {
 
 // returns 0 if user wants to cancel
 export async function askOtk(): Promise<number> {
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-  });
+  const rl = createAsyncReadline();
   const input: string = await rl.question(
     'You received an email with a One Time Key, please input it here, leave empty to cancel: ',
   );

@@ -5,7 +5,7 @@
 import * as readline from 'readline';
 import * as readlinePromise from 'readline/promises';
 import type { WebSocket } from 'ws';
-import { handleChannelOptions, handleTypedMessage, maxMessageLength } from './ui-messages.mjs';
+import { PossiblePositions, handleTypedMessage, maxMessageLength } from './ui-messages.mjs';
 import {
   hideCursor,
   showCursor,
@@ -15,9 +15,7 @@ import {
   getBoldMessage,
   textWithBackgroundInColor,
   setCursorBottomLeft,
-  printBorder,
 } from './ui-commands.mjs';
-import { getUserOpenChannel, setUserOpenChannel } from '../chat-client/chat-client.mjs';
 import { type Help } from './ui-help.mjs';
 import { startScreen } from './ui-startscreen.mjs';
 import { registerFunction } from '../help-functions/login/login.mjs';
@@ -103,9 +101,9 @@ export async function createMenu(title: string, options: Option[], escape: Optio
   let enterPressed = false;
 
   const rl = createReadline();
-  hideCursor();
 
   while (!enterPressed) {
+    hideCursor();
     print(
       title,
       options.map((option) => option.label),
@@ -241,6 +239,7 @@ export async function createList(
   hideCursor();
 
   while (!enterPressed) {
+    hideCursor();
     printList(
       title,
       emptyListMsg,
@@ -324,7 +323,6 @@ function printList(
   const middleColumn = Math.floor(process.stdout.columns / 2);
 
   const messageXPos = Math.max(0, middleColumn - Math.floor(message.length / 2));
-  const messageYPos = 0;
 
   const optionXPos = 0;
 
@@ -332,7 +330,8 @@ function printList(
   const backYPos = process.stdout.rows - 1;
 
   if (options.length === 0 && message !== 'NOTIFICATIONS') {
-    printOnScreenCoördinate(messageXPos, messageYPos, getBoldMessage(message));
+    setCursorTopLeft();
+    console.log(' '.repeat(messageXPos) + getBoldMessage(message));
   } else {
     let totalLength = 0;
     printOnScreenCoördinate(0, 1, getBoldMessage(message));
@@ -696,6 +695,7 @@ export function waitForUser(
   maxUD: number,
   enterPressed: boolean,
   isOverview: boolean,
+  currentSection: PossiblePositions = PossiblePositions.NOT_RELATED,
 ): Promise<[number, number, boolean, boolean, string]> {
   return new Promise((resolve) => {
     readline.emitKeypressEvents(process.stdin);
@@ -735,7 +735,9 @@ export function waitForUser(
       } else if (key.name === 'escape') {
         if (option === 'messages') {
           if (isOverview) {
+            rl.close();
             handleTypedMessage('close_channel', ws);
+            enterPressed = true;
           } else {
             isOverview = true;
           }
@@ -748,7 +750,7 @@ export function waitForUser(
           lastUserInput = userInput;
           userInput = '';
           if (option === 'messages') {
-            if (!isOverview && currChoiceLR === 0 && currChoiceUD === 2) {
+            if (!isOverview && currentSection === PossiblePositions.TYPING) {
               handleTypedMessage(lastUserInput, ws);
               rl.close();
             } else if (isOverview) {
@@ -807,9 +809,9 @@ export async function showLoginError(
   while (!enterPressed) {
     clearScreen();
     setCursorTopLeft();
-    printOnScreenCoördinate(0, 0, message);
+    console.log(message);
     printOnScreenCoördinate(0, 2, 'Press enter to go back!');
-    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
+    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
   }
 

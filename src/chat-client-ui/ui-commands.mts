@@ -35,8 +35,8 @@ export function showCursor() {
  * @param message
  */
 export function printOnScreenCoördinate(x: number, y: number, message: string) {
-  process.stdout.write(`\x1b[${y};${x}H${''}`);
-  console.log(message);
+  // process.stdout.write(`\x1b[${y};${x}H${''}`);
+  // console.log(message);
   process.stdout.write(`\x1b[${y};${x}H${message}`);
 }
 
@@ -90,7 +90,8 @@ export function printBorder(x: number, y: number, width: number, height: number,
   const horizontalLine = '─'.repeat(width - 2); // Subtract 2 for the border characters at each end
   printOnScreenCoördinate(x, y, textInColor(`┌${horizontalLine}┐`, `${color}`));
   for (let i = 1; i < height - 1; i++) {
-    printOnScreenCoördinate(x, y + i, textInColor(`│${' '.repeat(width - 2)}│`, `${color}`));
+    printOnScreenCoördinate(x, y + i, textInColor(`│`, color));
+    printOnScreenCoördinate(x + width, y + i, textInColor(`│`, color));
   }
   printOnScreenCoördinate(x, y + height - 1, textInColor(`└${horizontalLine}┘`, `${color}`));
 }
