@@ -57,6 +57,7 @@ export async function createMenu(title: string, options: Option[], escape: Optio
   let currChoiceLR = 0;
   let currChoiceUD = 0;
   let enterPressed = false;
+  let escapePressed = false;
 
   const rl = readline.createInterface({
     input: process.stdin,
@@ -66,7 +67,7 @@ export async function createMenu(title: string, options: Option[], escape: Optio
 
   hideCursor();
 
-  while (!enterPressed) {
+  while (!enterPressed && !escapePressed) {
     print(
       title,
       options.map((option) => option.label),
@@ -77,20 +78,24 @@ export async function createMenu(title: string, options: Option[], escape: Optio
     const newValues = await waitForUser(
       ws,
       rl,
-      undefined,
+      title.includes('Welcome in the menu, please choose an option.') ? 'mainMENU' : undefined,
       currChoiceLR,
       currChoiceUD,
       options.length - 1,
       1,
       enterPressed,
+      title.includes('Welcome in the menu, please choose an option.') ? false : escapePressed,
     );
     currChoiceLR = newValues[0];
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
+    if (!title.includes('Welcome in the menu, please choose an option.')) {
+      escapePressed = newValues[3];
+    }
   }
 
   showCursor();
-  if (currChoiceUD === 0) {
+  if (currChoiceUD === 0 && !escapePressed) {
     clearScreen();
     setCursorTopLeft();
     const chosenOption = options[currChoiceLR];
@@ -186,6 +191,7 @@ export async function createList(
   let currChoiceLR = 0;
   let currChoiceUD = options.length === 0 || list.length === 0 ? 0 : 1;
   let enterPressed = false;
+  let escapePressed = false;
   const maxChoiceUD = optionList.length === 0 ? 0 : options.length === 0 ? list.length : list.length + 1;
 
   const rl = readline.createInterface({
@@ -196,7 +202,7 @@ export async function createList(
 
   hideCursor();
 
-  while (!enterPressed) {
+  while (!enterPressed && !escapePressed) {
     printList(title, emptyListMsg, list, optionList, options, escape, currChoiceLR, currChoiceUD);
     const newValues = await waitForUser(
       ws,
@@ -207,16 +213,19 @@ export async function createList(
       currChoiceUD !== 0 || options.length === 0 ? optionList.length - 1 : options.length - 1,
       maxChoiceUD,
       enterPressed,
+      escapePressed,
     );
     currChoiceLR = newValues[0];
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
+    escapePressed = newValues[3];
   }
 
   if (
     (currChoiceUD === list.length && options.length === 0) ||
     (currChoiceUD === list.length + 1 && options.length !== 0) ||
-    optionList.length === 0
+    optionList.length === 0 ||
+    escapePressed
   ) {
     escape.action();
   } else if (currChoiceUD === 0 && options.length !== 0) {
@@ -405,6 +414,7 @@ export async function createDynamicList(
 ) {
   let currChoiceUD = 0;
   let enterPressed = false;
+  let escapePressed = false;
   let currList: string[] = [];
 
   const rl = readline.createInterface({
@@ -413,17 +423,28 @@ export async function createDynamicList(
     terminal: true,
   });
 
-  while (!enterPressed) {
+  while (!enterPressed && !escapePressed) {
     const currInput = getCurrUserInput();
     currList = list.filter((item) => item.toLowerCase().includes(currInput.toLowerCase()));
     const maxChoiceUD = currList.length;
     printDynamicList(title, emptyListMsg, currList, escape, currChoiceUD, maxChoiceUD);
-    const newValues = await waitForUser(ws, rl, 'dynamic', 0, currChoiceUD, 0, maxChoiceUD, enterPressed);
+    const newValues = await waitForUser(
+      ws,
+      rl,
+      'dynamic',
+      0,
+      currChoiceUD,
+      0,
+      maxChoiceUD,
+      enterPressed,
+      escapePressed,
+    );
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
+    escapePressed = newValues[3];
   }
 
-  if (currChoiceUD === currList.length || currList.length === 0) {
+  if (currChoiceUD === currList.length || currList.length === 0 || escapePressed) {
     escape.action();
   } else {
     const chosenItem = currList[currChoiceUD];
@@ -514,6 +535,7 @@ function printDynamicList(
  */
 export async function createHelp(title: string, list: Help[], escape: Option, ws: WebSocket) {
   let enterPressed = false;
+  let escapePressed = false;
   let currChoiceUD = 0;
 
   const rl = readline.createInterface({
@@ -522,13 +544,24 @@ export async function createHelp(title: string, list: Help[], escape: Option, ws
     terminal: true,
   });
 
-  while (!enterPressed) {
+  while (!enterPressed && !escapePressed) {
     printHelp(title, list, currChoiceUD, escape);
-    const newValues = await waitForUser(ws, rl, undefined, 0, currChoiceUD, 0, list.length, enterPressed);
+    const newValues = await waitForUser(
+      ws,
+      rl,
+      undefined,
+      0,
+      currChoiceUD,
+      0,
+      list.length,
+      enterPressed,
+      escapePressed,
+    );
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
+    escapePressed = newValues[3];
   }
-  if (currChoiceUD === list.length) {
+  if (currChoiceUD === list.length || escapePressed) {
     escape.action();
   } else {
     const chosen = list[currChoiceUD];
@@ -655,7 +688,8 @@ export function waitForUser(
   maxLR: number,
   maxUD: number,
   enterPressed: boolean,
-): Promise<[number, number, boolean, string]> {
+  escapePressed: boolean,
+): Promise<[number, number, boolean, boolean, string]> {
   return new Promise((resolve) => {
     readline.emitKeypressEvents(process.stdin);
     process.stdin.once('keypress', (ch, key: readline.Key) => {
@@ -678,6 +712,10 @@ export function waitForUser(
           currChoiceUD += 1;
         }
       } else if (key.name === 'escape') {
+        escapePressed = true;
+        if (option === undefined) {
+          rl.close();
+        }
         if (option === 'messages') {
           handleTypedMessage('close_channel', ws);
         }
@@ -708,7 +746,7 @@ export function waitForUser(
           userInput += key.sequence;
         }
       }
-      resolve([currChoiceLR, currChoiceUD, enterPressed, lastUserInput]);
+      resolve([currChoiceLR, currChoiceUD, enterPressed, escapePressed, lastUserInput]);
     });
   });
 }
@@ -750,7 +788,7 @@ export async function showLoginError(
     setCursorTopLeft();
     console.log(message);
     console.log('Press enter to go back!');
-    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
+    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
   }
 
