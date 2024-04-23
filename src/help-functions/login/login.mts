@@ -40,8 +40,8 @@ export async function continueLogin(username: string, salt: string, ws: WebSocke
     output: process.stdout,
   });
   let enterPressed = false;
-  let Password = '';
-  const message = 'password:';
+  let password = '';
+  const message = 'Password:';
 
   const messageLen = message.length;
   const terminalWidth = process.stdout.columns;
