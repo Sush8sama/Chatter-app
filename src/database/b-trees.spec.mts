@@ -1,4 +1,4 @@
-// @author Yusuf Taskiran, Abtin Mojarad
+// @author Abtin Mojarad
 // @date 20-03-204-24
 
 import { expect, describe, it } from 'vitest';
@@ -109,9 +109,7 @@ describe('message lookup', () => {
       console.log(children.values);
     }
 
-    const result = btree.search('08/08/2024, 15:55');
+    const result = btree.search('08/08/2024, 04:33');
     console.log('RESULT', result);
-
-    //console.log(btree.search(msg1.time, btree.root));
   });
 });
