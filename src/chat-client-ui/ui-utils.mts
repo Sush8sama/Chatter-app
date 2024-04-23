@@ -3,6 +3,7 @@
 // TODO: rename file to ui_utils.mts
 
 import * as readline from 'readline';
+import * as readlinePromise from 'readline/promises';
 import type { WebSocket } from 'ws';
 import { handleChannelOptions, handleTypedMessage, maxMessageLength } from './ui-messages.mjs';
 import {
@@ -26,6 +27,8 @@ import { registerFunction } from '../help-functions/login/login.mjs';
  */
 let userInput = '';
 
+export const friendsList: string[] = [];
+
 /**
  * label: string
  * action if function is not async: () => Function( <parameters> )
@@ -46,6 +49,46 @@ export interface OptionList {
   action: (chosenItem: string) => void;
 }
 
+const allReadlines: readline.Interface[] = [];
+
+/**
+ * Makes a new readline instance and closes all other readline instances. If you are using this in a while loop in the function waitForUser, define a const rl before the while loop.
+ * @returns readline instance
+ */
+export function createReadline(): readline.Interface {
+  clearAllReadline();
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  allReadlines.push(rl);
+  return rl;
+}
+
+export function clearAllReadline() {
+  while (allReadlines.length !== 0) {
+    const rl = allReadlines.pop();
+    if (rl !== undefined) {
+      rl.close();
+    }
+  }
+}
+/**
+ * Makes a new async eadline instance and closes all other readline instances. For await readlinePromise you don't have to define a const rl before.
+ * @returns async readline instance
+ */
+export function createAsyncReadline(): readline.promises.Interface {
+  clearAllReadline();
+  const rl = readlinePromise.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  allReadlines.push(rl);
+  return rl;
+}
+
 /**
  * Will create a new menu and wait for userinput untill user presses enter and then call the right function
  *
@@ -59,12 +102,7 @@ export async function createMenu(title: string, options: Option[], escape: Optio
   let currChoiceUD = 0;
   let enterPressed = false;
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
-
+  const rl = createReadline();
   hideCursor();
 
   while (!enterPressed) {
@@ -185,21 +223,34 @@ export async function createList(
   escape: Option,
   ws: WebSocket,
 ) {
+  if (title.includes('FRIENDS')) {
+    for (const friend of list) {
+      if (friendsList.indexOf(friend) === -1) {
+        friendsList.push(friend);
+      }
+    }
+    list = friendsList;
+  }
+
   let currChoiceLR = 0;
   let currChoiceUD = options.length === 0 || list.length === 0 ? 0 : 1;
   let enterPressed = false;
   const maxChoiceUD = optionList.length === 0 ? 0 : options.length === 0 ? list.length : list.length + 1;
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
-
+  const rl = createReadline();
   hideCursor();
 
   while (!enterPressed) {
-    printList(title, emptyListMsg, list, optionList, options, escape, currChoiceLR, currChoiceUD);
+    printList(
+      title,
+      emptyListMsg,
+      title.includes('FRIENDS') ? friendsList : list,
+      optionList,
+      options,
+      escape,
+      currChoiceLR,
+      currChoiceUD,
+    );
     const newValues = await waitForUser(
       ws,
       rl,
@@ -215,7 +266,7 @@ export async function createList(
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
   }
-
+  setCurrentPage('');
   if (
     (currChoiceUD === list.length && options.length === 0) ||
     (currChoiceUD === list.length + 1 && options.length !== 0) ||
@@ -223,7 +274,6 @@ export async function createList(
   ) {
     escape.action();
   } else if (currChoiceUD === 0 && options.length !== 0) {
-    clearScreen();
     const option = options[currChoiceLR];
     if (option !== undefined) {
       option.action();
@@ -236,8 +286,6 @@ export async function createList(
       chosenItem = list[currChoiceUD - 1];
     }
     if (chosenItem !== undefined) {
-      clearScreen();
-      setCursorTopLeft();
       if (currChoiceLR === 0 && optionList[1] !== undefined) {
         optionList[1].action(chosenItem);
       } else if (optionList[0] !== undefined) {
@@ -267,12 +315,10 @@ function printList(
   currChoiceLR: number,
   currChoiceUD: number,
 ) {
+  clearScreen();
   let back = escape.label;
   let remove = '';
   let accept = '';
-
-  clearScreen();
-  setCursorTopLeft();
 
   const availableRows = process.stdout.rows - (options.length === 0 ? 6 : 7);
   const middleColumn = Math.floor(process.stdout.columns / 2);
@@ -410,11 +456,7 @@ export async function createDynamicList(
   let enterPressed = false;
   let currList: string[] = [];
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  const rl = createReadline();
 
   while (!enterPressed) {
     const currInput = getCurrUserInput();
@@ -519,11 +561,7 @@ export async function createHelp(title: string, list: Help[], escape: Option, ws
   let enterPressed = false;
   let currChoiceUD = 0;
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  const rl = createReadline();
 
   while (!enterPressed) {
     printHelp(title, list, currChoiceUD, escape);
@@ -641,7 +679,6 @@ function splitString(input: string, substringLength: number): string[] {
  * Records all keypresses and stores it in the userInput (if it's a char) and checks if arrows or enter is pressed.
  *
  * @param ws Websocket
- * @param rl current readline interface
  * @param option type undefined unless for handling messages
  * @param currChoiceLR Where the user is located in terms of left and right on the screen
  * @param currChoiceUD Where the user is located in terms of up and down on the screen
@@ -651,7 +688,7 @@ function splitString(input: string, substringLength: number): string[] {
  */
 export function waitForUser(
   ws: WebSocket,
-  rl: readline.ReadLine,
+  rl: readline.Interface,
   option: string | undefined,
   currChoiceLR: number,
   currChoiceUD: number,
@@ -770,13 +807,12 @@ export async function showLoginError(
   while (!enterPressed) {
     clearScreen();
     setCursorTopLeft();
-    console.log(message);
-    console.log('Press enter to go back!');
-    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed, false);
+    printOnScreenCoördinate(0, 0, message);
+    printOnScreenCoördinate(0, 2, 'Press enter to go back!');
+    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed);
     enterPressed = newValues[2];
   }
 
-  rl.close();
   clearScreen();
   setCursorTopLeft();
   if (type === 'startscreen') {
@@ -796,4 +832,14 @@ export function getCurrUserInput(): string {
 
 export function resetUserInput() {
   userInput = '';
+}
+
+let currentPage = '';
+
+export function getCurrentPage(): string {
+  return currentPage;
+}
+
+export function setCurrentPage(page: string) {
+  currentPage = page;
 }

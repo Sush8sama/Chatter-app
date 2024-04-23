@@ -1,10 +1,19 @@
 // @author Luna Mei Baeyens
 // @date 2024-02-27
 
-import * as readline from 'readline';
 import type { WebSocket } from 'ws';
-import { getCurrUserInput, waitForUser, type Option, createMenu, type OptionList, createList } from './ui-utils.mjs';
 import {
+  getCurrUserInput,
+  waitForUser,
+  type Option,
+  createMenu,
+  type OptionList,
+  createList,
+  createReadline,
+  clearAllReadline,
+} from './ui-utils.mjs';
+import {
+  clearLine,
   clearScreen,
   getBoldMessage,
   getItalicMessage,
@@ -28,7 +37,9 @@ import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import {
   ChannelInfoSchema,
   MessageInfo,
+  MessageList,
   MessageResponse,
+  Notification,
   View,
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import { decryptData, encryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
@@ -37,7 +48,7 @@ import { lookup } from './ui-lookup.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { menu } from './ui-menu.mjs';
 import { getChannelFriend } from './ui-invites.mjs';
-import { notifications } from './ui-notifications.mjs';
+import { displayNotification, notifications } from './ui-notifications.mjs';
 import { help } from './ui-help.mjs';
 
 let enterPressed = false;
@@ -57,6 +68,7 @@ enum PossiblePositions {
  */
 export async function sendMessages(ws: WebSocket) {
   while (getUserOpenChannel() !== undefined) {
+    clearAllReadline();
     enterPressed = false;
     showCursor();
     await sendNewUserMessages(ws);
@@ -130,7 +142,6 @@ async function sendNewUserMessages(ws: WebSocket) {
     }
   }
   hideCursor();
-  rl.close();
 }
 
 function printScreenWithOptions(
@@ -251,7 +262,7 @@ function printRows(currChoiceLR: number) {
       printOnScreenCoördinate(printUserOpenChannel().length + 1, process.stdout.rows, row);
       printOnScreenCoördinate(0, process.stdout.rows, printUserOpenChannel());
     } else {
-      printOnScreenCoördinate(0, process.stdout.rows, ' '.repeat(process.stdout.columns));
+      clearLine(process.stdout.rows);
       printOnScreenCoördinate(process.stdout.columns - length - 2, process.stdout.rows, '| ' + options);
       printOnScreenCoördinate(0, process.stdout.rows, printUserOpenChannel() + getCurrUserInput());
     }
@@ -268,8 +279,8 @@ function printRows(currChoiceLR: number) {
       } else {
         row = getCurrUserInput().slice(begin, end);
       }
-      printOnScreenCoördinate(0, process.stdout.rows - numberOfRows, ' '.repeat(process.stdout.columns));
-      printOnScreenCoördinate(0, process.stdout.rows - (numberOfRows - (i + 1)), ' '.repeat(process.stdout.columns));
+      clearLine(process.stdout.rows - numberOfRows);
+      clearLine(process.stdout.rows - (numberOfRows - (i + 1)));
       if (i === 0) {
         printOnScreenCoördinate(
           process.stdout.columns - length - 2,
@@ -328,15 +339,24 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
     });
     sendData(JSON.stringify(messageInfo), 'MessageInfo', ws);
   } else if (message === '') {
-    printOnScreenCoördinate(0, process.stdout.rows - 1, ' '.repeat(process.stdout.columns));
+    clearLine(process.stdout.rows - 1);
   }
 }
 
 /**
  * displays all messages
  */
-export function displayMessages(parsed: MessageResponse) {
-  if (parsed.goal.includes(`show:0:`)) {
+export function displayMessages(parsed: MessageResponse, ws: WebSocket) {
+  if (getUserOpenChannel() !== parsed.channel) {
+    const notification: Notification = {
+      type: 'message',
+      action: '',
+      channel: parsed.channel,
+      user: '',
+    };
+    displayNotification(notification, ws);
+  }
+  if (parsed.goal.includes(`open`)) {
     clearScreen();
   }
   let message = parsed.message;
@@ -349,7 +369,8 @@ export function displayMessages(parsed: MessageResponse) {
       const decryptedMsg = decryptedData.toString('utf-8');
       message = decryptedMsg;
     } else {
-      console.log('Error: no private key found.');
+      clearLine(0);
+      printOnScreenCoördinate(0, 0, 'Error: no private key found.');
     }
   }
   const options = '|   Options  ';
@@ -359,7 +380,44 @@ export function displayMessages(parsed: MessageResponse) {
     process.stdout.rows - 1,
     '\r' + '\n' + getBoldMessage(parsed.sender) + ' ' + message.padEnd(messagePadding) + '\n',
   );
-  console.log('');
+  printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
+  setCursorBottomLeft();
+  if (getCurrUserInput() === '') {
+    const row = getItalicMessage(textInColor('Press escape to close channel.', 'grey'));
+    printOnScreenCoördinate(printUserOpenChannel().length + 1, process.stdout.rows, row);
+    setCursorBottomLeft();
+    process.stdout.write(printUserOpenChannel());
+  } else {
+    process.stdout.write(printUserOpenChannel() + getCurrUserInput());
+  }
+}
+
+export function displayMessageList(messageList: MessageList) {
+  const availableRows = Math.floor((process.stdout.rows - 3) / 2) + 1;
+  const list = messageList.list.slice(-availableRows);
+
+  clearScreen();
+  let i = 0;
+  for (const item of list.reverse()) {
+    let message = item.message;
+    if (item.isEncrypted && message !== '') {
+      // TODO: message should never be able to be empty
+      const privateKey = getUserPrivateKey();
+      if (privateKey !== undefined) {
+        const messageData = Buffer.from(message, 'base64');
+        const decryptedData = decryptData(privateKey, messageData);
+        const decryptedMsg = decryptedData.toString('utf-8');
+        message = decryptedMsg;
+      } else {
+        clearLine(0);
+        printOnScreenCoördinate(0, 0, 'Error: no private key found.');
+      }
+    }
+    printOnScreenCoördinate(0, process.stdout.rows - 2 - 2 * i, getBoldMessage(item.sender) + ' ' + message);
+    i++;
+  }
+  const options = '|   Options  ';
+  printOnScreenCoördinate(0, process.stdout.rows - 1, '_'.repeat(process.stdout.columns));
   printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
   setCursorBottomLeft();
   if (getCurrUserInput() === '') {

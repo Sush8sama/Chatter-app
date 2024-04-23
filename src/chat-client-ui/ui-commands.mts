@@ -5,7 +5,14 @@
  * Clears the screen
  */
 export function clearScreen() {
-  process.stdout.write(`\x1b[2J`);
+  process.stdout.write('\x1Bc');
+}
+
+/**
+ * @param y y coördinate of line that has to be cleared
+ */
+export function clearLine(y: number) {
+  printOnScreenCoördinate(0, y, ' '.repeat(process.stdout.columns));
 }
 
 /**
@@ -28,6 +35,8 @@ export function showCursor() {
  * @param message
  */
 export function printOnScreenCoördinate(x: number, y: number, message: string) {
+  process.stdout.write(`\x1b[${y};${x}H${''}`);
+  console.log(message);
   process.stdout.write(`\x1b[${y};${x}H${message}`);
 }
 
@@ -126,6 +135,7 @@ const textColors: Record<string, string> = {
 };
 
 const textBackgroundColors: Record<string, string> = {
+  standard: `\x1b[49m`,
   black: `\x1b[40m`,
   red: `\x1b[41m`,
   green: `\x1b[42m`,

@@ -1,23 +1,17 @@
 // @author Luna Mei Baeyens, Joran Dams
 // @date 2023-11-13
 
-import * as readline from 'readline';
 import { WebSocket } from 'ws';
 import { getUserOpenChannel } from './chat-client.mjs';
 import { handleTypedUserMessage } from './type-commands.mjs';
 import { setCursorBottomLeft } from '../chat-client-ui/ui-commands.mjs';
+import { createReadline } from '../chat-client-ui/ui-utils.mjs';
 
 async function sendUserMessage(ws: WebSocket): Promise<void> {
   return new Promise((resolve) => {
-    const rl = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    });
     setCursorBottomLeft();
-    rl.question(printUserOpenChannel(), (message) => {
+    createReadline().question(printUserOpenChannel(), (message) => {
       if (message !== '') {
-        rl.close();
         handleTypedUserMessage(message, ws);
       }
       resolve();

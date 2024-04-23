@@ -1,11 +1,15 @@
 // @author Luna Mei Baeyens
 // @date 2024-02-24
 
-import * as readline from 'readline/promises';
-import { clearScreen, hideCursor, setCursorBottomLeft, setCursorTopLeft } from './ui-commands.mjs';
+import {
+  clearScreen,
+  hideCursor,
+  printOnScreenCoördinate,
+  setCursorBottomLeft,
+  setCursorTopLeft,
+} from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
-import { type Option, createList, type OptionList } from './ui-utils.mjs';
-
+import { type Option, createList, type OptionList, createAsyncReadline } from './ui-utils.mjs';
 import { InviteInfo, InviteResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { channels } from './ui-channels.mjs';
@@ -83,14 +87,8 @@ export async function displayInviteMessage(response: InviteResponse, ws: WebSock
   setCursorTopLeft();
   hideCursor();
   if (!response.isSucces) {
-    console.log('\r' + response.message + '\n');
-    const rlPromise = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    });
-    await rlPromise.question('Press enter to go back to the menu\n');
-    rlPromise.close();
+    printOnScreenCoördinate(0, 0, '\r' + response.message + '\n');
+    await createAsyncReadline().question('Press enter to go back to the menu\n');
   }
   if (response.goal === 'invite') {
     handleChannelOptions(response.message, ws);
@@ -106,14 +104,9 @@ export async function displayInviteViewMessage(response: ViewResponse, ws: WebSo
   setCursorTopLeft();
   hideCursor();
   if (response.list.length === 0) {
-    const rlPromise = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    });
-    console.log('\rYou have no invites.\n');
-    await rlPromise.question('Press enter to go back to the menu\n');
-    rlPromise.close();
+    clearScreen();
+    printOnScreenCoördinate(0, 0, '\rYou have no invites.\n\n');
+    await createAsyncReadline().question('Press enter to go back to the menu\n');
     channels(ws);
   } else {
     inviteRequests(response.list, ws);

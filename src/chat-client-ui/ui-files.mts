@@ -4,9 +4,8 @@
 import { WebSocket } from 'ws';
 import { MessageResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import { createList, type Option, type OptionList } from './ui-utils.mjs';
-import { clearScreen, hideCursor, setCursorTopLeft, showCursor } from './ui-commands.mjs';
-import * as readline from 'readline/promises';
+import { createAsyncReadline, createList, type Option, type OptionList } from './ui-utils.mjs';
+import { clearScreen, hideCursor, printOnScreenCoördinate, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import { channels, handleOpenChannel } from './ui-channels.mjs';
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
 import { handleChannelOptions } from './ui-messages.mjs';
@@ -20,21 +19,17 @@ let currChannel: string | undefined = '';
 export async function sendFileChannel(channel: string | undefined, ws: WebSocket) {
   showCursor();
   let isSucces = false;
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  const rl = createAsyncReadline();
   let filePath = await rl.question('Please enter the path of the file or drag the file from your file explorer: \n');
   if (filePath === '' && channel !== undefined) {
     handleOpenChannel(channel, ws);
   } else if (channel !== undefined) {
-    rl.close();
     clearScreen();
     //check if apostrophies are still there from dragging the file into the window
     if (filePath.startsWith("'")) filePath = filePath.slice(1);
     if (filePath.endsWith("'")) filePath = filePath.slice(0, filePath.length - 1);
     console.log('\rYour file is being processed...\n');
+    printOnScreenCoördinate(0, 0, '\rYour file is being processed...\n');
     isSucces = sendFile(channel, filePath, ws);
   }
   if (isSucces) {
@@ -54,15 +49,9 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
  * displays error message if file or filepath is not correct
  */
 export async function displaySendError(channel: string, ws: WebSocket) {
-  const rlPromise = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
   hideCursor();
-  console.log(`\rThe file you provided didn't meet the correct criteria.\n`);
-  await rlPromise.question('Press enter to go back to the channel\n');
-  rlPromise.close();
+  printOnScreenCoördinate(0, 0, `\rThe file you provided didn't meet the correct criteria.\n`);
+  await createAsyncReadline().question('Press enter to go back to the channel\n');
   handleOpenChannel(channel, ws);
 }
 
@@ -101,7 +90,7 @@ function viewAllDownloads(list: string[], channel: string, ws: WebSocket) {
         if (fileTuple !== undefined) {
           handleDownload(fileTuple[0], 'download', ws);
         } else {
-          console.log('Could not find file');
+          printOnScreenCoördinate(0, 0, 'Could not find file');
         }
       },
     },
@@ -123,14 +112,8 @@ export async function displayDownloadMessage(response: ViewResponse, ws: WebSock
   setCursorTopLeft();
   hideCursor();
   if (response.list.length === 0) {
-    const rlPromise = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    });
-    console.log('\rThere are no files in this channel that you can download.\n');
-    await rlPromise.question('Press enter to go back to the menu\n');
-    rlPromise.close();
+    printOnScreenCoördinate(0, 0, '\rThere are no files in this channel that you can download.\n');
+    await createAsyncReadline().question('Press enter to go back to the menu\n');
     handleOpenChannel(response.action, ws);
   } else {
     viewAllDownloads(response.list, response.action, ws);
@@ -143,14 +126,8 @@ export async function displayDownloadMessage(response: ViewResponse, ws: WebSock
 export async function displayDownloadCompleted(ws: WebSocket) {
   setCursorTopLeft();
   hideCursor();
-  const rlPromise = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
-  console.log(`\rDownload succesfull, view map 'downloads' to view your file.\n`);
-  await rlPromise.question('Press enter to go back to the menu\n');
-  rlPromise.close();
+  printOnScreenCoördinate(0, 0, `\rDownload succesfull, view map 'downloads' to view your file.\n`);
+  await createAsyncReadline().question('Press enter to go back to the menu\n');
   if (currChannel !== undefined) {
     handleOpenChannel(currChannel, ws);
   } else {

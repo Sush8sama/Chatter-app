@@ -1,22 +1,27 @@
 // @author Luna Mei Baeyens
 // @date 2024-02-24
 
-import readlinePromise from 'readline/promises';
-import {
-  clearScreen,
-  hideCursor,
-  printOnScreenCoördinate,
-  setCursorBottomLeft,
-  setCursorTopLeft,
-  showCursor,
-} from './ui-commands.mjs';
+import { clearScreen, hideCursor, printOnScreenCoördinate, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
 
-import { createDynamicList, createList, getCurrUserInput, type Option, type OptionList } from './ui-utils.mjs';
+import {
+  createAsyncReadline,
+  createDynamicList,
+  createList,
+  setCurrentPage,
+  type Option,
+  type OptionList,
+} from './ui-utils.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
-import { addPublicKeys, flushPublicKeys, removePublicKeys, setUserOpenChannel } from '../chat-client/chat-client.mjs';
+import {
+  addPublicKeys,
+  flushPublicKeys,
+  getUserOpenChannel,
+  removePublicKeys,
+  setUserOpenChannel,
+} from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { ChannelInfoSchema, ChannelResponse, View } from '../help-functions/type-parsing/protocol-types.mjs';
 import { viewAllInvites } from './ui-invites.mjs';
@@ -61,14 +66,13 @@ export function channels(ws: WebSocket) {
  * sends the channel the user wants to open to the server
  */
 export function handleOpenChannel(channel: string, ws: WebSocket) {
+  clearScreen();
   const channelInfo: ChannelInfoSchema = ChannelInfoSchema.parse({
     channelName: channel,
     channelID: channel,
     user: '',
     action: 'open',
   });
-  clearScreen();
-  setCursorBottomLeft();
   sendData(JSON.stringify(channelInfo), 'ChannelInfoSchema', ws);
 }
 
@@ -77,12 +81,8 @@ export function handleOpenChannel(channel: string, ws: WebSocket) {
  */
 export async function handleCreateChannel(ws: WebSocket) {
   setCursorTopLeft();
-  const rl = readlinePromise.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
   showCursor();
+  const rl = createAsyncReadline();
   const channelName = await rl.question('Please enter a channel name (max 20 characters): ');
   if (channelName === '') {
     channels(ws);
@@ -97,7 +97,6 @@ export async function handleCreateChannel(ws: WebSocket) {
     if (isEncrypted === 'y') {
       channel.action = 'create_encrypted';
     }
-    rl.close();
     clearScreen();
     sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
   }
@@ -149,12 +148,7 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     setCursorTopLeft();
     hideCursor();
     setUserOpenChannel(undefined);
-    const rlPromise = readlinePromise.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    });
-    console.log(response.message);
+    printOnScreenCoördinate(0, 0, response.message);
 
     if (response.data !== undefined && response.data !== null) {
       // TODO: zod?
@@ -169,8 +163,7 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
       }
     }
 
-    await rlPromise.question('Press enter to go back to the menu\n');
-    rlPromise.close();
+    await createAsyncReadline().question('Press enter to go back to the menu\n');
     channels(ws);
   } else if (response.goal === 'create' || response.goal === 'joinChannel') {
     if (response.data !== undefined && response.data !== null) {
@@ -192,11 +185,13 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     hideCursor();
     setUserOpenChannel(undefined);
     if (response.message.length <= 20) {
+      setCurrentPage('');
       channels(ws);
     } else {
       viewAllFriends(ws);
     }
   } else if (response.goal === 'open' && response.isSucces) {
+    setCurrentPage('messages');
     if (response.message !== undefined) {
       setUserOpenChannel(response.message);
       flushPublicKeys();
@@ -209,16 +204,10 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     process.stdout.write(printUserOpenChannel());
     void sendMessages(ws);
   } else if (response.goal === 'join' || response.goal === 'leave') {
-    const options = '|   Options  ';
-    printOnScreenCoördinate(
-      0,
-      process.stdout.rows - 1,
-      '\r' + '\n' + response.message.padEnd(process.stdout.columns) + '\n',
-    );
-    console.log('');
-    printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
-    setCursorBottomLeft();
-    process.stdout.write(printUserOpenChannel() + getCurrUserInput());
+    const channel = getUserOpenChannel();
+    if (channel !== undefined) {
+      handleOpenChannel(channel, ws);
+    }
   } else {
     menu(ws);
   }
