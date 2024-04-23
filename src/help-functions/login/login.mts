@@ -40,7 +40,7 @@ export async function continueLogin(username: string, salt: string, ws: WebSocke
     output: process.stdout,
   });
   let enterPressed = false;
-  let password = '';
+  let Password = '';
   const message = 'password:';
 
   const messageLen = message.length;
