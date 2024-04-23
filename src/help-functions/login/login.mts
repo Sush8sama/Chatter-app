@@ -39,7 +39,29 @@ export async function continueLogin(username: string, salt: string, ws: WebSocke
     input: process.stdin,
     output: process.stdout,
   });
-  const password = await rl.question('Password: ');
+  let enterPressed = false;
+  let password = '';
+  const message = 'Password:';
+
+  const messageLen = message.length;
+  const terminalWidth = process.stdout.columns;
+  const messageLines = Math.ceil(messageLen / terminalWidth); //used to place input directly below message
+  let bottomLen = messageLen;
+  while (bottomLen >= terminalWidth + 5) {
+    bottomLen = bottomLen - terminalWidth;
+  }
+
+  while (!enterPressed) {
+    printOnScreenCoördinate(0, 4, message);
+    if (password.length !== 0) {
+      printOnScreenCoördinate(bottomLen + 1, 3 + messageLines, '*'.repeat(password.length));
+    }
+    const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed, false);
+    enterPressed = newValues[2];
+    password = newValues[4];
+  }
+
+  enterPressed = false;
   const hash = fastHash(password.concat(salt));
   const login: Login = {
     username: username,
