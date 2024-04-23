@@ -41,7 +41,7 @@ export async function lookup(channel: string | undefined, ws: WebSocket, retry: 
   while (!enterPressed) {
     clearScreen();
     showLookupScreen(currChoiceLR, retry);
-    const newValues = await waitForUser(ws, rl, 'lookup', currChoiceLR, 0, 1, 0, enterPressed);
+    const newValues = await waitForUser(ws, rl, 'lookup', currChoiceLR, 0, 1, 0, enterPressed, false);
     enterPressed = newValues[2];
     currChoiceLR = newValues[0];
   }
@@ -107,14 +107,23 @@ export async function displayLookupMessages(parsed: MessageLookupResponse, ws: W
   if (parsed.isEncrypted) {
     const decryptArray = [];
     for (const str of parsed.array) {
-      const strSplit = str.split(' CET > ');
-      if (strSplit[1] !== undefined) {
+      const strSplit = str.split(' > ');
+      let messageStr = '';
+      if (strSplit.length > 2) {
+        messageStr = '';
+        for (const strs of strSplit.splice(0)) {
+          messageStr = messageStr.concat(strs);
+        }
+      } else {
+        messageStr = strSplit[1] as string;
+      }
+      if (messageStr !== undefined) {
         const privateKey = getUserPrivateKey();
         if (privateKey !== undefined) {
-          const messageData = Buffer.from(strSplit[1], 'base64');
+          const messageData = Buffer.from(messageStr, 'base64');
           const decryptedData = decryptData(privateKey, messageData);
           const decryptedMsg = decryptedData.toString('utf-8');
-          decryptArray.push(strSplit[0] + ' CET > ' + decryptedMsg);
+          decryptArray.push(strSplit[0] + ' > ' + decryptedMsg);
         }
       }
     }

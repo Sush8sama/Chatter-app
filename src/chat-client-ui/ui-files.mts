@@ -20,11 +20,15 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
   showCursor();
   let isSucces = false;
   const rl = createAsyncReadline();
-  const filePath = await rl.question('Please enter the path of the file: ');
+  let filePath = await rl.question('Please enter the path of the file or drag the file from your file explorer: \n');
   if (filePath === '' && channel !== undefined) {
     handleOpenChannel(channel, ws);
   } else if (channel !== undefined) {
     clearScreen();
+    //check if apostrophies are still there from dragging the file into the window
+    if (filePath.startsWith("'")) filePath = filePath.slice(1);
+    if (filePath.endsWith("'")) filePath = filePath.slice(0, filePath.length - 1);
+    console.log('\rYour file is being processed...\n');
     printOnScreenCoördinate(0, 0, '\rYour file is being processed...\n');
     isSucces = sendFile(channel, filePath, ws);
   }
@@ -46,7 +50,8 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
  */
 export async function displaySendError(channel: string, ws: WebSocket) {
   hideCursor();
-  printOnScreenCoördinate(0, 0, `\rThe file you provided didn't meet the correct criteria.\n`);
+  setCursorTopLeft();
+  console.log(`\rThe file you provided didn't meet the correct criteria.\n`);
   await createAsyncReadline().question('Press enter to go back to the channel\n');
   handleOpenChannel(channel, ws);
 }

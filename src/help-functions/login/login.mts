@@ -12,7 +12,7 @@ import {
 } from '../crypto/symmetric-encryption.mjs';
 import { validate } from 'email-validator';
 import { sendData } from '../type-parsing/data-parser.mjs';
-import { Register, type Login, type Salt } from '../type-parsing/protocol-types.mjs';
+import { Login, type Otk, type Register, type Salt } from '../type-parsing/protocol-types.mjs';
 import { fastHash, fastHashSalt } from '../../password-hash/fast-password-hash.mjs';
 import { createAsyncReadline, createReadline, showLoginError, waitForUser } from '../../chat-client-ui/ui-utils.mjs';
 import {
@@ -21,6 +21,7 @@ import {
   printOnScreenCoördinate,
   setCursorTopLeft,
 } from '../../chat-client-ui/ui-commands.mjs';
+import { startScreen } from '../../chat-client-ui/ui-startscreen.mjs';
 
 let currUsername = '';
 
@@ -30,6 +31,22 @@ export async function login(ws: WebSocket) {
   const username = await createAsyncReadline().question('Username (email): ');
   currUsername = username;
   getSalt(username, ws); //continues the login process
+}
+
+export async function continueLogin(username: string, salt: string, ws: WebSocket) {
+  const rl = createAsyncReadline();
+  const password = await rl.question('Password: ');
+  const hash = fastHash(password.concat(salt));
+  const login: Login = {
+    username: username,
+    password: hash,
+  };
+  rl.close();
+
+  const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(password, username);
+  setUserSymmetricKey(symmetricKey);
+
+  sendData(JSON.stringify(login), 'Login', ws);
 }
 
 export async function registerFunction(ws: WebSocket) {
@@ -71,7 +88,12 @@ export async function registerFunction(ws: WebSocket) {
   } else {
     return await showLoginError(ws, createAsyncReadline(), 'startscreen', 'Unexpected error, please try again.');
   }
-
+  verifyEmail(username, ws);
+  const otk = await askOtk();
+  if (otk === 0) {
+    startScreen(ws);
+    return;
+  }
   const keys = generateKeyPair();
   if (keys === undefined) {
     return await showLoginError(ws, createAsyncReadline(), 'startscreen', 'Error generating keys, please try again.');
@@ -86,6 +108,7 @@ export async function registerFunction(ws: WebSocket) {
     password: hashPass,
     nickname: nickname,
     salt: salt,
+    otk: otk,
     publicKey: keys.publicKey,
     privateKey: encryptedPrivateKey.toString('base64'),
     iv: iv.toString('base64'),
@@ -93,6 +116,19 @@ export async function registerFunction(ws: WebSocket) {
 
   sendData(JSON.stringify(register), 'Register', ws);
   return;
+}
+
+export async function retryOtk(email: string, ws: WebSocket) {
+  const otk: number = await askOtk();
+  if (otk === 0) {
+    startScreen(ws);
+    return;
+  }
+  const otkSend: Otk = {
+    email: email,
+    otk: otk,
+  };
+  sendData(JSON.stringify(otkSend), 'Otk', ws);
 }
 
 async function askEmail(ws: WebSocket): Promise<string> {
@@ -108,22 +144,28 @@ async function askEmail(ws: WebSocket): Promise<string> {
   return email;
 }
 
-async function askPassword(ws: WebSocket): Promise<string> {
-  clearLine(6);
-  clearLine(7);
+async function askPassword(
+  ws: WebSocket,
+  message: string = 'Please input your password. Your password must be at least 8 characters long and contain at least one uppercase letter, one special character and one number.\n',
+): Promise<string> {
+  printOnScreenCoördinate(0, 6, ' '.repeat(process.stdout.columns));
+  printOnScreenCoördinate(0, 7, ' '.repeat(process.stdout.columns));
+  const rl = createReadline();
   let enterPressed = false;
   let password = '';
   let repeat = '';
 
-  const rl = createReadline();
+  const messageLen = message.length;
+  const terminalWidth = process.stdout.columns;
+  const messageLines = Math.ceil(messageLen / terminalWidth); //used to place input directly below message
   while (!enterPressed) {
-    printOnScreenCoördinate(0, 6, 'Please input your password: ');
+    printOnScreenCoördinate(0, 6, message);
     if (password.length !== 0) {
-      printOnScreenCoördinate(29, 6, '*'.repeat(password.length));
+      printOnScreenCoördinate(0, 6 + messageLines, '*'.repeat(password.length));
     }
-    const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed);
+    const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
-    password = newValues[3];
+    password = newValues[4];
   }
   enterPressed = false;
 
@@ -132,27 +174,40 @@ async function askPassword(ws: WebSocket): Promise<string> {
     await showLoginError(ws, createAsyncReadline(), 'startscreen', 'No password entered');
     return password;
   }
+  if (password.length < 8) {
+    clearScreen();
+    message = 'Password must be at least 8 characters long.\n';
+    rl.close();
+    return (password = await askPassword(ws, message));
+  }
+  const passwordRegex = /^(?=.*[A-Z])(?=.*[!@#$%^&*])(?=.*[0-9]).+$/;
+  if (!passwordRegex.test(password)) {
+    clearScreen();
+    message = 'Password must contain at least one uppercase letter, one special character and one number.\n';
+    rl.close();
+    return (password = await askPassword(ws, message));
+  }
+  rl.close();
 
   const rl2 = createReadline();
   while (!enterPressed) {
-    printOnScreenCoördinate(0, 7, 'Repeat password: ');
+    printOnScreenCoördinate(0, 7 + messageLines, 'Repeat password: ');
     if (repeat.length !== 0) {
-      printOnScreenCoördinate(18, 7, '*'.repeat(repeat.length));
+      printOnScreenCoördinate(18, 7 + messageLines, '*'.repeat(repeat.length));
     }
-    const newValues = await waitForUser(ws, rl2, 'dynamic', 0, 0, 0, 0, enterPressed);
+    const newValues = await waitForUser(ws, rl2, 'dynamic', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
-    repeat = newValues[3];
+    repeat = newValues[4];
   }
   enterPressed = false;
 
   if (password !== repeat) {
     clearScreen();
-    const rl = createReadline();
+    const rl3 = createReadline();
     while (!enterPressed) {
       setCursorTopLeft();
-      clearLine(0);
-      printOnScreenCoördinate(0, 0, 'Passwords did not match, press enter to try again!');
-      const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed);
+      console.log('Passwords did not match, press enter to try again!');
+      const newValues = await waitForUser(ws, rl3, 'dynamic', 0, 0, 0, 0, enterPressed, false);
       enterPressed = newValues[2];
     }
     repeat = await askPassword(ws);
@@ -169,31 +224,38 @@ function getSalt(username: string, ws: WebSocket) {
   sendData(JSON.stringify(s), 'Salt', ws);
 }
 
-export async function continueLogin(username: string, salt: string, ws: WebSocket) {
-  let enterPressed = false;
-  let password = '';
-
-  const rl = createReadline();
-  while (!enterPressed) {
-    printOnScreenCoördinate(0, 4, 'Password: ');
-    if (password.length !== 0) {
-      printOnScreenCoördinate(11, 4, '*'.repeat(password.length));
-    }
-    const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed);
-    enterPressed = newValues[2];
-    password = newValues[3];
+export function checkSalt(username: string, salt: string | undefined, ws: WebSocket) {
+  if (salt !== undefined) {
+    void continueLogin(username, salt, ws);
+  } else {
+    // user does not exist if salt is undefined
+    console.log('User does not exist. Please try again or register if you do not have an account yet.\n');
+    startScreen(ws);
   }
+}
 
-  const hash = fastHash(password.concat(salt));
-  const login: Login = {
-    username: username,
-    password: hash,
+function verifyEmail(email: string, ws: WebSocket) {
+  const Otk = {
+    email: email,
   };
+  sendData(JSON.stringify(Otk), 'Otk', ws);
+}
 
-  const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(password, username);
-  setUserSymmetricKey(symmetricKey);
-
-  sendData(JSON.stringify(login), 'Login', ws);
+// returns 0 if user wants to cancel
+export async function askOtk(): Promise<number> {
+  const rl = createAsyncReadline();
+  const input: string = await rl.question(
+    'You received an email with a One Time Key, please input it here, leave empty to cancel: ',
+  );
+  rl.close();
+  const otk = Number(input);
+  if (input === '') {
+    return 0;
+  } else if (isNaN(otk) || otk < 100000 || otk > 999999) {
+    console.log('Invalid input, please try again. Leave empty to cancel.');
+    return askOtk();
+  }
+  return otk;
 }
 
 export async function invalidEmail(ws: WebSocket) {

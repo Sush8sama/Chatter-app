@@ -11,6 +11,7 @@ import Debug from 'debug';
 import type { Query } from '../database/queries.mjs';
 import { getProductionDb } from '../database/db-helper.mjs';
 import { clientLogout } from '../chat-message/logout.mjs';
+import type { Register } from '../help-functions/type-parsing/protocol-types.mjs';
 const debug = Debug('chatter:ChatServer');
 
 export class ChatServer {
@@ -18,8 +19,11 @@ export class ChatServer {
   server: IWebSocketServer;
   channels = new Map<ChannelId, ChannelName>();
   users = new Map<string, IWebSocket>(); // email -> ws
+  otk = new Map<string, number>(); // email -> otk
+  tempRegUsers = new Map<string, Register>(); // email -> Register
   db: Query;
-  isTest: boolean;
+  isProduction: boolean;
+  eMailVerification: boolean;
 
   /**
    * Create a new chat server.
@@ -27,9 +31,16 @@ export class ChatServer {
    * @param server
    * @param db
    */
-  constructor(server: IWebSocketServer, db: Query = getProductionDb(), isTest: boolean = false) {
+  constructor(
+    server: IWebSocketServer,
+    db: Query = getProductionDb(),
+    isProduction: boolean = false,
+    eMailVerification: boolean = true,
+  ) {
     this.server = server;
     this.db = db;
+    this.isProduction = isProduction;
+    this.eMailVerification = eMailVerification;
     this.ended = new Promise<void>((resolve, _reject) => {
       this.server.on('close', () => resolve());
     });
@@ -38,11 +49,9 @@ export class ChatServer {
       this.onConnection(ws, request),
     );
     this.onServerStart();
-    this.isTest = isTest;
     this.server.on('close', () => {
       this.onServerClose().catch((error) => console.log(error));
     });
-    this.onServerStart();
   }
 
   onServerError(error: Error) {
@@ -57,11 +66,18 @@ export class ChatServer {
     this.db.loadUsersAndChannels();
 
     // purge the database every day
-    this.db.databasePurge(Array.from(this.users.keys()));
+    const getOnlineUsers = () => Array.from(this.users.keys());
+    this.db.databasePurge(getOnlineUsers());
     const everyDay = 1000 * 60 * 60 * 24;
+    if (this.isProduction) this.db.purgeNotification(getOnlineUsers(), everyDay);
     setInterval(() => {
-      this.db.databasePurge(Array.from(this.users.keys()));
+      this.db.databasePurge(getOnlineUsers());
+      if (this.isProduction) this.db.purgeNotification(getOnlineUsers(), everyDay);
     }, everyDay);
+    const everyFiveMinutes = 1000 * 60 * 5;
+    setInterval(() => {
+      this.tempRegUsers.clear();
+    }, everyFiveMinutes);
   }
 
   async onServerClose() {
@@ -93,7 +109,7 @@ export class ChatServer {
     debug('Received raw message %o', data);
     // Now do something (parse the message and act accordingly).
     const isAuthenticated = Array.from(this.users.values()).includes(ws);
-    await parseMessageFromClient(data, this, ws, isAuthenticated || this.isTest);
+    await parseMessageFromClient(data, this, ws, isAuthenticated || !this.isProduction);
   }
 
   onClientClose(code: number, reason: Buffer) {
@@ -129,5 +145,32 @@ export class ChatServer {
       }
     }
     return undefined;
+  }
+
+  getOtk(email: string) {
+    return this.otk.get(email);
+  }
+
+  setOtk(email: string, otk: number) {
+    if (this.eMailVerification) {
+      this.otk.set(email, otk);
+    } else {
+      this.otk.set(email, 111111);
+    }
+  }
+
+  getTmpReg(email: string) {
+    return this.tempRegUsers.get(email);
+  }
+
+  addTmpReg(register: Register) {
+    if (this.tempRegUsers.has(register.username)) {
+      return;
+    }
+    this.tempRegUsers.set(register.username, register);
+  }
+
+  removeTmpReg(email: string) {
+    this.tempRegUsers.delete(email);
   }
 }
