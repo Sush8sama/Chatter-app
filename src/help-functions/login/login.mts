@@ -210,7 +210,7 @@ async function askPassword(
     rl.close();
     return (password = await askPassword(ws, message));
   }
-  const passwordRegex = /^(?=.*[A-Z])(?=.*[!@#$%^&*])(?=.*[0-9]).+$/;
+  const passwordRegex = /^(?=.*[A-Z])(?=.*[?!@#$%^&*])(?=.*[0-9]).+$/;
   if (!passwordRegex.test(password)) {
     clearScreen();
     message = 'Password must contain at least one uppercase letter, one special character and one number.\n';
