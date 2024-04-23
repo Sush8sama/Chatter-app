@@ -140,7 +140,7 @@ function checkPrivate(message: Message, user: UserId) {
 // Als er op het gezochte tijdstip effectief een bericht gestuurd is, kan het bericht opgezocht worden m.b.v hashtable (O(1))
 // Zo niet, wordt het bericht opgezocht met binary search (O(log(n)))
 
-export async function messageLookupWithDB(
+export async function messageLookupWithDBHybrid(
   time: Array<number>,
   channelId: ChannelId,
   user: UserId,
@@ -184,6 +184,87 @@ export async function messageLookupWithDB(
     addHigherandLower(messageIds, result, value?.[1]);
   }
 
+  const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));
+
+  // let encripted: boolean = false;
+  // if (db.getChannel(channelId)?.isEncrypted) {
+  //   encripted = true;
+  // }
+  const isEncrypted = db.getChannel(channelId)?.isEncrypted === true;
+
+  const filteredArray = resultArray.filter((message) => message);
+  // const lastArray = new Array(filteredArray.length);
+  const lastArray = new Array<string>();
+
+  let i: number = 0;
+  let date;
+  while (i < filteredArray.length) {
+    date = new Date(filteredArray[i]!.time);
+    const string = date.toLocaleString('en-BE', { timeStyle: 'long', dateStyle: 'medium' });
+    const message = filteredArray[i]!;
+    let msg: string;
+    if (isEncrypted && typeof message.msg !== 'string') {
+      const encryptedMsg: string | undefined = message.msg.find(
+        (element: [string, string]) => element[0] === user,
+      )?.[1];
+      if (encryptedMsg === undefined) {
+        i++;
+        continue;
+      }
+      msg = encryptedMsg;
+    } else {
+      msg = message.msg as string;
+    }
+    // lastArray[i] = message.sender + ' ~ ' + string + ' > ' + msg;
+    i++;
+    lastArray.push(message.sender + ' ~ ' + string + ' > ' + msg);
+  }
+  // if (encripted) {
+  //   lastArray = filteredArray.map((message) => message!.sender + ' ~ ' + message!.time + ' > ' + message!.msg[0]![1]);
+  // } else {
+  //   lastArray = filteredArray.map(
+  //     (message) => message!.sender + ' ~ ' + message!.time + ' > ' + (message!.msg as string),
+  //   );
+  // }
+
+  const response: MessageLookupResponse = MessageLookupResponse.parse({
+    array: lastArray,
+    channel: channelId,
+    isEncrypted: isEncrypted,
+  });
+
+  const responsestr = JSON.stringify(response, null);
+  sendData(responsestr, 'MessageLookupResponse', ws);
+  return resultArray;
+}
+
+export async function messageLookupWithDB(
+  time: Array<number>,
+  channelId: ChannelId,
+  user: UserId,
+  db: Query,
+  ws: IWebSocket,
+): Promise<Array<Message | undefined>> {
+  const messages = await db.loadMessagesFrom(channelId, -1);
+
+  if (messages === undefined) return []; // means that there are no messages in this channel!
+  const messagesWithPrivate: Array<Message> = [];
+
+  for (const message of messages) {
+    if (checkPrivate(message, user)) messagesWithPrivate.push(message);
+  }
+  if (messagesWithPrivate.length === 0) return [];
+  const messageIds = messagesWithPrivate.flatMap((x) => x.M_id);
+
+  const timeAsked = new Date(
+    time[0] as number,
+    (time[1] as number) - 1,
+    time[2] as number,
+    time[3] as number,
+    time[4] as number,
+    time[5] as number,
+  );
+  const result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
   const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));
 
   // let encripted: boolean = false;

@@ -1,7 +1,7 @@
 import { expect, describe, it } from 'vitest';
 import { HashIndexObject, HashIndexObjectMessage } from './index.mjs';
 import { readFileSync } from 'fs';
-import type { DatabaseClientsChannels, DatabaseMessages, Message } from './interfaces.mjs';
+import type { DatabaseClientsChannels, Message } from './interfaces.mjs';
 
 const msg1: Message = {
   M_id: 'testmsg1',
