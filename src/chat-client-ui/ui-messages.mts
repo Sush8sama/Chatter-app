@@ -216,7 +216,9 @@ export function displayMessages(parsed: MessageResponse) {
  * channel options menu
  */
 export function handleChannelOptions(channel: string, ws: WebSocket) {
-  const message = 'Do you want to send or download files, lookup messages, view users or invite a friend?';
+  const message = `Do you want to send or download files${channel.length > 20 ? ' or' : ','} lookup messages${
+    channel.length > 20 ? '?' : ', view users or invite a friend?'
+  }`;
   const options: Option[] = [
     { label: ' Send file ', action: () => void sendFileChannel(channel, ws) },
     { label: ' Download file ', action: () => viewDownloadedFiles(channel, ws) },
