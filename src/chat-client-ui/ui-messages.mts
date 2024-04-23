@@ -64,7 +64,7 @@ async function sendNewUserMessages(ws: WebSocket) {
   });
   while (!enterPressed) {
     printRows(currChoiceLR);
-    const newValues = await waitForUser(ws, rl, 'messages', currChoiceLR, 0, 1, 0, enterPressed);
+    const newValues = await waitForUser(ws, rl, 'messages', currChoiceLR, 0, 1, 0, enterPressed, false);
     currChoiceLR = newValues[0];
     enterPressed = newValues[2];
   }

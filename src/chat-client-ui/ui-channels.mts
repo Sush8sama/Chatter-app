@@ -1,7 +1,7 @@
 // @author Luna Mei Baeyens
 // @date 2024-02-24
 
-import readlinePromise from 'readline/promises';
+import readline from 'readline';
 import {
   clearScreen,
   hideCursor,
@@ -14,7 +14,14 @@ import type { WebSocket } from 'ws';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
 
-import { createDynamicList, createList, getCurrUserInput, type Option, type OptionList } from './ui-utils.mjs';
+import {
+  createDynamicList,
+  createList,
+  getCurrUserInput,
+  waitForUser,
+  type Option,
+  type OptionList,
+} from './ui-utils.mjs';
 import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import { addPublicKeys, flushPublicKeys, removePublicKeys, setUserOpenChannel } from '../chat-client/chat-client.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
@@ -77,29 +84,58 @@ export function handleOpenChannel(channel: string, ws: WebSocket) {
  */
 export async function handleCreateChannel(ws: WebSocket) {
   setCursorTopLeft();
-  const rl = readlinePromise.createInterface({
+  const rl = readline.createInterface({
     input: process.stdin,
     output: process.stdout,
     terminal: true,
   });
+  let enterPressed = false;
+  let escapePressed = false;
+  let channelName = '';
   showCursor();
-  const channelName = await rl.question('Please enter a channel name (max 20 characters): ');
-  if (channelName === '') {
+  while (!enterPressed && !escapePressed) {
+    printOnScreenCoördinate(0, 0, `Please enter a channel name (max 20 characters): ${channelName}`);
+    showCursor();
+    const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+    enterPressed = newValues[2];
+    escapePressed = newValues[3];
+    channelName = newValues[4];
+    printOnScreenCoördinate(0, 0, `Please enter a channel name (max 20 characters): ${channelName}`);
+  }
+  if (channelName === '' || escapePressed) {
     channels(ws);
   } else {
+    const rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      terminal: true,
+    });
+    enterPressed = false;
+    let isEncrypted = '';
     const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
       channelName: channelName,
       channelID: channelName,
       user: '',
       action: 'create',
     });
-    const isEncrypted = await rl.question('Do you want to encrypt the channel (end-to-end)? (y/n): ');
-    if (isEncrypted === 'y') {
-      channel.action = 'create_encrypted';
+    printOnScreenCoördinate(0, 3, 'Do you want to encrypt the channel (end-to-end)? (y/n): ');
+    showCursor();
+    while (!enterPressed && !escapePressed) {
+      const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+      enterPressed = newValues[2];
+      escapePressed = newValues[3];
+      isEncrypted = newValues[4];
     }
-    rl.close();
-    clearScreen();
-    sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
+    if (escapePressed) {
+      channels(ws);
+    } else {
+      if (isEncrypted === 'y') {
+        channel.action = 'create_encrypted';
+      }
+      rl.close();
+      clearScreen();
+      sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
+    }
   }
 }
 
@@ -149,7 +185,7 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     setCursorTopLeft();
     hideCursor();
     setUserOpenChannel(undefined);
-    const rlPromise = readlinePromise.createInterface({
+    const rl = readline.createInterface({
       input: process.stdin,
       output: process.stdout,
       terminal: true,
@@ -169,8 +205,15 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
       }
     }
 
-    await rlPromise.question('Press enter to go back to the menu\n');
-    rlPromise.close();
+    let enterPressed = false;
+    let escapePressed = false;
+    printOnScreenCoördinate(0, 3, 'Press enter to go back to the menu\n');
+    hideCursor();
+    while (!enterPressed && !escapePressed) {
+      const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+      enterPressed = newValues[2];
+      escapePressed = newValues[3];
+    }
     channels(ws);
   } else if (response.goal === 'create' || response.goal === 'joinChannel') {
     if (response.data !== undefined && response.data !== null) {
