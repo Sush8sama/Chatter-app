@@ -3,7 +3,6 @@
 
 import type { WebSocket } from 'ws';
 import {
-  clearLine,
   clearScreen,
   hideCursor,
   printOnScreenCoördinate,
@@ -36,7 +35,7 @@ export async function lookup(channel: string | undefined, ws: WebSocket, retry: 
   let enterPressed = false;
   const rl = createReadline();
   let escapePressed = false;
-  
+
   let timePrompt = '';
 
   while (!enterPressed && !escapePressed) {
