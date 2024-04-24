@@ -5,7 +5,14 @@
  * Clears the screen
  */
 export function clearScreen() {
-  process.stdout.write(`\x1b[2J`);
+  process.stdout.write('\x1Bc');
+}
+
+/**
+ * @param y y coördinate of line that has to be cleared
+ */
+export function clearLine(y: number) {
+  printOnScreenCoördinate(0, y, ' '.repeat(process.stdout.columns));
 }
 
 /**
@@ -28,6 +35,8 @@ export function showCursor() {
  * @param message
  */
 export function printOnScreenCoördinate(x: number, y: number, message: string) {
+  // process.stdout.write(`\x1b[${y};${x}H${''}`);
+  // console.log(message);
   process.stdout.write(`\x1b[${y};${x}H${message}`);
 }
 
@@ -71,6 +80,23 @@ export function setCursorBottomRight() {
 }
 
 /**
+ * Prints a border around text.
+ * @param x The x-coördinate of the top-left corner of the box
+ * @param y The y-coördinate of the top-left corner of the box
+ * @param width How wide the box should be
+ * @param height How tall the box should be
+ */
+export function printBorder(x: number, y: number, width: number, height: number, color: string = 'white') {
+  const horizontalLine = '─'.repeat(width - 2); // Subtract 2 for the border characters at each end
+  printOnScreenCoördinate(x, y, textInColor(`┌${horizontalLine}┐`, `${color}`));
+  for (let i = 1; i < height - 1; i++) {
+    printOnScreenCoördinate(x, y + i, textInColor(`│`, color));
+    printOnScreenCoördinate(x + width, y + i, textInColor(`│`, color));
+  }
+  printOnScreenCoördinate(x, y + height - 1, textInColor(`└${horizontalLine}┘`, `${color}`));
+}
+
+/**
  * Sets the text itself in a specific color when printing out the message.
  * @param message string
  * @param color Available colors: black, red, green, yellow, blue, magenta, cyan, white
@@ -110,6 +136,7 @@ const textColors: Record<string, string> = {
 };
 
 const textBackgroundColors: Record<string, string> = {
+  standard: `\x1b[49m`,
   black: `\x1b[40m`,
   red: `\x1b[41m`,
   green: `\x1b[42m`,

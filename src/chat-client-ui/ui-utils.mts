@@ -3,8 +3,9 @@
 // TODO: rename file to ui_utils.mts
 
 import * as readline from 'readline';
+import * as readlinePromise from 'readline/promises';
 import type { WebSocket } from 'ws';
-import { handleChannelOptions, handleTypedMessage } from './ui-messages.mjs';
+import { PossiblePositions, handleTypedMessage, maxMessageLength } from './ui-messages.mjs';
 import {
   hideCursor,
   showCursor,
@@ -14,8 +15,8 @@ import {
   getBoldMessage,
   textWithBackgroundInColor,
   setCursorBottomLeft,
+  printBorder,
 } from './ui-commands.mjs';
-import { getUserOpenChannel, setUserOpenChannel } from '../chat-client/chat-client.mjs';
 import { type Help } from './ui-help.mjs';
 import { startScreen } from './ui-startscreen.mjs';
 import { registerFunction } from '../help-functions/login/login.mjs';
@@ -24,6 +25,8 @@ import { registerFunction } from '../help-functions/login/login.mjs';
  * keeps track of current userInput, gets resetted when user presses enter.
  */
 let userInput = '';
+
+export const friendsList: string[] = [];
 
 /**
  * label: string
@@ -45,6 +48,46 @@ export interface OptionList {
   action: (chosenItem: string) => void;
 }
 
+const allReadlines: readline.Interface[] = [];
+
+/**
+ * Makes a new readline instance and closes all other readline instances. If you are using this in a while loop in the function waitForUser, define a const rl before the while loop.
+ * @returns readline instance
+ */
+export function createReadline(): readline.Interface {
+  clearAllReadline();
+  const rl = readline.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  allReadlines.push(rl);
+  return rl;
+}
+
+export function clearAllReadline() {
+  while (allReadlines.length !== 0) {
+    const rl = allReadlines.pop();
+    if (rl !== undefined) {
+      rl.close();
+    }
+  }
+}
+/**
+ * Makes a new async eadline instance and closes all other readline instances. For await readlinePromise you don't have to define a const rl before.
+ * @returns async readline instance
+ */
+export function createAsyncReadline(): readline.promises.Interface {
+  clearAllReadline();
+  const rl = readlinePromise.createInterface({
+    input: process.stdin,
+    output: process.stdout,
+    terminal: true,
+  });
+  allReadlines.push(rl);
+  return rl;
+}
+
 /**
  * Will create a new menu and wait for userinput untill user presses enter and then call the right function
  *
@@ -59,13 +102,7 @@ export async function createMenu(title: string, options: Option[], escape: Optio
   let enterPressed = false;
   let escapePressed = false;
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
-
-  hideCursor();
+  const rl = createReadline();
 
   while (!enterPressed && !escapePressed) {
     print(
@@ -85,6 +122,7 @@ export async function createMenu(title: string, options: Option[], escape: Optio
       1,
       enterPressed,
       title.includes('Welcome in the menu, please choose an option.') ? false : escapePressed,
+      false,
     );
     currChoiceLR = newValues[0];
     currChoiceUD = newValues[1];
@@ -125,6 +163,7 @@ export function print(
 ) {
   clearScreen();
   setCursorTopLeft();
+  hideCursor();
 
   const middleRow = Math.floor(process.stdout.rows / 2);
   const middleColumn = Math.floor(process.stdout.columns / 2);
@@ -188,18 +227,22 @@ export async function createList(
   escape: Option,
   ws: WebSocket,
 ) {
+  if (title.includes('FRIENDS')) {
+    for (const friend of list) {
+      if (friendsList.indexOf(friend) === -1) {
+        friendsList.push(friend);
+      }
+    }
+    list = friendsList;
+  }
+
   let currChoiceLR = 0;
   let currChoiceUD = options.length === 0 || list.length === 0 ? 0 : 1;
   let enterPressed = false;
   let escapePressed = false;
   const maxChoiceUD = optionList.length === 0 ? 0 : options.length === 0 ? list.length : list.length + 1;
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
-
+  const rl = createReadline();
   hideCursor();
 
   while (!enterPressed && !escapePressed) {
@@ -214,13 +257,14 @@ export async function createList(
       maxChoiceUD,
       enterPressed,
       escapePressed,
+      false,
     );
     currChoiceLR = newValues[0];
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
     escapePressed = newValues[3];
   }
-
+  setCurrentPage('');
   if (
     (currChoiceUD === list.length && options.length === 0) ||
     (currChoiceUD === list.length + 1 && options.length !== 0) ||
@@ -229,7 +273,6 @@ export async function createList(
   ) {
     escape.action();
   } else if (currChoiceUD === 0 && options.length !== 0) {
-    clearScreen();
     const option = options[currChoiceLR];
     if (option !== undefined) {
       option.action();
@@ -242,8 +285,6 @@ export async function createList(
       chosenItem = list[currChoiceUD - 1];
     }
     if (chosenItem !== undefined) {
-      clearScreen();
-      setCursorTopLeft();
       if (currChoiceLR === 0 && optionList[1] !== undefined) {
         optionList[1].action(chosenItem);
       } else if (optionList[0] !== undefined) {
@@ -273,18 +314,15 @@ function printList(
   currChoiceLR: number,
   currChoiceUD: number,
 ) {
+  clearScreen();
   let back = escape.label;
   let remove = '';
   let accept = '';
-
-  clearScreen();
-  setCursorTopLeft();
 
   const availableRows = process.stdout.rows - (options.length === 0 ? 6 : 7);
   const middleColumn = Math.floor(process.stdout.columns / 2);
 
   const messageXPos = Math.max(0, middleColumn - Math.floor(message.length / 2));
-  const messageYPos = 0;
 
   const optionXPos = 0;
 
@@ -292,7 +330,8 @@ function printList(
   const backYPos = process.stdout.rows - 1;
 
   if (options.length === 0 && message !== 'NOTIFICATIONS') {
-    printOnScreenCoördinate(messageXPos, messageYPos, getBoldMessage(message));
+    setCursorTopLeft();
+    console.log(' '.repeat(messageXPos) + getBoldMessage(message));
   } else {
     let totalLength = 0;
     printOnScreenCoördinate(0, 1, getBoldMessage(message));
@@ -305,11 +344,11 @@ function printList(
         if (currChoiceUD === 0 && currChoiceLR === options.indexOf(option)) {
           optionLabel = textWithBackgroundInColor(optionLabel, 'grey');
         }
-        printOnScreenCoördinate(process.stdout.columns - totalLength, 1, '| ' + optionLabel + ' ');
+        printOnScreenCoördinate(process.stdout.columns - totalLength, 1, '│ ' + optionLabel + ' ');
       }
       i--;
     }
-    printOnScreenCoördinate(0, 2, '_'.repeat(process.stdout.columns));
+    printOnScreenCoördinate(0, 2, '─'.repeat(process.stdout.columns));
   }
 
   let page = list.length === 0 ? 1 : Math.floor(Math.max(0, currChoiceUD - 1) / availableRows) + 1;
@@ -417,11 +456,7 @@ export async function createDynamicList(
   let escapePressed = false;
   let currList: string[] = [];
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  const rl = createReadline();
 
   while (!enterPressed && !escapePressed) {
     const currInput = getCurrUserInput();
@@ -438,6 +473,7 @@ export async function createDynamicList(
       maxChoiceUD,
       enterPressed,
       escapePressed,
+      false,
     );
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
@@ -538,11 +574,7 @@ export async function createHelp(title: string, list: Help[], escape: Option, ws
   let escapePressed = false;
   let currChoiceUD = 0;
 
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  const rl = createReadline();
 
   while (!enterPressed && !escapePressed) {
     printHelp(title, list, currChoiceUD, escape);
@@ -556,6 +588,7 @@ export async function createHelp(title: string, list: Help[], escape: Option, ws
       list.length,
       enterPressed,
       escapePressed,
+      false,
     );
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
@@ -671,7 +704,6 @@ function splitString(input: string, substringLength: number): string[] {
  * Records all keypresses and stores it in the userInput (if it's a char) and checks if arrows or enter is pressed.
  *
  * @param ws Websocket
- * @param rl current readline interface
  * @param option type undefined unless for handling messages
  * @param currChoiceLR Where the user is located in terms of left and right on the screen
  * @param currChoiceUD Where the user is located in terms of up and down on the screen
@@ -681,7 +713,7 @@ function splitString(input: string, substringLength: number): string[] {
  */
 export function waitForUser(
   ws: WebSocket,
-  rl: readline.ReadLine,
+  rl: readline.Interface,
   option: string | undefined,
   currChoiceLR: number,
   currChoiceUD: number,
@@ -689,27 +721,43 @@ export function waitForUser(
   maxUD: number,
   enterPressed: boolean,
   escapePressed: boolean,
-): Promise<[number, number, boolean, boolean, string]> {
+  isOverview: boolean = false,
+  currentSection: PossiblePositions = PossiblePositions.NOT_RELATED,
+): Promise<[number, number, boolean, boolean, boolean, string]> {
   return new Promise((resolve) => {
     readline.emitKeypressEvents(process.stdin);
     process.stdin.once('keypress', (ch, key: readline.Key) => {
       enterPressed = false;
       let lastUserInput = '';
       if (key.name === 'left') {
-        if (currChoiceLR > 0) {
-          currChoiceLR -= 1;
+        if ((option === 'messages' && isOverview) || option !== 'messages') {
+          if (currChoiceLR > 0) {
+            currChoiceLR -= 1;
+          }
         }
       } else if (key.name === 'right') {
-        if (currChoiceLR < maxLR) {
-          currChoiceLR += 1;
+        if ((option === 'messages' && isOverview) || option !== 'messages') {
+          if (currChoiceLR < maxLR) {
+            currChoiceLR += 1;
+          }
         }
       } else if (key.name === 'up') {
-        if (currChoiceUD > 0) {
-          currChoiceUD -= 1;
+        if (
+          (option === 'messages' && (isOverview || currChoiceLR === 1 || (currChoiceLR === 0 && currChoiceUD === 1))) ||
+          option !== 'messages'
+        ) {
+          if (currChoiceUD > 0) {
+            currChoiceUD -= 1;
+          }
         }
       } else if (key.name === 'down') {
-        if (currChoiceUD < maxUD) {
-          currChoiceUD += 1;
+        if (
+          (option === 'messages' && (isOverview || currChoiceLR === 1 || (currChoiceLR === 0 && currChoiceUD === 1))) ||
+          option !== 'messages'
+        ) {
+          if (currChoiceUD < maxUD) {
+            currChoiceUD += 1;
+          }
         }
       } else if (key.name === 'escape') {
         escapePressed = true;
@@ -717,7 +765,13 @@ export function waitForUser(
           rl.close();
         }
         if (option === 'messages') {
-          handleTypedMessage('close_channel', ws);
+          if (isOverview) {
+            rl.close();
+            enterPressed = true;
+            handleTypedMessage('close_channel', ws);
+          } else {
+            isOverview = true;
+          }
         }
       } else if (key.name === 'return') {
         enterPressed = true;
@@ -727,15 +781,29 @@ export function waitForUser(
           lastUserInput = userInput;
           userInput = '';
           if (option === 'messages') {
-            messageOptions(lastUserInput, currChoiceLR, rl, ws);
+            if (!isOverview && currentSection === PossiblePositions.TYPING) {
+              handleTypedMessage(lastUserInput, ws);
+              rl.close();
+            } else if (isOverview) {
+              userInput = lastUserInput;
+              enterPressed = false;
+              isOverview = false;
+            } else {
+              rl.close();
+            }
+          } else {
+            rl.close();
           }
-          rl.close();
         }
       } else if (key.name === 'backspace') {
         userInput = userInput.slice(0, -1);
         lastUserInput = userInput;
       } else if (key.sequence !== undefined && isPrintableASCII(key.sequence)) {
-        if ((option === 'messages' && currChoiceLR === 0) || option === undefined || option === 'dynamic') {
+        if (
+          (option === 'messages' && userInput.length <= maxMessageLength) ||
+          option === undefined ||
+          option === 'dynamic'
+        ) {
           userInput += key.sequence;
           lastUserInput = userInput;
         }
@@ -746,7 +814,7 @@ export function waitForUser(
           userInput += key.sequence;
         }
       }
-      resolve([currChoiceLR, currChoiceUD, enterPressed, escapePressed, lastUserInput]);
+      resolve([currChoiceLR, currChoiceUD, enterPressed, escapePressed, isOverview, lastUserInput]);
     });
   });
 }
@@ -761,20 +829,6 @@ function isPrintableASCII(sequence: string) {
   return true;
 }
 
-function messageOptions(userInput: string, currChoiceLR: number, rl: readline.Interface, ws: WebSocket) {
-  if (currChoiceLR === 0) {
-    handleTypedMessage(userInput, ws);
-  } else {
-    rl.close();
-    const channel = getUserOpenChannel();
-    setUserOpenChannel(undefined);
-    clearScreen();
-    if (channel !== undefined) {
-      handleChannelOptions(channel, ws);
-    }
-  }
-}
-
 export async function showLoginError(
   ws: WebSocket,
   rl: readline.ReadLine,
@@ -787,12 +841,11 @@ export async function showLoginError(
     clearScreen();
     setCursorTopLeft();
     console.log(message);
-    console.log('Press enter to go back!');
-    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed, false);
+    printOnScreenCoördinate(0, 2, 'Press enter to go back!');
+    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed, false, false);
     enterPressed = newValues[2];
   }
 
-  rl.close();
   clearScreen();
   setCursorTopLeft();
   if (type === 'startscreen') {
@@ -812,4 +865,14 @@ export function getCurrUserInput(): string {
 
 export function resetUserInput() {
   userInput = '';
+}
+
+let currentPage = '';
+
+export function getCurrentPage(): string {
+  return currentPage;
+}
+
+export function setCurrentPage(page: string) {
+  currentPage = page;
 }

@@ -3,6 +3,7 @@ import { ChatServer } from './chat-server.mjs';
 import { createServer } from 'node:https';
 import { readFileSync } from 'node:fs';
 import Debug from 'debug';
+import { clearLine, printOnScreenCoördinate } from '../chat-client-ui/ui-commands.mjs';
 import { argv } from 'node:process';
 const debug = Debug('chatter:chat-server-script');
 
@@ -34,31 +35,36 @@ httpsServer.listen(PORT, () => {
 
 //e.g. when using ctrl+C in terminal
 process.on('SIGINT', () => {
-  console.log('Received SIGINT: starting shutdown.');
+  clearLine(0);
+  printOnScreenCoördinate(0, 0, 'Received SIGINT: starting shutdown.');
   serverStop().catch((error) => console.log(error));
 });
 
 //e.g. when using ctrl+C in terminal
 process.on('SIGTSTP', () => {
-  console.log('\rReceived SIGTSTP: starting shutdown.');
+  clearLine(0);
+  printOnScreenCoördinate(0, 0, '\rReceived SIGTSTP: starting shutdown.');
   serverStop().catch((error) => console.log(error));
 });
 
 //result of kill command in linux
 process.on('SIGTERM', () => {
-  console.log('Received SIGTERM: starting shutdown.');
+  clearLine(0);
+  printOnScreenCoördinate(0, 0, 'Received SIGTERM: starting shutdown.');
   serverStop().catch((error) => console.log(error));
 });
 
 //result of lost connection
 process.on('SIGHUP', () => {
-  console.log('Received SIGHUP: starting shutdown.');
+  clearLine(0);
+  printOnScreenCoördinate(0, 0, 'Received SIGHUP: starting shutdown.');
   serverStop().catch((error) => console.log(error));
 });
 
 //result of ctrl+break
 process.on('SIGBREAK', () => {
-  console.log('Received SIGBREAK: starting shutdown.');
+  clearLine(0);
+  printOnScreenCoördinate(0, 0, 'Received SIGBREAK: starting shutdown.');
   serverStop().catch((error) => console.log(error));
 });
 
