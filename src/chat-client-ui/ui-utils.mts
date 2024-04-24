@@ -121,7 +121,7 @@ export async function createMenu(title: string, options: Option[], escape: Optio
       1,
       enterPressed,
       title.includes('Welcome in the menu, please choose an option.') ? false : escapePressed,
-      false;
+      false,
     );
     currChoiceLR = newValues[0];
     currChoiceUD = newValues[1];
@@ -471,7 +471,7 @@ export async function createDynamicList(
       maxChoiceUD,
       enterPressed,
       escapePressed,
-      false
+      false,
     );
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
@@ -586,7 +586,7 @@ export async function createHelp(title: string, list: Help[], escape: Option, ws
       list.length,
       enterPressed,
       escapePressed,
-      false
+      false,
     );
     currChoiceUD = newValues[1];
     enterPressed = newValues[2];
@@ -719,7 +719,7 @@ export function waitForUser(
   maxUD: number,
   enterPressed: boolean,
   escapePressed: boolean,
-  isOverview: boolean,
+  isOverview: boolean = false,
   currentSection: PossiblePositions = PossiblePositions.NOT_RELATED,
 ): Promise<[number, number, boolean, boolean, boolean, string]> {
   return new Promise((resolve) => {
@@ -840,7 +840,7 @@ export async function showLoginError(
     setCursorTopLeft();
     console.log(message);
     printOnScreenCoördinate(0, 2, 'Press enter to go back!');
-    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed, false);
+    const newValues = await waitForUser(ws, rl, '', 0, 0, 0, 0, enterPressed, false, false);
     enterPressed = newValues[2];
   }
 

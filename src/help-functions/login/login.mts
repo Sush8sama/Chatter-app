@@ -54,7 +54,7 @@ export async function continueLogin(username: string, salt: string, ws: WebSocke
     }
     const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
-    password = newValues[4];
+    password = newValues[5];
   }
   enterPressed = false;
   const hash = fastHash(password.concat(salt));
@@ -191,7 +191,7 @@ async function askPassword(
     }
     const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
-    password = newValues[4];
+    password = newValues[5];
   }
   enterPressed = false;
 
@@ -223,7 +223,7 @@ async function askPassword(
     }
     const newValues = await waitForUser(ws, rl2, 'dynamic', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
-    repeat = newValues[4];
+    repeat = newValues[5];
   }
   enterPressed = false;
 

@@ -116,6 +116,7 @@ async function sendNewUserMessages(ws: WebSocket) {
         1,
         isOverview ? 2 : channel.length <= 20 ? 6 : 4,
         enterPressed,
+        false,
         isOverview,
         currScreen,
       );

@@ -1,16 +1,8 @@
 // @author Luna Mei Baeyens
 // @date 2024-02-24
 
-import { clearScreen, hideCursor, printOnScreenCoördinate, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import readline from 'readline';
-import {
-  clearScreen,
-  hideCursor,
-  printOnScreenCoördinate,
-  setCursorBottomLeft,
-  setCursorTopLeft,
-  showCursor,
-} from './ui-commands.mjs';
+import { clearScreen, hideCursor, printOnScreenCoördinate, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
@@ -19,7 +11,6 @@ import {
   createDynamicList,
   createList,
   setCurrentPage,
-  getCurrUserInput,
   waitForUser,
   type Option,
   type OptionList,
@@ -102,7 +93,7 @@ export async function handleCreateChannel(ws: WebSocket) {
     const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
     enterPressed = newValues[2];
     escapePressed = newValues[3];
-    channelName = newValues[4];
+    channelName = newValues[5];
     printOnScreenCoördinate(0, 0, `Please enter a channel name (max 20 characters): ${channelName}`);
   }
   if (channelName === '' || escapePressed) {
@@ -127,7 +118,7 @@ export async function handleCreateChannel(ws: WebSocket) {
       const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
       enterPressed = newValues[2];
       escapePressed = newValues[3];
-      isEncrypted = newValues[4];
+      isEncrypted = newValues[5];
     }
     if (escapePressed) {
       channels(ws);

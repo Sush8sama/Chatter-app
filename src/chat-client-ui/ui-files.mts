@@ -30,7 +30,7 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
     const newValues = await waitForUser(ws, rlPromise, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
     enterPressed = newValues[2];
     escapePressed = newValues[3];
-    filePath = newValues[4];
+    filePath = newValues[5];
   }
   setCursorTopLeft();
   if ((filePath === '' || escapePressed) && channel !== undefined) {
@@ -165,7 +165,7 @@ export async function displayDownloadCompleted(ws: WebSocket) {
   printOnScreenCoördinate(0, 3, 'Press enter to go back to the menu\n');
   hideCursor();
   while (!enterPressed && !escapePressed) {
-    const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+    const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed, false);
     enterPressed = newValues[2];
     escapePressed = newValues[3];
   }
