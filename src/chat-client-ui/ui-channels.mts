@@ -2,15 +2,25 @@
 // @date 2024-02-24
 
 import { clearScreen, hideCursor, printOnScreenCoördinate, setCursorTopLeft, showCursor } from './ui-commands.mjs';
+import readline from 'readline';
+import {
+  clearScreen,
+  hideCursor,
+  printOnScreenCoördinate,
+  setCursorBottomLeft,
+  setCursorTopLeft,
+  showCursor,
+} from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
 import { menu } from './ui-menu.mjs';
 import { sendMessages } from './ui-messages.mjs';
-
 import {
   createAsyncReadline,
   createDynamicList,
   createList,
   setCurrentPage,
+  getCurrUserInput,
+  waitForUser,
   type Option,
   type OptionList,
 } from './ui-utils.mjs';
@@ -81,24 +91,54 @@ export function handleOpenChannel(channel: string, ws: WebSocket) {
  */
 export async function handleCreateChannel(ws: WebSocket) {
   setCursorTopLeft();
-  showCursor();
   const rl = createAsyncReadline();
-  const channelName = await rl.question('Please enter a channel name (max 20 characters): ');
-  if (channelName === '') {
+  let enterPressed = false;
+  let escapePressed = false;
+  let channelName = '';
+  showCursor();
+  while (!enterPressed && !escapePressed) {
+    printOnScreenCoördinate(0, 0, `Please enter a channel name (max 20 characters): ${channelName}`);
+    showCursor();
+    const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+    enterPressed = newValues[2];
+    escapePressed = newValues[3];
+    channelName = newValues[4];
+    printOnScreenCoördinate(0, 0, `Please enter a channel name (max 20 characters): ${channelName}`);
+  }
+  if (channelName === '' || escapePressed) {
     channels(ws);
   } else {
+    const rl = readline.createInterface({
+      input: process.stdin,
+      output: process.stdout,
+      terminal: true,
+    });
+    enterPressed = false;
+    let isEncrypted = '';
     const channel: ChannelInfoSchema = ChannelInfoSchema.parse({
       channelName: channelName,
       channelID: channelName,
       user: '',
       action: 'create',
     });
-    const isEncrypted = await rl.question('Do you want to encrypt the channel (end-to-end)? (y/n): ');
-    if (isEncrypted === 'y') {
-      channel.action = 'create_encrypted';
+    printOnScreenCoördinate(0, 3, 'Do you want to encrypt the channel (end-to-end)? (y/n): ');
+    showCursor();
+    while (!enterPressed && !escapePressed) {
+      const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+      enterPressed = newValues[2];
+      escapePressed = newValues[3];
+      isEncrypted = newValues[4];
     }
-    clearScreen();
-    sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
+    if (escapePressed) {
+      channels(ws);
+    } else {
+      if (isEncrypted === 'y') {
+        channel.action = 'create_encrypted';
+      }
+      rl.close();
+      clearScreen();
+      sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
+    }
   }
 }
 
@@ -148,7 +188,7 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     setCursorTopLeft();
     hideCursor();
     setUserOpenChannel(undefined);
-    printOnScreenCoördinate(0, 0, response.message);
+    console.log(response.message);
 
     if (response.data !== undefined && response.data !== null) {
       // TODO: zod?
@@ -163,7 +203,15 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
       }
     }
 
-    await createAsyncReadline().question('Press enter to go back to the menu\n');
+    const rl = createAsyncReadline();
+    let enterPressed = false;
+    let escapePressed = false;
+    printOnScreenCoördinate(0, 3, 'Press enter to go back to the menu\n');
+    while (!enterPressed && !escapePressed) {
+      const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+      enterPressed = newValues[2];
+      escapePressed = newValues[3];
+    }
     channels(ws);
   } else if (response.goal === 'create' || response.goal === 'joinChannel') {
     if (response.data !== undefined && response.data !== null) {

@@ -4,7 +4,7 @@
 import { WebSocket } from 'ws';
 import { MessageResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import { createAsyncReadline, createList, type Option, type OptionList } from './ui-utils.mjs';
+import { waitForUser, createAsyncReadline, createList, type Option, type OptionList } from './ui-utils.mjs';
 import { clearScreen, hideCursor, printOnScreenCoördinate, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import { channels, handleOpenChannel } from './ui-channels.mjs';
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
@@ -17,11 +17,23 @@ let currChannel: string | undefined = '';
  * asks for the path of the file the user wants to send and sends it to the server
  */
 export async function sendFileChannel(channel: string | undefined, ws: WebSocket) {
+  setCursorTopLeft();
   showCursor();
   let isSucces = false;
-  const rl = createAsyncReadline();
-  let filePath = await rl.question('Please enter the path of the file or drag the file from your file explorer: \n');
-  if (filePath === '' && channel !== undefined) {
+  const rlPromise = createAsyncReadline();
+  let enterPressed = false;
+  let escapePressed = false;
+  let filePath = '';
+
+  while (!enterPressed && !escapePressed) {
+    printOnScreenCoördinate(0, 0, 'Please enter the path of the file or drag the file from your file explorer: \n');
+    const newValues = await waitForUser(ws, rlPromise, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+    enterPressed = newValues[2];
+    escapePressed = newValues[3];
+    filePath = newValues[4];
+  }
+  setCursorTopLeft();
+  if ((filePath === '' || escapePressed) && channel !== undefined) {
     handleOpenChannel(channel, ws);
   } else if (channel !== undefined) {
     clearScreen();
@@ -49,10 +61,20 @@ export async function sendFileChannel(channel: string | undefined, ws: WebSocket
  * displays error message if file or filepath is not correct
  */
 export async function displaySendError(channel: string, ws: WebSocket) {
+  const rl = createAsyncReadline();
   hideCursor();
   setCursorTopLeft();
   console.log(`\rThe file you provided didn't meet the correct criteria.\n`);
-  await createAsyncReadline().question('Press enter to go back to the channel\n');
+
+  let enterPressed = false;
+  let escapePressed = false;
+  printOnScreenCoördinate(0, 5, 'Press enter to go back to the channel\n');
+  hideCursor();
+  while (!enterPressed && !escapePressed) {
+    const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+    enterPressed = newValues[2];
+    escapePressed = newValues[3];
+  }
   handleOpenChannel(channel, ws);
 }
 
@@ -113,8 +135,17 @@ export async function displayDownloadMessage(response: ViewResponse, ws: WebSock
   setCursorTopLeft();
   hideCursor();
   if (response.list.length === 0) {
-    printOnScreenCoördinate(0, 0, '\rThere are no files in this channel that you can download.\n');
-    await createAsyncReadline().question('Press enter to go back to the menu\n');
+    const rl = createAsyncReadline();
+    let enterPressed = false;
+    let escapePressed = false;
+    console.log('\rThere are no files in this channel that you can download.\n');
+    printOnScreenCoördinate(0, 4, 'Press enter to go back to the menu\n');
+    hideCursor();
+    while (!enterPressed && !escapePressed) {
+      const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+      enterPressed = newValues[2];
+      escapePressed = newValues[3];
+    }
     handleOpenChannel(response.action, ws);
   } else {
     viewAllDownloads(response.list, response.action, ws);
@@ -127,8 +158,17 @@ export async function displayDownloadMessage(response: ViewResponse, ws: WebSock
 export async function displayDownloadCompleted(ws: WebSocket) {
   setCursorTopLeft();
   hideCursor();
-  printOnScreenCoördinate(0, 0, `\rDownload succesfull, view map 'downloads' to view your file.\n`);
-  await createAsyncReadline().question('Press enter to go back to the menu\n');
+  const rl = createAsyncReadline();
+  console.log(`\rDownload succesfull, view map 'downloads' to view your file.\n`);
+  let enterPressed = false;
+  let escapePressed = false;
+  printOnScreenCoördinate(0, 3, 'Press enter to go back to the menu\n');
+  hideCursor();
+  while (!enterPressed && !escapePressed) {
+    const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+    enterPressed = newValues[2];
+    escapePressed = newValues[3];
+  }
   if (currChannel !== undefined) {
     handleOpenChannel(currChannel, ws);
   } else {

@@ -9,7 +9,7 @@ import {
   setCursorTopLeft,
 } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
-import { type Option, createList, type OptionList, createAsyncReadline } from './ui-utils.mjs';
+import { type Option, createList, type OptionList, createAsyncReadline, waitForUser } from './ui-utils.mjs';
 import { InviteInfo, InviteResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { channels } from './ui-channels.mjs';
@@ -87,8 +87,17 @@ export async function displayInviteMessage(response: InviteResponse, ws: WebSock
   setCursorTopLeft();
   hideCursor();
   if (!response.isSucces) {
-    printOnScreenCoördinate(0, 0, '\r' + response.message + '\n');
-    await createAsyncReadline().question('Press enter to go back to the menu\n');
+    console.log('\r' + response.message + '\n');
+    const rl = createAsyncReadline();
+    let enterPressed = false;
+    let escapePressed = false;
+    printOnScreenCoördinate(0, 3, 'Press enter to go back to the menu\n');
+    hideCursor();
+    while (!enterPressed && !escapePressed) {
+      const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+      enterPressed = newValues[2];
+      escapePressed = newValues[3];
+    }
   }
   if (response.goal === 'invite') {
     handleChannelOptions(response.message, ws);
@@ -105,8 +114,17 @@ export async function displayInviteViewMessage(response: ViewResponse, ws: WebSo
   hideCursor();
   if (response.list.length === 0) {
     clearScreen();
-    printOnScreenCoördinate(0, 0, '\rYou have no invites.\n\n');
-    await createAsyncReadline().question('Press enter to go back to the menu\n');
+    const rl = createAsyncReadline();
+    console.log('\rYou have no invites.\n');
+    let enterPressed = false;
+    let escapePressed = false;
+    printOnScreenCoördinate(0, 3, 'Press enter to go back to the menu\n');
+    hideCursor();
+    while (!enterPressed && !escapePressed) {
+      const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+      enterPressed = newValues[2];
+      escapePressed = newValues[3];
+    }
     channels(ws);
   } else {
     inviteRequests(response.list, ws);
