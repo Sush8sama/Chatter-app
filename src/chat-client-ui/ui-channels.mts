@@ -81,6 +81,7 @@ export function handleOpenChannel(channel: string, ws: WebSocket) {
  * asks the name of the channel the user wants to create
  */
 export async function handleCreateChannel(ws: WebSocket) {
+  clearScreen();
   setCursorTopLeft();
   const rl = createAsyncReadline();
   let enterPressed = false;

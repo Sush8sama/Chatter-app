@@ -4,7 +4,7 @@
 import type { WebSocket } from 'ws';
 import { createHelp, type Option } from './ui-utils.mjs';
 import { menu } from './ui-menu.mjs';
-import { channels, handleCreateChannel, viewAllChannels } from './ui-channels.mjs';
+import { channels, handleCreateChannel, handleOpenChannel, viewAllChannels } from './ui-channels.mjs';
 import { viewAllFriends, viewAllRequests, viewAllUsersRequest } from './ui-friends.mjs';
 import { notifications } from './ui-notifications.mjs';
 import { getChannelFriend, viewAllInvites } from './ui-invites.mjs';
@@ -25,6 +25,7 @@ export async function help(channelName: string, option: string, ws: WebSocket) {
   let helpOptions: Help[] = [];
   let escape: Option = { label: ' Back to menu ', action: () => menu(ws) };
   if (option === 'menu') {
+    const action: () => void = () => menu(ws);
     title = 'You are now in the main menu, please choose between channels, friends and notification.';
     helpOptions = [
       {
@@ -48,7 +49,7 @@ export async function help(channelName: string, option: string, ws: WebSocket) {
         description: 'See all your notifications and quickly go to them or remove the notification.',
         substring: [],
         page: 1,
-        action: () => notifications(ws),
+        action: () => notifications(ws, action),
       },
     ];
     escape = { label: ' Back to menu ', action: () => menu(ws) };
@@ -128,6 +129,7 @@ export async function help(channelName: string, option: string, ws: WebSocket) {
     ];
     escape = { label: ' Back to menu ', action: () => viewAllFriends(ws) };
   } else if (option === 'channelOptions' || option === 'privateChannelOptions') {
+    const action: () => void = () => void handleOpenChannel(channelName, ws);
     title = 'In the channel options you can find all the extra actions you can perform in a channel:';
     helpOptions = [
       {
@@ -153,6 +155,7 @@ export async function help(channelName: string, option: string, ws: WebSocket) {
         action: () => void lookup(channelName, ws, false),
       },
     ];
+
     if (option === 'channelOptions') {
       helpOptions.push({
         name: ' View users ',
@@ -174,9 +177,9 @@ export async function help(channelName: string, option: string, ws: WebSocket) {
       description: 'See all your notifications and quickly go to them or remove the notification.',
       substring: [],
       page: 1,
-      action: () => notifications(ws),
+      action: () => notifications(ws, action),
     });
-    escape = { label: ' Back to menu ', action: () => menu(ws) };
+    escape = { label: ' Back to menu ', action: () => handleOpenChannel(channelName, ws) };
   }
   await createHelp(title, helpOptions, escape, ws);
 }

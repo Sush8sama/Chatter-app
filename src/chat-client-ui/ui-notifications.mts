@@ -32,15 +32,15 @@ let currNotifications: StoredNotification[] = [];
 /**
  * notification center
  */
-export function notifications(ws: WebSocket) {
+export function notifications(ws: WebSocket, action: () => void = () => menu(ws)) {
   const message = 'NOTIFICATIONS';
   const emptyListMsg = 'You have no current notifications';
   const optionList: OptionList[] = [
-    { label: ' Remove ', action: (notification: string) => removeNotification(notification, ws) },
+    { label: ' Remove ', action: (notification: string) => removeNotification(notification, ws, action) },
     { label: ' View ', action: (notification: string) => handleNotification(notification) },
   ];
   const options: Option[] = [];
-  const escape: Option = { label: 'Back to menu', action: () => menu(ws) };
+  const escape: Option = { label: 'Back to menu', action: action };
   clearScreen();
   void createList(
     message,
@@ -56,9 +56,9 @@ export function notifications(ws: WebSocket) {
 /**
  * removes selected notification
  */
-function removeNotification(chosenItem: string, ws: WebSocket) {
+function removeNotification(chosenItem: string, ws: WebSocket, action: () => void) {
   currNotifications = currNotifications.filter((notification) => notification.message !== chosenItem);
-  notifications(ws);
+  notifications(ws, action);
 }
 
 /**

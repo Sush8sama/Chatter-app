@@ -15,6 +15,7 @@ import {
   getBoldMessage,
   textWithBackgroundInColor,
   setCursorBottomLeft,
+  printBorder,
 } from './ui-commands.mjs';
 import { type Help } from './ui-help.mjs';
 import { startScreen } from './ui-startscreen.mjs';
@@ -162,6 +163,7 @@ export function print(
 ) {
   clearScreen();
   setCursorTopLeft();
+  hideCursor();
 
   const middleRow = Math.floor(process.stdout.rows / 2);
   const middleColumn = Math.floor(process.stdout.columns / 2);
@@ -342,11 +344,11 @@ function printList(
         if (currChoiceUD === 0 && currChoiceLR === options.indexOf(option)) {
           optionLabel = textWithBackgroundInColor(optionLabel, 'grey');
         }
-        printOnScreenCoördinate(process.stdout.columns - totalLength, 1, '| ' + optionLabel + ' ');
+        printOnScreenCoördinate(process.stdout.columns - totalLength, 1, '│ ' + optionLabel + ' ');
       }
       i--;
     }
-    printOnScreenCoördinate(0, 2, '_'.repeat(process.stdout.columns));
+    printOnScreenCoördinate(0, 2, '─'.repeat(process.stdout.columns));
   }
 
   let page = list.length === 0 ? 1 : Math.floor(Math.max(0, currChoiceUD - 1) / availableRows) + 1;
@@ -765,8 +767,8 @@ export function waitForUser(
         if (option === 'messages') {
           if (isOverview) {
             rl.close();
-            handleTypedMessage('close_channel', ws);
             enterPressed = true;
+            handleTypedMessage('close_channel', ws);
           } else {
             isOverview = true;
           }

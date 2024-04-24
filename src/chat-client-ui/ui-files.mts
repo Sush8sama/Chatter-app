@@ -18,29 +18,20 @@ let currChannel: string | undefined = '';
  */
 export async function sendFileChannel(channel: string | undefined, ws: WebSocket) {
   setCursorTopLeft();
-  showCursor();
   let isSucces = false;
   const rlPromise = createAsyncReadline();
-  let enterPressed = false;
-  let escapePressed = false;
-  let filePath = '';
-
-  while (!enterPressed && !escapePressed) {
-    printOnScreenCoördinate(0, 0, 'Please enter the path of the file or drag the file from your file explorer: \n');
-    const newValues = await waitForUser(ws, rlPromise, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
-    enterPressed = newValues[2];
-    escapePressed = newValues[3];
-    filePath = newValues[5];
-  }
+  showCursor();
+  let filePath = await rlPromise.question(
+    'Please enter the path of the file or drag the file from your file explorer: ',
+  );
   setCursorTopLeft();
-  if ((filePath === '' || escapePressed) && channel !== undefined) {
+  if (filePath === '' && channel !== undefined) {
     handleOpenChannel(channel, ws);
   } else if (channel !== undefined) {
     clearScreen();
     //check if apostrophies are still there from dragging the file into the window
     if (filePath.startsWith("'")) filePath = filePath.slice(1);
     if (filePath.endsWith("'")) filePath = filePath.slice(0, filePath.length - 1);
-    console.log('\rYour file is being processed...\n');
     printOnScreenCoördinate(0, 0, '\rYour file is being processed...\n');
     isSucces = sendFile(channel, filePath, ws);
   }

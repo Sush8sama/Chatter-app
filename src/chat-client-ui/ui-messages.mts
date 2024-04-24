@@ -124,7 +124,7 @@ async function sendNewUserMessages(ws: WebSocket) {
       currChoiceUD = newValues[1];
       enterPressed = newValues[2];
       const oldIsOverview = isOverview;
-      isOverview = newValues[3];
+      isOverview = newValues[4];
       if (oldIsOverview === true && isOverview === false) {
         if (currChoiceLR === 0) {
           if (currChoiceUD === 0) {
@@ -164,6 +164,10 @@ async function sendNewUserMessages(ws: WebSocket) {
       rl.close();
       setUserOpenChannel(undefined);
       clearScreen();
+      let action: () => void = () => channels(ws);
+      if (channel !== undefined) {
+        action = () => handleOpenChannel(channel!, ws);
+      }
       if (channel !== undefined) {
         switch (currChoiceUD) {
           case 0:
@@ -179,7 +183,7 @@ async function sendNewUserMessages(ws: WebSocket) {
             if (channel.length <= 20) {
               handleViewUsers(channel, ws);
             } else {
-              notifications(ws);
+              notifications(ws, action);
             }
             break;
           case 4:
@@ -191,7 +195,7 @@ async function sendNewUserMessages(ws: WebSocket) {
             break;
           case 5:
             if (channel.length <= 20) {
-              notifications(ws);
+              notifications(ws, action);
             }
             break;
           case 6:
@@ -410,7 +414,7 @@ export function displayMessages(parsed: MessageResponse, ws: WebSocket) {
 export function displayMessageList(messageList: MessageList) {
   const xStart = 3;
   const yStart = process.stdout.rows - 4;
-  const availableRows = Math.floor((process.stdout.rows - 4) / 2) - 1;
+  const availableRows = Math.floor((process.stdout.rows - 4) / 2) - 2;
 
   const list = messageList.list.slice(-availableRows);
 
@@ -463,6 +467,7 @@ export function displayMessageList(messageList: MessageList) {
  * channel options menu
  */
 export function handleChannelOptions(channel: string, ws: WebSocket) {
+  const action: () => void = () => handleChannelOptions(channel, ws);
   const message = `Do you want to send or download files${channel.length > 20 ? ' or' : ','} lookup messages${
     channel.length > 20 ? '?' : ', view users or invite a friend?'
   }`;
@@ -478,7 +483,7 @@ export function handleChannelOptions(channel: string, ws: WebSocket) {
   } else {
     options.push({ label: ' Help ', action: () => void help(channel, 'privateChannelOptions', ws) });
   }
-  options.push({ label: ' Notifications ', action: () => notifications(ws) });
+  options.push({ label: ' Notifications ', action: () => notifications(ws, action) });
 
   let escape: Option;
   if (channel !== undefined) {

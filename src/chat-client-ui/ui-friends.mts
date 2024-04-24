@@ -10,6 +10,7 @@ import {
   createDynamicList,
   createAsyncReadline,
   setCurrentPage,
+  waitForUser,
 } from './ui-utils.mjs';
 import { menu } from './ui-menu.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
@@ -126,8 +127,17 @@ export async function displayFriendViewMessage(response: ViewResponse, ws: WebSo
   } else if (response.view === 'friend_requests') {
     if (response.list.length === 0) {
       clearScreen();
-      printOnScreenCoördinate(0, 0, '\rYou have no friend requests.\n\n');
-      await createAsyncReadline().question('Press enter to go back to the menu\n');
+      const rl = createAsyncReadline();
+      console.log('\rYou have no friend requests.\n');
+      let enterPressed = false;
+      let escapePressed = false;
+      printOnScreenCoördinate(0, 3, 'Press enter to go back to the menu\n');
+      hideCursor();
+      while (!enterPressed && !escapePressed) {
+        const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+        enterPressed = newValues[2];
+        escapePressed = newValues[3];
+      }
       viewAllFriends(ws);
     } else {
       friendRequests(response.list, ws);

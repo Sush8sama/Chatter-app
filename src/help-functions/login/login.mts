@@ -37,7 +37,7 @@ export async function continueLogin(username: string, salt: string, ws: WebSocke
   const rl = createReadline();
   let enterPressed = false;
   let password = '';
-  const message = 'Password:';
+  const message = 'Password: ';
 
   const messageLen = message.length;
   const terminalWidth = process.stdout.columns;
@@ -167,7 +167,7 @@ async function askEmail(ws: WebSocket): Promise<string> {
 
 async function askPassword(
   ws: WebSocket,
-  message: string = 'Please input your password. Your password must be at least 8 characters long and contain at least one uppercase letter, one special character and one number:',
+  message: string = 'Please input your password. Your password must be at least 8 characters long and contain at least one uppercase letter, one special character and one number: ',
 ): Promise<string> {
   printOnScreenCoördinate(0, 6, ' '.repeat(process.stdout.columns));
   printOnScreenCoördinate(0, 7, ' '.repeat(process.stdout.columns));
