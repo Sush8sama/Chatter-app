@@ -6,6 +6,7 @@ import type { Message } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
 import { messageLookupWithDB, messageLookupWithDBHybrid } from './message-lookup.mjs';
 import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
+import { calculateHash } from '../database/index.mjs';
 
 describe('message lookup', () => {
   const db = new Query(
@@ -15,28 +16,28 @@ describe('message lookup', () => {
   );
 
   const msg1: Message = {
-    M_id: 'testmsg1',
+    M_id: calculateHash('08/08/2024, 02:35'),
     time: '08/08/2024, 02:35',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
   };
   const msg2: Message = {
-    M_id: 'testmsg2',
+    M_id: calculateHash('08/08/2024, 02:59'),
     time: '08/08/2024, 02:59',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
   };
   const msg3: Message = {
-    M_id: 'testmsg3',
+    M_id: calculateHash('08/08/2024, 04:33'),
     time: '08/08/2024, 04:33',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
   };
   const msg4: Message = {
-    M_id: 'testmsg4',
+    M_id: calculateHash('08/08/2024, 05:11'),
     time: '08/08/2024, 05:11',
     sender: 'Keseki',
     msg: 'HBD',
@@ -44,7 +45,7 @@ describe('message lookup', () => {
   };
 
   const msg5: Message = {
-    M_id: 'testmsg5',
+    M_id: calculateHash('08/08/2024, 05:46'),
     time: '08/08/2024, 05:46',
     sender: 'Keseki',
     to: 'Ayaya', // private
@@ -53,7 +54,7 @@ describe('message lookup', () => {
   };
 
   const msg6: Message = {
-    M_id: 'testmsg6',
+    M_id: calculateHash('08/08/2024, 07:18'),
     time: '08/08/2024, 07:18',
     sender: 'Keseki',
     to: 'Ayaya', // private
@@ -62,7 +63,7 @@ describe('message lookup', () => {
   };
 
   const msg7: Message = {
-    M_id: 'testmsg7',
+    M_id: calculateHash('08/08/2024, 09:05'),
     time: '08/08/2024, 09:05',
     sender: 'Keseki',
     msg: 'HBD',
@@ -70,7 +71,7 @@ describe('message lookup', () => {
   };
 
   const msg8: Message = {
-    M_id: 'testmsg8',
+    M_id: calculateHash('08/08/2024, 15:55'),
     time: '08/08/2024, 15:55',
     sender: 'Keseki',
     msg: 'HBD',
@@ -78,7 +79,7 @@ describe('message lookup', () => {
   };
 
   const msg9: Message = {
-    M_id: 'testmsg9',
+    M_id: calculateHash('08/08/2024, 19:05'),
     time: '08/08/2024, 19:05',
     sender: 'Keseki',
     msg: 'HBD',

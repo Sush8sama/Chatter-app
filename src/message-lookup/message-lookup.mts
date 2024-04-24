@@ -1,7 +1,6 @@
 // @author Hanzhe Wang
 // @date 20/11/2023
 
-import { HashIndexObjectMessage } from '../database/index.mjs';
 import type { Message } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
@@ -87,27 +86,27 @@ async function binarySearch(
   let low = 0;
   let high = array.length - 1;
   //in case that time is "out of bounds" of the first and last send message.
-  if (time <= (await messageGetTime(array[low] as string, db, channelId))) addHigherandLower(array, messages, low);
-  else if (time >= (await messageGetTime(array[high] as string, db, channelId))) {
+  if (time <= (await messageGetTime(array[low] as number, db, channelId))) addHigherandLower(array, messages, low);
+  else if (time >= (await messageGetTime(array[high] as number, db, channelId))) {
     addHigherandLower(array, messages, high);
   }
   // time is definatly in bounds.
   else
     while (low < high) {
       if (low === high - 1) {
-        const lowdiff = time - (await messageGetTime(array[low] as string, db, channelId));
-        const highdiff = (await messageGetTime(array[high] as string, db, channelId)) - time;
+        const lowdiff = time - (await messageGetTime(array[low] as number, db, channelId));
+        const highdiff = (await messageGetTime(array[high] as number, db, channelId)) - time;
         if (array[low] === undefined || array[high] === undefined) throw new Error('SHOULD NOT HAPPEN');
         lowdiff < highdiff ? addHigherandLower(array, messages, low) : addHigherandLower(array, messages, high);
         break;
       }
       const a = round((low + high) / 2);
       // console.log(a);
-      if ((await messageGetTime(array[a] as string, db, channelId)) === time) {
+      if ((await messageGetTime(array[a] as number, db, channelId)) === time) {
         addHigherandLower(array, messages, a);
         break;
       }
-      if ((await messageGetTime(array[a] as string, db, channelId)) > time) {
+      if ((await messageGetTime(array[a] as number, db, channelId)) > time) {
         // console.log('HIGH');
         high = a;
       } else {
@@ -147,7 +146,7 @@ export async function messageLookupWithDBHybrid(
   db: Query,
   ws: IWebSocket,
 ): Promise<Array<Message | undefined>> {
-  const messages = await db.loadMessagesFrom(channelId, -1);
+  const messages = await db.loadMessagesFrom(channelId);
 
   const timeAsked = new Date(
     time[0] as number,
@@ -161,30 +160,32 @@ export async function messageLookupWithDBHybrid(
   if (messages === undefined) return []; // means that there are no messages in this channel!
   const messagesWithPrivate: Array<Message> = [];
 
-  const hashTable = new HashIndexObjectMessage();
-  let counter = 0;
-
-  for (const message of messages) {
+  for (const message of messages.values()) {
     if (checkPrivate(message, user)) {
       messagesWithPrivate.push(message);
-      hashTable.add(String(await messageGetTime(message.M_id, db, channelId)), [message, counter]);
     }
-    counter++;
   }
 
   if (messagesWithPrivate.length === 0) return [];
   const messageIds = messagesWithPrivate.flatMap((x) => x.M_id);
 
   let result;
-  if (hashTable.search(String(timeAsked.getTime())) === undefined) {
+  if (messages.get(timeAsked.getTime()) === undefined) {
     result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
   } else {
-    const value = hashTable.search(String(timeAsked.getTime())) as [Message, number];
+    const value = messages.get(timeAsked.getTime()) as Message;
     result = new Array<MessageId | undefined>();
-    addHigherandLower(messageIds, result, value?.[1]);
+    let counter = 0;
+    for (let i = 0; i < messages.size; i++) {
+      if (Array.from(messages.values())[i] === value) {
+        break;
+      }
+      counter++;
+    }
+    addHigherandLower(messageIds, result, counter - 1);
   }
 
-  const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));
+  const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as number, channelId)));
 
   // let encripted: boolean = false;
   // if (db.getChannel(channelId)?.isEncrypted) {
@@ -245,12 +246,12 @@ export async function messageLookupWithDB(
   db: Query,
   ws: IWebSocket,
 ): Promise<Array<Message | undefined>> {
-  const messages = await db.loadMessagesFrom(channelId, -1);
+  const messages = await db.loadMessagesFrom(channelId);
 
   if (messages === undefined) return []; // means that there are no messages in this channel!
   const messagesWithPrivate: Array<Message> = [];
 
-  for (const message of messages) {
+  for (const message of messages.values()) {
     if (checkPrivate(message, user)) messagesWithPrivate.push(message);
   }
   if (messagesWithPrivate.length === 0) return [];
@@ -265,7 +266,7 @@ export async function messageLookupWithDB(
     time[5] as number,
   );
   const result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
-  const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));
+  const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as number, channelId)));
 
   // let encripted: boolean = false;
   // if (db.getChannel(channelId)?.isEncrypted) {

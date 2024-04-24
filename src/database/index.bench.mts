@@ -46,7 +46,7 @@ describe('message lookup', async () => {
         .padStart(2, '0')}:${currentTime.getMinutes().toString().padStart(2, '0')}`;
 
       const message: Message = {
-        M_id: `testmsg${i + 1}`,
+        M_id: i + 1,
         time: formattedTime,
         sender: 'Keseki',
         msg: 'HBD',
@@ -87,7 +87,7 @@ describe('message lookup', async () => {
         .padStart(2, '0')}:${currentTime.getMinutes().toString().padStart(2, '0')}`;
 
       const message: Message = {
-        M_id: `testmsg${i + 1}`,
+        M_id: i + 1,
         time: formattedTime,
         sender: 'Keseki',
         msg: 'HBD',

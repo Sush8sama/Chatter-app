@@ -273,39 +273,39 @@ export async function showAllChannelMessages(
   db: Query,
   chatServer: ChatServer,
 ) {
-  const messages = await db.loadMessagesFrom(channel.id, 100);
-  if (messages !== undefined && messages.length > 0) {
-    let i = 0;
-    while (i < messages.length) {
-      const message = messages[i];
-      if (message !== undefined) {
-        if (message.to === undefined) {
-          const currMessage: MessageInfo = MessageInfo.parse({
-            M_id: message.M_id,
-            time: message.time,
-            sender: message.sender,
-            to: user,
-            msg: message.msg,
-            channel: message.channel,
-            action: 'show:' + i.toString() + ':' + (messages.length - 1).toString(),
-          });
-          sendOpenChannelMessages(user, goal, currMessage, db, chatServer);
-        } else if (message.to === user || message.sender === user) {
-          const currMessage: MessageInfo = MessageInfo.parse({
-            M_id: message.M_id,
-            time: message.time,
-            sender: message.sender,
-            to: message.to,
-            msg: message.msg,
-            channel: message.channel,
-            action: 'show_private',
-          });
-          sendOpenChannelMessages(user, goal, currMessage, db, chatServer);
-        }
-      }
-      i++;
-    }
-  }
+  //   const messages = await db.loadMessagesFrom(channel.id, 100);
+  //   if (messages !== undefined && messages.length > 0) {
+  //     let i = 0;
+  //     while (i < messages.length) {
+  //       const message = messages[i];
+  //       if (message !== undefined) {
+  //         if (message.to === undefined) {
+  //           const currMessage: MessageInfo = MessageInfo.parse({
+  //             M_id: message.M_id,
+  //             time: message.time,
+  //             sender: message.sender,
+  //             to: user,
+  //             msg: message.msg,
+  //             channel: message.channel,
+  //             action: 'show:' + i.toString() + ':' + (messages.length - 1).toString(),
+  //           });
+  //           sendOpenChannelMessages(user, goal, currMessage, db, chatServer);
+  //         } else if (message.to === user || message.sender === user) {
+  //           const currMessage: MessageInfo = MessageInfo.parse({
+  //             M_id: message.M_id,
+  //             time: message.time,
+  //             sender: message.sender,
+  //             to: message.to,
+  //             msg: message.msg,
+  //             channel: message.channel,
+  //             action: 'show_private',
+  //           });
+  //           sendOpenChannelMessages(user, goal, currMessage, db, chatServer);
+  //         }
+  //       }
+  //       i++;
+  //     }
+  //   }
 }
 
 function sendOpenChannelMessages(user: string, goal: string, message: MessageInfo, db: Query, chatServer: ChatServer) {
