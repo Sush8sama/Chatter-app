@@ -16,28 +16,28 @@ describe('message lookup', () => {
   );
 
   const msg1: Message = {
-    M_id: calculateHash('08/08/2024, 02:35'),
+    M_id: 'msg1',
     time: '08/08/2024, 02:35',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
   };
   const msg2: Message = {
-    M_id: calculateHash('08/08/2024, 02:59'),
+    M_id: 'msg2',
     time: '08/08/2024, 02:59',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
   };
   const msg3: Message = {
-    M_id: calculateHash('08/08/2024, 04:33'),
+    M_id: 'msg3',
     time: '08/08/2024, 04:33',
     sender: 'Keseki',
     msg: 'HBD',
     channel: 'testMessageLookup',
   };
   const msg4: Message = {
-    M_id: calculateHash('08/08/2024, 05:11'),
+    M_id: 'msg4',
     time: '08/08/2024, 05:11',
     sender: 'Keseki',
     msg: 'HBD',
@@ -45,7 +45,7 @@ describe('message lookup', () => {
   };
 
   const msg5: Message = {
-    M_id: calculateHash('08/08/2024, 05:46'),
+    M_id: 'msg5',
     time: '08/08/2024, 05:46',
     sender: 'Keseki',
     to: 'Ayaya', // private
@@ -54,7 +54,7 @@ describe('message lookup', () => {
   };
 
   const msg6: Message = {
-    M_id: calculateHash('08/08/2024, 07:18'),
+    M_id: 'msg6',
     time: '08/08/2024, 07:18',
     sender: 'Keseki',
     to: 'Ayaya', // private
@@ -63,7 +63,7 @@ describe('message lookup', () => {
   };
 
   const msg7: Message = {
-    M_id: calculateHash('08/08/2024, 09:05'),
+    M_id: 'msg7',
     time: '08/08/2024, 09:05',
     sender: 'Keseki',
     msg: 'HBD',
@@ -71,7 +71,7 @@ describe('message lookup', () => {
   };
 
   const msg8: Message = {
-    M_id: calculateHash('08/08/2024, 15:55'),
+    M_id: 'msg8',
     time: '08/08/2024, 15:55',
     sender: 'Keseki',
     msg: 'HBD',
@@ -79,7 +79,7 @@ describe('message lookup', () => {
   };
 
   const msg9: Message = {
-    M_id: calculateHash('08/08/2024, 19:05'),
+    M_id: 'msg9',
     time: '08/08/2024, 19:05',
     sender: 'Keseki',
     msg: 'HBD',

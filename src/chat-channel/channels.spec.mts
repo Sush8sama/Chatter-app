@@ -375,15 +375,15 @@ describe('OpenChannel Test', async () => {
     last_seen: 'today',
   };
   const newMessge: Message = {
-    M_id: calculateHash('now'),
+    M_id: 'msg4',
     time: 'now',
     sender: newUser.user,
     msg: 'msg',
     channel: newChannel.id,
   };
   const newPMessage: Message = {
-    M_id: calculateHash('nowq'),
-    time: 'nowq',
+    M_id: 'msg3',
+    time: 'now',
     sender: newUser.user,
     msg: 'msg',
     to: newUser.user,
@@ -472,15 +472,15 @@ describe('Open encrypted channel', async () => {
   ];
 
   const newMessge: Message = {
-    M_id: calculateHash('now'),
+    M_id: 'msg1',
     time: 'now',
     sender: newUser.user,
     msg: encrMsg,
     channel: newChannel.id,
   };
   const newPMessage: Message = {
-    M_id: calculateHash('nowq'),
-    time: 'nowq',
+    M_id: 'msg2',
+    time: 'now',
     sender: newUser.user,
     msg: encrMsg,
     to: newUser.user,

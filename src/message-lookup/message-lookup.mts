@@ -1,6 +1,7 @@
 // @author Hanzhe Wang
 // @date 20/11/2023
 
+import type { S } from 'vitest/dist/reporters-5f784f42.js';
 import type { Message } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
@@ -86,27 +87,27 @@ async function binarySearch(
   let low = 0;
   let high = array.length - 1;
   //in case that time is "out of bounds" of the first and last send message.
-  if (time <= (await messageGetTime(array[low] as number, db, channelId))) addHigherandLower(array, messages, low);
-  else if (time >= (await messageGetTime(array[high] as number, db, channelId))) {
+  if (time <= (await messageGetTime(array[low] as string, db, channelId))) addHigherandLower(array, messages, low);
+  else if (time >= (await messageGetTime(array[high] as string, db, channelId))) {
     addHigherandLower(array, messages, high);
   }
   // time is definatly in bounds.
   else
     while (low < high) {
       if (low === high - 1) {
-        const lowdiff = time - (await messageGetTime(array[low] as number, db, channelId));
-        const highdiff = (await messageGetTime(array[high] as number, db, channelId)) - time;
+        const lowdiff = time - (await messageGetTime(array[low] as string, db, channelId));
+        const highdiff = (await messageGetTime(array[high] as string, db, channelId)) - time;
         if (array[low] === undefined || array[high] === undefined) throw new Error('SHOULD NOT HAPPEN');
         lowdiff < highdiff ? addHigherandLower(array, messages, low) : addHigherandLower(array, messages, high);
         break;
       }
       const a = round((low + high) / 2);
       // console.log(a);
-      if ((await messageGetTime(array[a] as number, db, channelId)) === time) {
+      if ((await messageGetTime(array[a] as string, db, channelId)) === time) {
         addHigherandLower(array, messages, a);
         break;
       }
-      if ((await messageGetTime(array[a] as number, db, channelId)) > time) {
+      if ((await messageGetTime(array[a] as string, db, channelId)) > time) {
         // console.log('HIGH');
         high = a;
       } else {
@@ -170,10 +171,10 @@ export async function messageLookupWithDBHybrid(
   const messageIds = messagesWithPrivate.flatMap((x) => x.M_id);
 
   let result;
-  if (messages.get(timeAsked.getTime()) === undefined) {
+  if (messages.get(String(timeAsked.getTime())) === undefined) {
     result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
   } else {
-    const value = messages.get(timeAsked.getTime()) as Message;
+    const value = messages.get(String(timeAsked.getTime())) as Message;
     result = new Array<MessageId | undefined>();
     let counter = 0;
     for (let i = 0; i < messages.size; i++) {
@@ -185,7 +186,7 @@ export async function messageLookupWithDBHybrid(
     addHigherandLower(messageIds, result, counter - 1);
   }
 
-  const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as number, channelId)));
+  const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));
 
   // let encripted: boolean = false;
   // if (db.getChannel(channelId)?.isEncrypted) {
@@ -266,7 +267,7 @@ export async function messageLookupWithDB(
     time[5] as number,
   );
   const result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
-  const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as number, channelId)));
+  const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));
 
   // let encripted: boolean = false;
   // if (db.getChannel(channelId)?.isEncrypted) {

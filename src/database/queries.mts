@@ -118,7 +118,7 @@ export class Query {
    * @param count: number of messages, count = -1 returns ALL messages
    * @returns Message[] or undefined if not valid
    */
-  async loadMessagesFrom(channel: ChannelId): Promise<Map<number, Message> | undefined> {
+  async loadMessagesFrom(channel: ChannelId): Promise<Map<string, Message> | undefined> {
     await this.storeMessages(channel, 0);
     if (!existsSync(this.database_messages + '/' + channel + '.json')) {
       return undefined;
@@ -128,12 +128,12 @@ export class Query {
       return undefined;
     }
     const data = readFileSync(this.database_messages + '/' + channel + '.json', 'utf-8');
-    const parsedData = JSON.parse(data) as Map<number, Message>;
+    const parsedData = JSON.parse(data) as Record<number, Message>;
+    const database = new Map(Object.entries(parsedData));
     // for (const [key, value] of parsedData.entries()) {
     //   parsedData.set(Number(key), value);
     // }
-    console.log(parsedData);
-    return parsedData;
+    return database;
   }
 
   /**
@@ -143,18 +143,14 @@ export class Query {
    */
 
   async getRecentMessages(channel: ChannelId): Promise<Message[]> {
-    const messages = await this.loadMessagesFrom(channel);
-    if (!(messages === undefined)) {
-      const map_messages = new Map(Object.entries(messages));
-      const msg_array = Array.from(map_messages.values()) as Message[];
-      if (msg_array.length < 10) {
-        return msg_array;
+    return new Promise((resolve) => {
+      const messagesForChannel = this.messages.get(channel);
+      if (messagesForChannel) {
+        resolve(Array.from(messagesForChannel.values()));
+      } else {
+        resolve([]);
       }
-      return msg_array.slice(-10, -1);
-    } else {
-      debug('channel does not exist');
-      return [];
-    }
+    });
   }
 
   /**
@@ -185,19 +181,19 @@ export class Query {
           debug('channel does not have messages');
           resolve(false);
         }
+        // actual messages in buffer
         const msg_list = Array.from(hashtable.values());
-        console.log('msg_list: ', msg_list);
+        // actual keys in buffer
         const key_list = Array.from(hashtable.keys());
-        console.log('keys: ', key_list);
         if (this.messages.size < count) resolve(false);
-        const msg = msg_list.slice(0, hashtable.size - count);
-        const new_keys = key_list.slice(0, hashtable.size - count);
-        console.log('new_keys: ', new_keys);
-        const new_hashtable = new Map<number, Message>();
-        for (let i = 0; i < msg_list.length; i++) {
-          new_hashtable.set(new_keys[i] as number, msg_list[i] as Message);
+        const new_keys = key_list.slice(0, key_list.length - count);
+        const new_values = msg_list.slice(0, key_list.length - count);
+
+        // delete entries from buffer
+        for (const key of new_keys) {
+          hashtable.delete(key);
         }
-        this.messages.set(channel, new_hashtable);
+        this.messages.set(channel, hashtable);
         //write msg to file
         const path = this.database_messages + '/' + channel + '.json';
         // Lock the message file
@@ -212,10 +208,11 @@ export class Query {
                   reject(err);
                 }
 
-                const parsedData = JSON.parse(file) as Array<[number, Message]>;
+                const parsedData = JSON.parse(file) as Record<number, Message>;
                 const database = new Map(Object.entries(parsedData));
-                for (let i = 0; i < msg_list.length; i++) {
-                  database.set(new_keys[i], msg_list[i] as Message);
+
+                for (let i = 0; i < new_values.length; i++) {
+                  database.set(String(new_keys[i]), new_values[i] as Message);
                 }
 
                 const mapAsArray = Array.from(database.entries());
@@ -233,7 +230,7 @@ export class Query {
                 });
               });
             } else {
-              const database: Map<number, Message> = new_hashtable;
+              const database: Map<number, Message> = hashtable;
               writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
                 if (err) {
                   // Turn lock off
@@ -392,7 +389,6 @@ export class Query {
       const new_map = new Map<number, Message>();
       new_map.set(calculateHash(message.time), message);
       this.messages.set(message.channel, new_map);
-      console.log('newmap: ', new_map);
     }
     if (Number(this.messages.get(message.channel)?.size) >= MAX_BUFFER) {
       await this.storeMessages(message.channel, 0);
@@ -550,18 +546,23 @@ export class Query {
               if (err) {
                 reject(err);
               } else {
-                const current_database = JSON.parse(current_file) as Map<number, Message>;
-                const len = current_database.size;
+                const current_database = JSON.parse(current_file) as Record<number, Message>;
+                const database = new Map(Object.entries(current_database));
+
+                const len = database.size;
                 // Filter out messages with the same id as input
-                for (const [key, value] of current_database.entries()) {
+                for (const [key, value] of database.entries()) {
                   if (value.M_id === message) {
-                    current_database.delete(key);
+                    database.delete(key);
                     break;
                   }
                 }
+
                 // If there were messages with the same id, write the filtered result to the file
-                if (len !== current_database.size) {
-                  writeFile(filePath, JSON.stringify(current_database, undefined, 2), (err) => {
+                if (len !== database.size) {
+                  const mapAsArray = Array.from(database.entries());
+                  const json = JSON.stringify(Object.fromEntries(mapAsArray), null, 2);
+                  writeFile(filePath, `${json}`, (err) => {
                     if (err) {
                       reject(err);
                     } else {
@@ -725,12 +726,17 @@ export class Query {
               if (err) {
                 reject(err);
               } else {
-                const current_database = JSON.parse(current_file) as Map<number, Message>;
+                const parsedData = JSON.parse(current_file) as Record<string, Message>;
+
+                const database = new Map(Object.entries(parsedData));
+
                 // Filter out messages with the same id as input
                 let foundMessage;
-                for (const [key, value] of current_database.entries()) {
+                for (const [key, value] of database.entries()) {
+                  console.log('value', value);
                   if (value.M_id === message) {
-                    foundMessage = current_database.get(key);
+                    foundMessage = database.get(key) as Message;
+
                     break;
                   }
                 }

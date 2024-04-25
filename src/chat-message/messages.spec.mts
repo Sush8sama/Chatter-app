@@ -60,7 +60,7 @@ describe('handleMessage tests', () => {
 
   it(`doesn't works if sender and channel are in database and receiver is not`, async () => {
     const testMessage1: MessageInfo = {
-      M_id: calculateHash('now'),
+      M_id: 'msg1',
       sender: 'user1',
       msg: 'Testmsg1',
       time: 'now',
@@ -75,7 +75,7 @@ describe('handleMessage tests', () => {
 
     await handleSendPrivateMessage(testMessage1, db, cs, ws);
     console.log('handle OK');
-    expect(await db.getMessage(calculateHash('now'), 'channelID')).toEqual(undefined);
+    expect(await db.getMessage('msg1', 'channelID')).toEqual(undefined);
   });
   //   it(`doesn't work if sender and channel are in database and receiver is as well but sender and receiver are not friends`, async () => {
   //     const testMessage2: MessageInfo = {

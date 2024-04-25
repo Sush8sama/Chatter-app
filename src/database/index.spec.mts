@@ -4,21 +4,21 @@ import { readFileSync } from 'fs';
 import type { DatabaseClientsChannels, Message } from './interfaces.mjs';
 
 const msg1: Message = {
-  M_id: calculateHash('08/08/2024, 02:35'),
+  M_id: 'msg1',
   time: '08/08/2024, 02:35',
   sender: 'Keseki',
   msg: 'HBD',
   channel: 'testHashTable',
 };
 const msg2: Message = {
-  M_id: calculateHash('08/08/2024, 02:59'),
+  M_id: 'msg2',
   time: '08/08/2024, 02:59',
   sender: 'Keseki',
   msg: 'HBD',
   channel: 'testHashTable',
 };
 const msg3: Message = {
-  M_id: calculateHash('08/08/2024, 04:33'),
+  M_id: 'msg3',
   time: '08/08/2024, 04:33',
   sender: 'Keseki',
   msg: 'HBD',

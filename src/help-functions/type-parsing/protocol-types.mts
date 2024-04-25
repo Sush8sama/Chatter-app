@@ -79,7 +79,7 @@ export const ChannelInfoSchema = z.object({
 export type ChannelInfoSchema = z.infer<typeof ChannelInfoSchema>;
 
 export const MessageInfo = z.object({
-  M_id: z.number(),
+  M_id: z.string(),
   time: z.string(),
   sender: z.string(),
   to: z.string(),
