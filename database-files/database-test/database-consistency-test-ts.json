@@ -10,17 +10,6 @@
       "friend_requests": [],
       "invites": [],
       "last_seen": "0811128"
-    },
-    {
-      "user": "5",
-      "username": "bert",
-      "hashed_pass": "wajooo",
-      "salt": "salt",
-      "channels": [],
-      "friends": [],
-      "friend_requests": [],
-      "invites": [],
-      "last_seen": "0811128"
     }
   ],
   "channels": []

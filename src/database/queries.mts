@@ -128,7 +128,11 @@ export class Query {
       return undefined;
     }
     const data = readFileSync(this.database_messages + '/' + channel + '.json', 'utf-8');
-    const parsedData: Map<number, Message> = JSON.parse(data) as Map<number, Message>;
+    const parsedData = JSON.parse(data) as Map<number, Message>;
+    // for (const [key, value] of parsedData.entries()) {
+    //   parsedData.set(Number(key), value);
+    // }
+    console.log(parsedData);
     return parsedData;
   }
 
@@ -141,8 +145,11 @@ export class Query {
   async getRecentMessages(channel: ChannelId): Promise<Message[]> {
     const messages = await this.loadMessagesFrom(channel);
     if (!(messages === undefined)) {
-      const msg_array = Array.from(messages.values());
-      if (msg_array.length < 10) return msg_array;
+      const map_messages = new Map(Object.entries(messages));
+      const msg_array = Array.from(map_messages.values()) as Message[];
+      if (msg_array.length < 10) {
+        return msg_array;
+      }
       return msg_array.slice(-10, -1);
     } else {
       debug('channel does not exist');
@@ -179,15 +186,17 @@ export class Query {
           resolve(false);
         }
         const msg_list = Array.from(hashtable.values());
+        console.log('msg_list: ', msg_list);
         const key_list = Array.from(hashtable.keys());
+        console.log('keys: ', key_list);
         if (this.messages.size < count) resolve(false);
         const msg = msg_list.slice(0, hashtable.size - count);
         const new_keys = key_list.slice(0, hashtable.size - count);
+        console.log('new_keys: ', new_keys);
         const new_hashtable = new Map<number, Message>();
         for (let i = 0; i < msg_list.length; i++) {
           new_hashtable.set(new_keys[i] as number, msg_list[i] as Message);
         }
-
         this.messages.set(channel, new_hashtable);
         //write msg to file
         const path = this.database_messages + '/' + channel + '.json';
@@ -202,11 +211,17 @@ export class Query {
                   lock.releaseLock();
                   reject(err);
                 }
-                const database = JSON.parse(file) as Map<number, Message>;
+
+                const parsedData = JSON.parse(file) as Array<[number, Message]>;
+                const database = new Map(Object.entries(parsedData));
                 for (let i = 0; i < msg_list.length; i++) {
-                  database.set(new_keys[i] as number, msg_list[i] as Message);
+                  database.set(new_keys[i], msg_list[i] as Message);
                 }
-                writeFile(path, JSON.stringify(database, undefined, 2), (err) => {
+
+                const mapAsArray = Array.from(database.entries());
+                const json = JSON.stringify(Object.fromEntries(mapAsArray), null, 2);
+
+                writeFile(path, `${json}`, (err) => {
                   if (err) {
                     // Turn lock off
                     lock.releaseLock();
@@ -363,19 +378,21 @@ export class Query {
    */
   async addMessage(message: Message): Promise<boolean> {
     if (!this.channels.some((c) => c.id === message.channel)) {
-      debug('channel does not exits');
+      debug('channel does not exist');
       return false;
     }
     if (this.getChannel(message.channel)?.messages.includes(message.M_id)) {
       debug('messsage with M_id already present in channel');
     }
     this.getChannel(message.channel)?.messages.push(message.M_id);
+
     if (this.messages.has(message.channel)) {
       if (message.time) this.messages.get(message.channel)?.set(calculateHash(message.time), message);
     } else {
       const new_map = new Map<number, Message>();
       new_map.set(calculateHash(message.time), message);
       this.messages.set(message.channel, new_map);
+      console.log('newmap: ', new_map);
     }
     if (Number(this.messages.get(message.channel)?.size) >= MAX_BUFFER) {
       await this.storeMessages(message.channel, 0);

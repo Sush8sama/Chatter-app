@@ -91,7 +91,7 @@ describe('the database deletes inactive users and channels', () => {
     files: [],
   };
   const message1: Message = {
-    M_id: calculateHash(new Date('06-11-5023').toUTCString()),
+    M_id: 'msg1',
     time: new Date('06-11-5023').toUTCString(),
     sender: 'user-1@kuleuven.be',
     msg: 'content of message',
@@ -101,7 +101,7 @@ describe('the database deletes inactive users and channels', () => {
     message1.time = new Date('06-11-7023').toUTCString();
   }
   const message2: Message = {
-    M_id: calculateHash(new Date('06-11-6023').toUTCString()),
+    M_id: 'msg2',
     time: new Date('06-11-6023').toUTCString(),
     sender: 'user-1@kuleuven.be',
     msg: 'content of message',

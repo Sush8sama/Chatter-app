@@ -1,27 +1,4 @@
 {
-  "clients": [
-    {
-      "user": "bert",
-      "username": "Bert",
-      "hashed_pass": "pass",
-      "salt": "salt",
-      "channels": [],
-      "friends": [],
-      "friend_requests": [],
-      "invites": [],
-      "last_seen": "yesterday"
-    },
-    {
-      "user": "frank",
-      "username": "Frank",
-      "hashed_pass": "pass",
-      "salt": "salt",
-      "channels": [],
-      "friends": [],
-      "friend_requests": [],
-      "invites": [],
-      "last_seen": "yesterday"
-    }
-  ],
+  "clients": [],
   "channels": []
 }
