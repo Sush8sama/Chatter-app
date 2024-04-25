@@ -61,7 +61,7 @@ import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
 import { displayDownloadCompleted, displayDownloadMessage, displaySendFile } from '../../chat-client-ui/ui-files.mjs';
 import { displayLookupMessages } from '../../chat-client-ui/ui-lookup.mjs';
 import { send_private } from '../../chat-message/private_messages.mjs';
-import { friendsList, getCurrentPage } from '../../chat-client-ui/ui-utils.mjs';
+import { friendsList, getCurrentPage, possiblePages } from '../../chat-client-ui/ui-utils.mjs';
 import { clearScreen } from '../../chat-client-ui/ui-commands.mjs';
 
 /**
@@ -466,7 +466,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       if (message !== undefined) {
         if (
           ((getUserOpenChannel() !== message.channel && getUserOpenChannel() !== undefined) ||
-            getCurrentPage() !== 'messages') &&
+            getCurrentPage() !== possiblePages.OPENCHANNEL) &&
           message.goal !== 'open'
         ) {
           const notification: Notification = {
@@ -516,7 +516,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     case 'Notification': {
       const parsed: Notification = Notification.parse(JSON.parse(string));
       if ((parsed.action === 'accept' || parsed.action === 'remove') && parsed.type === 'friend') {
-        if (getCurrentPage() === 'friendsMenu') {
+        if (getCurrentPage() === possiblePages.FRIENDS) {
           if (parsed.action === 'accept') {
             if (friendsList.indexOf(parsed.user) === -1) {
               friendsList.push(parsed.user);

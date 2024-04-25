@@ -15,7 +15,6 @@ import {
   getBoldMessage,
   textWithBackgroundInColor,
   setCursorBottomLeft,
-  printBorder,
 } from './ui-commands.mjs';
 import { type Help } from './ui-help.mjs';
 import { startScreen } from './ui-startscreen.mjs';
@@ -264,7 +263,7 @@ export async function createList(
     enterPressed = newValues[2];
     escapePressed = newValues[3];
   }
-  setCurrentPage('');
+  setCurrentPage(possiblePages.MENU);
   if (
     (currChoiceUD === list.length && options.length === 0) ||
     (currChoiceUD === list.length + 1 && options.length !== 0) ||
@@ -867,12 +866,19 @@ export function resetUserInput() {
   userInput = '';
 }
 
-let currentPage = '';
+let currentPage: possiblePages;
 
-export function getCurrentPage(): string {
+export function getCurrentPage(): possiblePages {
   return currentPage;
 }
 
-export function setCurrentPage(page: string) {
+export enum possiblePages {
+  MENU,
+  CHANNELS,
+  FRIENDS,
+  OPENCHANNEL,
+}
+
+export function setCurrentPage(page: possiblePages) {
   currentPage = page;
 }

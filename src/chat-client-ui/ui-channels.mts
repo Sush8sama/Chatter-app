@@ -10,6 +10,7 @@ import {
   createAsyncReadline,
   createDynamicList,
   createList,
+  possiblePages,
   setCurrentPage,
   waitForUser,
   type Option,
@@ -225,13 +226,13 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
     hideCursor();
     setUserOpenChannel(undefined);
     if (response.message.length <= 20) {
-      setCurrentPage('');
+      setCurrentPage(possiblePages.CHANNELS);
       channels(ws);
     } else {
       viewAllFriends(ws);
     }
   } else if (response.goal === 'open' && response.isSucces) {
-    setCurrentPage('messages');
+    setCurrentPage(possiblePages.OPENCHANNEL);
     if (response.message !== undefined) {
       setUserOpenChannel(response.message);
       flushPublicKeys();
