@@ -1,5 +1,5 @@
 // @author Abtin Mojarad
-// @date 20-03-204-24
+// @date 20-03-2024
 
 import { expect, describe, it } from 'vitest';
 import type { Message } from '../database/interfaces.mjs';
@@ -80,16 +80,7 @@ describe('message lookup', () => {
     channel: 'testMessageLookup',
   };
 
-  const msg_list: Message[] = [];
-  msg_list.push(msg1);
-  msg_list.push(msg2);
-  msg_list.push(msg3);
-  msg_list.push(msg4);
-  msg_list.push(msg5);
-  msg_list.push(msg6);
-  msg_list.push(msg7);
-
-  it('inserts messages to the tree', () => {
+  it('returns the closest messages for a given time', () => {
     const btree = new BTree(3);
 
     btree.insert(msg1);
@@ -102,14 +93,8 @@ describe('message lookup', () => {
     btree.insert(msg8);
     btree.insert(msg9);
 
-    for (const message of btree.root.values) {
-      console.log(message);
-    }
-    for (const children of btree.root.children) {
-      console.log(children.values);
-    }
-
-    const result = btree.search('08/08/2024, 04:33');
-    console.log('RESULT', result);
+    expect([msg3]).toEqual(btree.search('08/08/2024, 04:33'));
+    expect([msg4, msg5, msg3]).toEqual(btree.search('08/08/2024, 04:35'));
+    expect([msg1, msg2, msg3]).toEqual(btree.search('08/08/2024, 04:32'));
   });
 });

@@ -1,6 +1,7 @@
 // @author Hanzhe Wang
 // @date 20/11/2023
 
+import { BTree } from '../database/b-trees.mjs';
 import type { Message } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
@@ -174,6 +175,36 @@ function checkPrivate(message: Message, user: UserId) {
 //   sendData(responsestr, 'MessageLookupResponse', ws);
 //   return resultArray;
 // }
+
+export async function messagelookupBtree(time: Array<number>,
+  channelId: ChannelId,
+  user: UserId,
+  db: Query,
+  ws: IWebSocket,
+): Promise<Array<Message | undefined>> {
+  const btree = new BTree(3);
+  const messages = await db.loadMessagesFrom(channelId, -1);
+
+  if (messages === undefined) return []; // means that there are no messages in this channel!
+  const messagesWithPrivate: Array<Message> = [];
+
+  for (const message of messages) {
+    if (checkPrivate(message, user)) messagesWithPrivate.push(message);
+  }
+  if (messagesWithPrivate.length === 0) return [];
+
+  for (const message of messagesWithPrivate){
+    btree.insert(message);
+  }
+  const timeAsked = new Date(
+    time[0] as number,
+    (time[1] as number) - 1,
+    time[2] as number,
+    time[3] as number,
+    time[4] as number,
+    time[5] as number,
+  );
+  )
 
 export async function messageLookupWithDB(
   time: Array<number>,

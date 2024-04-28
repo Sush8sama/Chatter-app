@@ -1,5 +1,5 @@
 // @author Abtin Mojarad
-// @date 20-03-204-24
+// @date 20-03-20424
 import type { Message } from './interfaces.mjs';
 
 export class BTreeNode {
@@ -57,20 +57,38 @@ export class BTree {
     this.degree = degree;
   }
 
-  // Function to search a message in the B-tree, starting from the root node
-  search(time: string, node: BTreeNode = this.root): Message[] | null {
+  // search a message in the B-tree, starting from the root node
+  search(time: string, node: BTreeNode = this.root, results: Message[] = []): Message[] | null {
     let i = 0;
     while (i < node.values.length && new Date(time).getTime() > new Date(node.values[i]!.time).getTime()) {
       i++;
     }
 
     if (i < node.values.length && new Date(time).getTime() === new Date(node.values[i]!.time).getTime()) {
-      return [node.values[i] as Message];
+      return [node.values[i]!];
+      //return [node.values[i] as Message];
     }
-    // If message on time wasn't found, return all messages in the node
-    // (change implementation so it gives the 5 closest messages)
+    // If message wasn't found given the time, return all messages in the node + closest message in the parent node
     if (node.isLeaf) {
-      return node.values;
+      for (const message of node.values) {
+        results.push(message);
+      }
+      let closestMessage;
+      let closestDifference = Number.MAX_SAFE_INTEGER;
+
+      for (const message of node.parent!.values) {
+        const messageTime = new Date(message.time).getTime();
+        const difference = Math.abs(messageTime - new Date(time).getTime());
+
+        if (difference < closestDifference) {
+          closestDifference = difference;
+          closestMessage = message;
+        }
+      }
+      if (closestMessage) {
+        results.push(closestMessage);
+      }
+      return results;
     }
     let child = 0;
     while (child < node.getLength() && new Date(node.values[child]!.time).getTime() < new Date(time).getTime()) {
@@ -80,7 +98,6 @@ export class BTree {
     return this.search(time, node.children[child]);
   }
 
-  // Function to insert a new message in the B-tree
   insert(message: Message): void {
     const root = this.root;
     // Check if node is full
@@ -115,7 +132,7 @@ export class BTree {
     parent.isLeaf = false;
   }
 
-  // Function to insert a new message into a non-full node
+  // insert a new message into a non-full node
   insertNonFull(node: BTreeNode, message: Message): void {
     if (node.isLeaf) {
       node.addValue(message);
