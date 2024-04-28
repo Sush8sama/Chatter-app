@@ -5,7 +5,6 @@ import { expect, describe, it } from 'vitest';
 import type { Message } from './interfaces.mjs';
 import { Query } from './queries.mjs';
 import { writeFileSync, readFileSync } from 'fs';
-import { calculateHash } from './index.mjs';
 
 describe('the database manages the messages', () => {
   const emptyMap = new Map();
@@ -103,7 +102,7 @@ describe('the database manages the messages', () => {
     expect(await db.removeMessage(msg.M_id, 'nonExistent')).toEqual(false);
 
     expect(await db.removeMessage('nonExistent', msg.channel)).toEqual(false);
-    
+
     expect(await db.removeMessage(msg.M_id, msg.channel)).toEqual(true);
 
     const file = readFileSync(file_name, 'utf8');
