@@ -6,7 +6,6 @@ import type { Message } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
 import { messageLookupWithDB, messageLookupWithDBHybrid } from './message-lookup.mjs';
 import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
-import { calculateHash } from '../database/index.mjs';
 
 describe('message lookup', () => {
   const db = new Query(
@@ -205,6 +204,15 @@ describe('message lookup', () => {
 
     arrayPrivate = await messageLookupWithDBHybrid([2024, 8, 8, 10, 0, 0], 'testMessageLookup', 'john', db, ws);
     expect(arrayPrivate).toEqual([msg7, msg3, msg4, msg8, msg9]);
-    await db.removeChannel('testMessageLookup'); // so that subsequent tests can be excecuted with the same json files!
+    await db.removeMessage(msg1.M_id, 'testMessageLookup');
+    await db.removeMessage(msg2.M_id, 'testMessageLookup');
+    await db.removeMessage(msg3.M_id, 'testMessageLookup');
+    await db.removeMessage(msg4.M_id, 'testMessageLookup');
+    await db.removeMessage(msg5.M_id, 'testMessageLookup');
+    await db.removeMessage(msg6.M_id, 'testMessageLookup');
+    await db.removeMessage(msg7.M_id, 'testMessageLookup');
+    await db.removeMessage(msg8.M_id, 'testMessageLookup');
+    await db.removeMessage(msg9.M_id, 'testMessageLookup');
+    // await db.removeChannel('testMessageLookup'); // so that subsequent tests can be excecuted with the same json files!
   });
 });

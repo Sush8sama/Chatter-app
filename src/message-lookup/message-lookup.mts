@@ -22,6 +22,7 @@ export async function messageGetTime(messageId: MessageId, db: Query, channelId:
   if (message === undefined) throw new Error('MESSAGE DOES NOT EXIST');
   const time = message.time;
   const timeFormat = new Date(time);
+  // console.log('TIME: ', timeFormat.getTime());
   return timeFormat.getTime();
 }
 
@@ -87,6 +88,7 @@ async function binarySearch(
   let low = 0;
   let high = array.length - 1;
   //in case that time is "out of bounds" of the first and last send message.
+  // console.log('time: ', time);
   if (time <= (await messageGetTime(array[low] as string, db, channelId))) addHigherandLower(array, messages, low);
   else if (time >= (await messageGetTime(array[high] as string, db, channelId))) {
     addHigherandLower(array, messages, high);
@@ -148,6 +150,7 @@ export async function messageLookupWithDBHybrid(
   ws: IWebSocket,
 ): Promise<Array<Message | undefined>> {
   const messages = await db.loadMessagesFrom(channelId);
+  // console.log('m: ', messages);
 
   const timeAsked = new Date(
     time[0] as number,

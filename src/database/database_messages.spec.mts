@@ -70,7 +70,7 @@ describe('the database manages the messages', () => {
     expect(await db.getRecentMessages(msg.channel)).toEqual([msg2]);
     const file = readFileSync(file_name, 'utf8');
     const parsedData = JSON.parse(file) as Array<[number, Message]>;
-    const database = new Map(Object.entries(parsedData));
+    const database = new Map(parsedData);
 
     expect(Array.from(database.values())).toEqual([msg]);
   });
@@ -87,32 +87,31 @@ describe('the database manages the messages', () => {
     expect(await db.getRecentMessages(msg.channel)).toEqual([]);
     const file = readFileSync(file_name, 'utf8');
     const parsedData = JSON.parse(file) as Array<[number, Message]>;
-    console.log('parsed', parsedData);
-    const database = new Map(Object.entries(parsedData));
-    expect(Array.from(database.values())).toEqual([msg2, msg]);
+
+    const database = new Map(parsedData);
+    expect(Array.from(database.values())).toEqual([msg, msg2]);
   });
 
   it('loadMessagesFrom: returns messages from database file', async () => {
     const array1 = await db.loadMessagesFrom('nonExistent');
     const array2 = (await db.loadMessagesFrom(msg.channel)) as Map<string, Message>;
     expect(array1?.values()).toEqual(undefined);
-    expect(Array.from(array2.values())).toEqual([msg2, msg]);
+    expect(Array.from(array2.values())).toEqual([msg, msg2]);
   });
 
   it('removeMessage: removes message form buffer/file', async () => {
-    
     expect(await db.removeMessage(msg.M_id, 'nonExistent')).toEqual(false);
-    
+
     expect(await db.removeMessage('nonExistent', msg.channel)).toEqual(false);
     
     expect(await db.removeMessage(msg.M_id, msg.channel)).toEqual(true);
-    
+
     const file = readFileSync(file_name, 'utf8');
-    console.log('F ', file);
-    const parsedData = JSON.parse(file) as Record<number, Message>;
-    console.log('P ', parsedData);
-    const database = new Map(Object.entries(parsedData));
-    console.log('D ', database);
+
+    const parsedData = JSON.parse(file) as Array<[string, Message]>;
+
+    const database = new Map(parsedData);
+
     expect(Array.from(database.values())).toEqual([msg2]);
     await db.removeMessage(msg2.M_id, msg2.channel);
     await db.removeChannel('testChannel');
