@@ -152,6 +152,18 @@ export async function messageLookupWithDBHybrid(
 ): Promise<Array<Message | undefined>> {
   const messages = await db.loadMessagesFrom(channelId);
 
+  if (messages === undefined) return []; // means that there are no messages in this channel!
+  const messagesWithPrivate: Array<Message> = [];
+
+  for (const message of messages.values()) {
+    if (checkPrivate(message, user)) {
+      messagesWithPrivate.push(message);
+    }
+  }
+
+  if (messagesWithPrivate.length === 0) return [];
+  const messageIds = messagesWithPrivate.flatMap((x) => x.M_id);
+
   const timeAsked = new Date(
     time[0] as number,
     (time[1] as number) - 1,
@@ -161,28 +173,12 @@ export async function messageLookupWithDBHybrid(
     time[5] as number,
   );
 
-  if (messages === undefined) return []; // means that there are no messages in this channel!
-  const messagesWithPrivate: Array<Message> = [];
+  let result = new Array<MessageId | undefined>();
 
-  for (const message of messages.values()) {
-    if (checkPrivate(message, user)) {
-      console.log('Times: ', String(await messageGetTime(message.M_id, db, channelId)));
-      messagesWithPrivate.push(message);
-    }
-  }
-
-  if (messagesWithPrivate.length === 0) return [];
-  const messageIds = messagesWithPrivate.flatMap((x) => x.M_id);
-
-  let result;
-  console.log('Time: ', String(timeAsked.getTime()));
   if (messages.get(String(timeAsked.getTime())) === undefined) {
-    console.log('Binary Search');
     result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
   } else {
-    console.log('Hashtable Search');
     const value = messages.get(String(timeAsked.getTime())) as Message;
-    result = new Array<MessageId | undefined>();
     let counter = 0;
     for (let i = 0; i < messages.size; i++) {
       if (Array.from(messages.values())[i] === value) {
