@@ -410,7 +410,7 @@ export class Query {
 
     if (this.messages.has(message.channel)) {
       if (message.time)
-        this.messages.get(message.channel)?.set(String(new Date(message.time.replace(',', ' ')).getTime()), message);
+        this.messages.get(message.channel)?.set(String((new Date(message.time.replace(',', ' '))).getTime()), message);
     } else {
       const new_map = new Map<string, Message>();
       new_map.set(message.time, message);
