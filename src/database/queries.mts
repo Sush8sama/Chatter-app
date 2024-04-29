@@ -253,7 +253,10 @@ export class Query {
                 });
               });
             } else {
-              const database: Map<string, Message> = hashtable;
+              const database: Map<string, Message> = new Map<string, Message>();
+              for (let i = 0; i < new_keys.length, i++; ) {
+                database.set(new_keys[i] as string, new_values[i] as Message);
+              }
               const array_db = Array.from(database.entries());
 
               writeFile(path, JSON.stringify(array_db, undefined, 2), (err) => {

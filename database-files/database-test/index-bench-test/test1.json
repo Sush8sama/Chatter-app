@@ -2,34 +2,6 @@
   "clients": [],
   "channels": [
     {
-      "name": "testBenchIndexingUniform10",
-      "id": "testBenchIndexingUniform10",
-      "users": [],
-      "messages": [],
-      "files": []
-    },
-    {
-      "name": "testBenchIndexingRandom10",
-      "id": "testBenchIndexingRandom10",
-      "users": [],
-      "messages": [],
-      "files": []
-    },
-    {
-      "name": "testBenchIndexingUniform100",
-      "id": "testBenchIndexingUniform100",
-      "users": [],
-      "messages": [],
-      "files": []
-    },
-    {
-      "name": "testBenchIndexingRandom100",
-      "id": "testBenchIndexingRandom100",
-      "users": [],
-      "messages": [],
-      "files": []
-    },
-    {
       "name": "testBenchIndexingUniform1000",
       "id": "testBenchIndexingUniform1000",
       "users": [],
@@ -37,8 +9,8 @@
       "files": []
     },
     {
-      "name": "testBenchIndexingRandom1000",
-      "id": "testBenchIndexingRandom1000",
+      "name": "testBenchIndexingNonUniform1000",
+      "id": "testBenchIndexingNonUniform1000",
       "users": [],
       "messages": [],
       "files": []
