@@ -16,14 +16,14 @@ import type { IWebSocket } from '../protocol/ws-interface.mjs';
  * @param channelId : channel in which the message was send.
  * @returns : time in the format of a "Date" object ==> date.getTime().
  */
-export async function messageGetTime(messageId: MessageId, db: Query, channelId: ChannelId): Promise<number> {
+export async function messageGetTime(messageId: MessageId, db: Query, channelId: ChannelId): Promise<string> {
   // console.log(messageId + ' ' + channelId);
   const message = await db.getMessage(messageId, channelId);
   if (message === undefined) throw new Error('MESSAGE DOES NOT EXIST');
   const time = message.time;
   const timeFormat = new Date(time);
   // console.log('TIME: ', timeFormat.getTime());
-  return timeFormat.getTime();
+  return String(timeFormat.getTime());
 }
 
 /**
@@ -89,27 +89,28 @@ async function binarySearch(
   let high = array.length - 1;
   //in case that time is "out of bounds" of the first and last send message.
   // console.log('time: ', time);
-  if (time <= (await messageGetTime(array[low] as string, db, channelId))) addHigherandLower(array, messages, low);
-  else if (time >= (await messageGetTime(array[high] as string, db, channelId))) {
+  if (time <= Number(await messageGetTime(array[low] as string, db, channelId)))
+    addHigherandLower(array, messages, low);
+  else if (time >= Number(await messageGetTime(array[high] as string, db, channelId))) {
     addHigherandLower(array, messages, high);
   }
   // time is definatly in bounds.
   else
     while (low < high) {
       if (low === high - 1) {
-        const lowdiff = time - (await messageGetTime(array[low] as string, db, channelId));
-        const highdiff = (await messageGetTime(array[high] as string, db, channelId)) - time;
+        const lowdiff = time - Number(await messageGetTime(array[low] as string, db, channelId));
+        const highdiff = Number(await messageGetTime(array[high] as string, db, channelId)) - time;
         if (array[low] === undefined || array[high] === undefined) throw new Error('SHOULD NOT HAPPEN');
         lowdiff < highdiff ? addHigherandLower(array, messages, low) : addHigherandLower(array, messages, high);
         break;
       }
       const a = round((low + high) / 2);
       // console.log(a);
-      if ((await messageGetTime(array[a] as string, db, channelId)) === time) {
+      if (Number(await messageGetTime(array[a] as string, db, channelId)) === time) {
         addHigherandLower(array, messages, a);
         break;
       }
-      if ((await messageGetTime(array[a] as string, db, channelId)) > time) {
+      if (Number(await messageGetTime(array[a] as string, db, channelId)) > time) {
         // console.log('HIGH');
         high = a;
       } else {
@@ -150,7 +151,6 @@ export async function messageLookupWithDBHybrid(
   ws: IWebSocket,
 ): Promise<Array<Message | undefined>> {
   const messages = await db.loadMessagesFrom(channelId);
-  // console.log('m: ', messages);
 
   const timeAsked = new Date(
     time[0] as number,
@@ -166,6 +166,7 @@ export async function messageLookupWithDBHybrid(
 
   for (const message of messages.values()) {
     if (checkPrivate(message, user)) {
+      console.log('Times: ', String(await messageGetTime(message.M_id, db, channelId)));
       messagesWithPrivate.push(message);
     }
   }
@@ -174,9 +175,12 @@ export async function messageLookupWithDBHybrid(
   const messageIds = messagesWithPrivate.flatMap((x) => x.M_id);
 
   let result;
+  console.log('Time: ', String(timeAsked.getTime()));
   if (messages.get(String(timeAsked.getTime())) === undefined) {
+    console.log('Binary Search');
     result = await binarySearch(messageIds, timeAsked.getTime(), db, channelId);
   } else {
+    console.log('Hashtable Search');
     const value = messages.get(String(timeAsked.getTime())) as Message;
     result = new Array<MessageId | undefined>();
     let counter = 0;
@@ -186,7 +190,7 @@ export async function messageLookupWithDBHybrid(
       }
       counter++;
     }
-    addHigherandLower(messageIds, result, counter - 1);
+    addHigherandLower(messageIds, result, counter);
   }
 
   const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));

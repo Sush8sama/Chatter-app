@@ -95,9 +95,6 @@ describe('message lookup', async () => {
       };
 
       messages.push(message);
-      if (amount === 100) {
-        console.log(messages);
-      }
     }
     await new Promise((r) => setTimeout(r, 50));
     bench(`BinarySearch:  ` + amount + ' messages' + ' attempt 1' + ' Random', async () => {

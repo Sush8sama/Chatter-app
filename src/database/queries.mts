@@ -47,7 +47,7 @@ export class Query {
   //messages
   // messsages = new Map<ChannelId, Message[]>();
   //hashtable
-  messages = new Map<ChannelId, Map<number, Message>>(); // OOK Hashtable voor channel???
+  messages = new Map<ChannelId, Map<string, Message>>(); // OOK Hashtable voor channel???
 
   constructor(database_clients_channels: string, database_messages: string, database_files: string) {
     this.database_clients_channels = database_clients_channels;
@@ -181,7 +181,7 @@ export class Query {
           debug('channel does not exist');
           resolve(false);
         }
-        const hashtable = this.messages.get(channel) as Map<number, Message>;
+        const hashtable = this.messages.get(channel) as Map<string, Message>;
         if (Array.from(hashtable.values()) === undefined) {
           debug('channel does not have messages');
           resolve(false);
@@ -253,7 +253,7 @@ export class Query {
                 });
               });
             } else {
-              const database: Map<number, Message> = hashtable;
+              const database: Map<string, Message> = hashtable;
               const array_db = Array.from(database.entries());
 
               writeFile(path, JSON.stringify(array_db, undefined, 2), (err) => {
@@ -409,10 +409,11 @@ export class Query {
     this.getChannel(message.channel)?.messages.push(message.M_id);
 
     if (this.messages.has(message.channel)) {
-      if (message.time) this.messages.get(message.channel)?.set(calculateHash(message.time), message);
+      if (message.time)
+        this.messages.get(message.channel)?.set(String(new Date(message.time.replace(',', ' ')).getTime()), message);
     } else {
-      const new_map = new Map<number, Message>();
-      new_map.set(calculateHash(message.time), message);
+      const new_map = new Map<string, Message>();
+      new_map.set(message.time, message);
       this.messages.set(message.channel, new_map);
     }
     if (Number(this.messages.get(message.channel)?.size) >= MAX_BUFFER) {
