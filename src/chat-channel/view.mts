@@ -3,10 +3,7 @@
 
 import type { User } from '../database/interfaces.mjs';
 import type { Query } from '../database/queries.mjs';
-import {
-  parseFileSharingObjectFromByteFormat,
-  parseFileSharingStringFromByteFormat,
-} from '../help-functions/file-sharing/file-sharing.mjs';
+import { parseFileSharingObjectFromByteFormat } from '../help-functions/file-sharing/file-sharing.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
@@ -195,7 +192,6 @@ export function viewAllChannels(viewAllChannels: View, db: Query, ws: IWebSocket
 }
 
 export function viewAllUsers(viewAllUsers: View, db: Query, ws: IWebSocket): string[] {
-  console.log(viewAllUsers.user);
   db.loadUsersAndChannels();
   const users = db.users;
   const currList = users

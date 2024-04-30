@@ -1,6 +1,5 @@
 // @author Luna Mei Baeyens, Hanzhe Wang
 // @date 2024-03-06
-import * as readline from 'readline/promises';
 
 import type { WebSocket } from 'ws';
 import {
@@ -8,6 +7,7 @@ import {
   hideCursor,
   printOnScreenCoördinate,
   showCursor,
+  textInColor,
   textWithBackgroundInColor,
 } from './ui-commands.mjs';
 import { channels, handleOpenChannel } from './ui-channels.mjs';
@@ -15,9 +15,15 @@ import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { MessageLookup, MessageLookupResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { getUserPrivateKey } from '../chat-client/chat-client.mjs';
 import { decryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
-import { createMenu, waitForUser, type Option, getCurrUserInput, resetUserInput } from './ui-utils.mjs';
-
-// export function lookup(ws: WebSocket) {}
+import {
+  createMenu,
+  waitForUser,
+  type Option,
+  getCurrUserInput,
+  resetUserInput,
+  createReadline,
+  createAsyncReadline,
+} from './ui-utils.mjs';
 
 /**
  * lookup ui implementation.
@@ -27,22 +33,21 @@ export async function lookup(channel: string | undefined, ws: WebSocket, retry: 
   showCursor();
   let currChoiceLR = 0;
   let enterPressed = false;
+  const rl = createReadline();
   let escapePressed = false;
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+
   let timePrompt = '';
 
   while (!enterPressed && !escapePressed) {
     clearScreen();
     showLookupScreen(currChoiceLR, retry);
-    const newValues = await waitForUser(ws, rl, 'lookup', currChoiceLR, 0, 1, 0, enterPressed, escapePressed);
-    enterPressed = newValues[2];
+    const newValues = await waitForUser(ws, rl, 'lookup', currChoiceLR, 0, 1, 0, enterPressed, escapePressed, false);
     currChoiceLR = newValues[0];
+    enterPressed = newValues[2];
     escapePressed = newValues[3];
   }
+  timePrompt = getCurrUserInput();
+  resetUserInput();
 
   if (escapePressed) {
     if (channel !== undefined) {
@@ -138,20 +143,19 @@ export async function displayLookupMessages(parsed: MessageLookupResponse, ws: W
     }
     parsed.array = decryptArray;
   }
-  console.log('\x1b[36m', '\rThe message closest to the given time:', '\x1b[0m');
-  console.log(parsed.array[0] + '\n');
-  console.log('\x1b[36m', '\rOther messages close to the given time:', '\x1b[0m');
-  for (const str of parsed.array.slice(1)) {
-    console.log(str);
-  }
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  clearScreen();
+  printOnScreenCoördinate(0, 0, textInColor('\rThe message closest to the given time:', 'cyan'));
+  printOnScreenCoördinate(0, 1, parsed.array[0] + '');
+  printOnScreenCoördinate(0, 3, textInColor('\rOther messages close to the given time:', 'cyan'));
 
-  await rl.question('Press enter to go back to the channel\n');
-  rl.close();
+  let i = 0;
+  for (const str of parsed.array.slice(1)) {
+    printOnScreenCoördinate(0, 4 + i, str);
+    i++;
+  }
+  hideCursor();
+
+  await createAsyncReadline().question('\nPress enter to go back to the channel\n');
   handleOpenChannel(parsed.channel, ws);
 }
 
@@ -237,6 +241,7 @@ function showLookupScreen(currChoiceLR: number, retry: boolean) {
     printOnScreenCoördinate(0, 0, 'Please give a time and date: ' + getCurrUserInput());
   } else {
     clearScreen();
+    printOnScreenCoördinate(0, 0, 'Please use the correct format! refer help if needed ==> ');
 
     printOnScreenCoördinate(
       Math.floor(process.stdout.columns / 2 - message1.length / 2),
@@ -266,19 +271,3 @@ function helpInterface(channel: string, ws: WebSocket) {
   const escape: Option = { label: 'Exit', action: () => void handleOpenChannel(channel, ws) };
   void createMenu(message, options, escape, ws);
 }
-
-// const today = new Date();
-// console.log(today.getMonth());
-// const date = new Date(2024, 3, 19, 16, 57);
-// console.log(date.getMonth());
-// console.log(date.getFullYear());
-// console.log(date.getDate());
-// console.log(date.toLocaleDateString());
-// console.log(date.toLocaleTimeString());
-// const date2 = new Date('Tue, 19 Mar 2024 15:57:00 GMT');
-// console.log(date2.toLocaleDateString());
-// console.log(date2.getDay());
-// console.log(date2.getMonth());
-
-// console.log(date2.toLocaleTimeString());
-// console.log(date2.toLocaleString('en-BE', { timeStyle: 'long', dateStyle: 'medium' }));

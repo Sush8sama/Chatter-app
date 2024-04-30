@@ -4,6 +4,7 @@
 import { WebSocket } from 'ws';
 import { getUserOpenChannel } from './chat-client.mjs';
 import { commandRegistry } from './user-commands.mjs';
+import { printOnScreenCoördinate } from '../chat-client-ui/ui-commands.mjs';
 
 /**
  * Takes message and executes the given instruction and sends it to the server.
@@ -35,7 +36,11 @@ export function handleTypedUserMessage(message: string, ws: WebSocket) {
     if (commandHandler) {
       commandHandler.execute(params, ws);
     } else {
-      console.log(`\n'${command}' is not a valid command. Type 'help' to see valid commands.\n`);
+      printOnScreenCoördinate(
+        0,
+        process.stdout.rows,
+        `\n'${command}' is not a valid command. Type 'help' to see valid commands.\n`,
+      );
     }
   }
 }

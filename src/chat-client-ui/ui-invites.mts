@@ -1,7 +1,6 @@
 // @author Luna Mei Baeyens
 // @date 2024-02-24
 
-import * as readline from 'readline';
 import {
   clearScreen,
   hideCursor,
@@ -10,8 +9,7 @@ import {
   setCursorTopLeft,
 } from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
-import { type Option, createList, type OptionList, waitForUser } from './ui-utils.mjs';
-
+import { type Option, createList, type OptionList, createAsyncReadline, waitForUser } from './ui-utils.mjs';
 import { InviteInfo, InviteResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { channels } from './ui-channels.mjs';
@@ -90,11 +88,7 @@ export async function displayInviteMessage(response: InviteResponse, ws: WebSock
   hideCursor();
   if (!response.isSucces) {
     console.log('\r' + response.message + '\n');
-    const rl = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    });
+    const rl = createAsyncReadline();
     let enterPressed = false;
     let escapePressed = false;
     printOnScreenCoördinate(0, 3, 'Press enter to go back to the menu\n');
@@ -119,11 +113,8 @@ export async function displayInviteViewMessage(response: ViewResponse, ws: WebSo
   setCursorTopLeft();
   hideCursor();
   if (response.list.length === 0) {
-    const rl = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    });
+    clearScreen();
+    const rl = createAsyncReadline();
     console.log('\rYou have no invites.\n');
     let enterPressed = false;
     let escapePressed = false;
