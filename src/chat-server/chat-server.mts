@@ -68,16 +68,12 @@ export class ChatServer {
     // purge the database every day
     const getOnlineUsers = () => Array.from(this.users.keys());
     this.db.databasePurge(getOnlineUsers());
-    const everyDay = 1000 * 60 * 60 * 24;
-    if (this.isProduction) this.db.purgeNotification(getOnlineUsers(), everyDay);
+    const day = 1000 * 60 * 60 * 24;
+    if (this.isProduction) this.db.purgeNotification(getOnlineUsers(), day);
     setInterval(() => {
       this.db.databasePurge(getOnlineUsers());
-      if (this.isProduction) this.db.purgeNotification(getOnlineUsers(), everyDay);
-    }, everyDay);
-    const everyFiveMinutes = 1000 * 60 * 5;
-    setInterval(() => {
-      this.tempRegUsers.clear();
-    }, everyFiveMinutes);
+      if (this.isProduction) this.db.purgeNotification(getOnlineUsers(), day);
+    }, day);
   }
 
   async onServerClose() {
@@ -154,6 +150,10 @@ export class ChatServer {
   setOtk(email: string, otk: number) {
     if (this.eMailVerification) {
       this.otk.set(email, otk);
+      const fiveMinutes = 1000 * 60 * 5;
+      setTimeout(() => {
+        this.tempRegUsers.delete(email);
+      }, fiveMinutes);
     } else {
       this.otk.set(email, 111111);
     }
@@ -164,10 +164,11 @@ export class ChatServer {
   }
 
   addTmpReg(register: Register) {
-    if (this.tempRegUsers.has(register.username)) {
-      return;
-    }
     this.tempRegUsers.set(register.username, register);
+    const day = 1000 * 60 * 60 * 24;
+    setTimeout(() => {
+      this.tempRegUsers.delete(register.username);
+    }, day);
   }
 
   removeTmpReg(email: string) {

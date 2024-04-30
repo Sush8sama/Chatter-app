@@ -8,9 +8,9 @@ export interface DatabaseClientsChannels {
   channels: Channel[];
 }
 
-export interface DatabaseMessages {
-  messages: Message[];
-}
+// export interface DatabaseMessages {
+//   messages: Map<number, Message>;
+// }
 
 export interface User {
   user: UserId;

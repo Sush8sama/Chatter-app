@@ -1,0 +1,46 @@
+{
+  "clients": [
+    {
+      "user": "4",
+      "username": "jo",
+      "hashed_pass": "wajooo",
+      "salt": "salt",
+      "channels": [],
+      "friends": [],
+      "friend_requests": [],
+      "invites": [],
+      "last_seen": "0811128"
+    },
+    {
+      "user": "5",
+      "username": "bert",
+      "hashed_pass": "wajooo",
+      "salt": "salt",
+      "channels": [],
+      "friends": [],
+      "friend_requests": [],
+      "invites": [],
+      "last_seen": "0811128"
+    }
+  ],
+  "channels": [
+    {
+      "name": "channel1",
+      "id": "1234",
+      "users": [4, 5],
+      "messages": [],
+      "files": [],
+      "isEncrypted": true,
+      "channelType": ""
+    },
+    {
+      "name": "channel2",
+      "id": "12345",
+      "users": [4, 5],
+      "messages": [],
+      "files": [],
+      "isEncrypted": true,
+      "channelType": ""
+    }
+  ]
+}

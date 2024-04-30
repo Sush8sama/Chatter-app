@@ -10,6 +10,7 @@ import { MockIWebSocket, MockWebSocketServer } from '../protocol/__mock__/ws-moc
 import { ChatServer } from '../chat-server/chat-server.mjs';
 import { createSeparateFiles, createTestDb, deleteTestDb, mkdirAdv } from '../database/db-helper.mjs';
 import { encryptData, generateKeyPair } from '../help-functions/crypto/asymmetric-encryption.mjs';
+import { calculateHash } from '../database/index.mjs';
 
 let file_name_join: string;
 if (__filename.endsWith('.mjs')) {
@@ -374,14 +375,14 @@ describe('OpenChannel Test', async () => {
     last_seen: 'today',
   };
   const newMessge: Message = {
-    M_id: 'message1',
+    M_id: 'msg4',
     time: 'now',
     sender: newUser.user,
     msg: 'msg',
     channel: newChannel.id,
   };
   const newPMessage: Message = {
-    M_id: 'message2',
+    M_id: 'msg3',
     time: 'now',
     sender: newUser.user,
     msg: 'msg',
@@ -471,14 +472,14 @@ describe('Open encrypted channel', async () => {
   ];
 
   const newMessge: Message = {
-    M_id: 'message1',
+    M_id: 'msg1',
     time: 'now',
     sender: newUser.user,
     msg: encrMsg,
     channel: newChannel.id,
   };
   const newPMessage: Message = {
-    M_id: 'message2',
+    M_id: 'msg2',
     time: 'now',
     sender: newUser.user,
     msg: encrMsg,

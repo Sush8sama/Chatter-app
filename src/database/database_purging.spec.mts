@@ -5,6 +5,7 @@ import { expect, describe, it, beforeEach } from 'vitest';
 import type { DatabaseClientsChannels, Channel, User, Message } from './interfaces.mjs';
 import * as fs from 'fs';
 import { Query } from './queries.mjs';
+import { calculateHash } from './index.mjs';
 
 let file_name: string;
 let file_name_message: string;
@@ -90,7 +91,7 @@ describe('the database deletes inactive users and channels', () => {
     files: [],
   };
   const message1: Message = {
-    M_id: 'message1',
+    M_id: 'msg1',
     time: new Date('06-11-5023').toUTCString(),
     sender: 'user-1@kuleuven.be',
     msg: 'content of message',
@@ -100,7 +101,7 @@ describe('the database deletes inactive users and channels', () => {
     message1.time = new Date('06-11-7023').toUTCString();
   }
   const message2: Message = {
-    M_id: 'message2',
+    M_id: 'msg2',
     time: new Date('06-11-6023').toUTCString(),
     sender: 'user-1@kuleuven.be',
     msg: 'content of message',
