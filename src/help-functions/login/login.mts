@@ -167,7 +167,7 @@ async function askEmail(ws: WebSocket): Promise<string> {
 
 async function askPassword(
   ws: WebSocket,
-  message: string = 'Please input your password. Your password must be at least 8 characters long and contain at least one uppercase letter, one special character and one number: ',
+  message: string = 'Please input your password. Your password must be between 8 and 30 characters long and contain at least one uppercase letter, one special character and one number: ',
 ): Promise<string> {
   printOnScreenCoördinate(0, 6, ' '.repeat(process.stdout.columns));
   printOnScreenCoördinate(0, 7, ' '.repeat(process.stdout.columns));
@@ -185,11 +185,12 @@ async function askPassword(
   }
 
   while (!enterPressed) {
+    clearLine(5 + messageLines);
     printOnScreenCoördinate(0, 6, message);
-    if (password.length !== 0) {
+    if (password.length !== 0 && password.length) {
       printOnScreenCoördinate(bottomLen + 1, 5 + messageLines, '*'.repeat(password.length));
     }
-    const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed, false);
+    const newValues = await waitForUser(ws, rl, 'password', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
     password = newValues[5];
   }
@@ -202,16 +203,32 @@ async function askPassword(
   }
   if (password.length < 8) {
     clearScreen();
-    message = 'Password must be at least 8 characters long.\n';
-    rl.close();
-    return (password = await askPassword(ws, message));
+    let enterPressed = false;
+    const rlShort = createReadline();
+    while (!enterPressed) {
+      setCursorTopLeft();
+      console.log('Passwords was to short, it must contain at least 8 characters!\nPress enter to try again!');
+      const newValues = await waitForUser(ws, rlShort, 'dynamic', 0, 0, 0, 0, enterPressed, false);
+      enterPressed = newValues[2];
+    }
+    password = await askPassword(ws);
+    return password;
   }
   const passwordRegex = /^(?=.*[A-Z])(?=.*[?!@#$%^&*])(?=.*[0-9]).+$/;
   if (!passwordRegex.test(password)) {
     clearScreen();
-    message = 'Password must contain at least one uppercase letter, one special character and one number.\n';
-    rl.close();
-    return (password = await askPassword(ws, message));
+    let enterPressed = false;
+    const rlSpecial = createReadline();
+    while (!enterPressed) {
+      setCursorTopLeft();
+      console.log(
+        'Passwords has to contain one of these special characters (?!@#$%^&*), a capital and a number.\nPress enter to try again!',
+      );
+      const newValues = await waitForUser(ws, rlSpecial, 'dynamic', 0, 0, 0, 0, enterPressed, false);
+      enterPressed = newValues[2];
+    }
+    password = await askPassword(ws);
+    return password;
   }
   rl.close();
 
