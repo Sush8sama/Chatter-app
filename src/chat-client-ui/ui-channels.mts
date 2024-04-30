@@ -16,7 +16,6 @@ import {
   type Option,
   type OptionList,
 } from './ui-utils.mjs';
-import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import {
   addPublicKeys,
   flushPublicKeys,
@@ -242,7 +241,6 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
         addPublicKeys(publicKeys);
       }
     }
-    process.stdout.write(printUserOpenChannel());
     void sendMessages(ws);
   } else if (response.goal === 'join' || response.goal === 'leave') {
     const channel = getUserOpenChannel();

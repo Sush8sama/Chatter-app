@@ -59,6 +59,12 @@ let currChoiceUD = 2;
 
 const allMessages: MessageResponse[] = [];
 
+export function clearAllMessages() {
+  while (allMessages.length !== 0) {
+    allMessages.pop();
+  }
+}
+
 export function getMaxMessageLength(): number {
   return (
     process.stdout.columns -
@@ -322,6 +328,7 @@ function printScreenWithOptions(
     );
     i += 2;
   }
+  displayMessageList({ list: allMessages, channel: channel }, false);
   printOnScreenCoördinate(
     3,
     process.stdout.rows - 1,
@@ -343,7 +350,6 @@ function printScreenWithOptions(
   } else {
     showCursor();
   }
-  displayMessageList({ list: allMessages, channel: channel }, false);
 }
 
 /**
@@ -439,7 +445,6 @@ export function displayMessageList(messageList: MessageList, needsUpdating: bool
   const xStart = 3;
   const yStart = process.stdout.rows - 4;
   const availableRows = Math.floor((process.stdout.rows - 4) / 2) - 1;
-
   if (needsUpdating) {
     if (allMessages.length === 0) {
       messageList.list.forEach((message) => allMessages.push(message));
@@ -485,23 +490,23 @@ export function displayMessageList(messageList: MessageList, needsUpdating: bool
     printOnScreenCoördinate(xStart, yStart - 2 * i, getBoldMessage(item.sender) + ' ' + message);
     i++;
   }
-  if (getCurrUserInput() === '') {
-    const row = getItalicMessage(
-      textInColor('Press escape to switch between windows and press escape twice to close channel.', 'grey'),
-    );
-    printOnScreenCoördinate(
-      (messageList.channel.length <= 20 ? messageList.channel.length : 2) + 6,
-      process.stdout.rows - 1,
-      row,
-    );
-  }
-  printOnScreenCoördinate(
-    2,
-    process.stdout.rows - 1,
-    ` ${getBoldMessage(
-      (messageList.channel.length <= 20 ? messageList.channel + ' ' : '') + '>',
-    )} ${getCurrUserInput()}`,
-  );
+  // if (getCurrUserInput() === '') {
+  //   const row = getItalicMessage(
+  //     textInColor('Press escape to switch between windows and press escape twice to close channel.', 'grey'),
+  //   );
+  //   printOnScreenCoördinate(
+  //     (messageList.channel.length <= 20 ? messageList.channel.length : 2) + 6,
+  //     process.stdout.rows - 1,
+  //     row,
+  //   );
+  // }
+  // printOnScreenCoördinate(
+  //   2,
+  //   process.stdout.rows - 1,
+  //   ` ${getBoldMessage(
+  //     (messageList.channel.length <= 20 ? messageList.channel + ' ' : '') + '>',
+  //   )} ${getCurrUserInput()}`,
+  // );
 
   showCursor();
 }
