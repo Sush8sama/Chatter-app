@@ -93,8 +93,8 @@ describe('message lookup', () => {
     btree.insert(msg8);
     btree.insert(msg9);
 
-    expect([msg3]).toEqual(btree.search('08/08/2024, 04:33'));
-    expect([msg4, msg5, msg3]).toEqual(btree.search('08/08/2024, 04:35'));
-    expect([msg1, msg2, msg3]).toEqual(btree.search('08/08/2024, 04:32'));
+    expect([msg3]).toEqual(btree.search(new Date('08/08/2024, 04:33')));
+    expect([msg4, msg5, msg3]).toEqual(btree.search(new Date('08/08/2024, 04:35')));
+    expect([msg1, msg2, msg3]).toEqual(btree.search(new Date('08/08/2024, 04:32')));
   });
 });

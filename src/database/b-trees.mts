@@ -58,7 +58,7 @@ export class BTree {
   }
 
   // search a message in the B-tree, starting from the root node
-  search(time: string, node: BTreeNode = this.root, results: Message[] = []): Message[] | null {
+  search(time: Date, node: BTreeNode = this.root, results: Message[] = []): Message[] {
     let i = 0;
     while (i < node.values.length && new Date(time).getTime() > new Date(node.values[i]!.time).getTime()) {
       i++;
