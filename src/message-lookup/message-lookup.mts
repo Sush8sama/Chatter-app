@@ -187,7 +187,8 @@ export async function messagelookupBtree(
 
   if (messages === undefined) return []; // means that there are no messages in this channel!
   const messagesWithPrivate: Array<Message> = [];
-  const order = Math.max(3, Math.ceil(Math.sqrt(messages.length) / 2));
+  // const order = Math.max(3, Math.ceil(Math.sqrt(messages.length) / 2));
+  const order = 3;
   const btree = new BTree(order);
 
   for (const message of messages) {

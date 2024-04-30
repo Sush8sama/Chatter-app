@@ -2,15 +2,15 @@
   "clients": [],
   "channels": [
     {
-      "name": "testBenchIndexingUniform10",
-      "id": "testBenchIndexingUniform10",
+      "name": "testBenchIndexingUniform1000",
+      "id": "testBenchIndexingUniform1000",
       "users": [],
       "messages": [],
       "files": []
     },
     {
-      "name": "testBenchIndexingRandom10",
-      "id": "testBenchIndexingRandom10",
+      "name": "testBenchIndexingRandom1000",
+      "id": "testBenchIndexingRandom1000",
       "users": [],
       "messages": [],
       "files": []

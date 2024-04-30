@@ -1,14 +1,14 @@
 // @author Abtin Mojarad
 // @date 23-04-2024
 
-import { describe, bench, afterAll } from 'vitest';
+import { describe, bench } from 'vitest';
 import type { Message } from './interfaces.mjs';
 import { messageLookupWithDB, messagelookupBtree } from '../message-lookup/message-lookup.mjs';
 import { Query } from './queries.mjs';
 import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 import { unlinkSync } from 'node:fs';
 
-const amountMessages = [10];
+const amountMessages = [10000];
 
 const cleanup = () => {
   for (const amount of amountMessages) {

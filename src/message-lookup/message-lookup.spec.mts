@@ -4,7 +4,7 @@
 import { expect, describe, it } from 'vitest';
 import type { Message } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
-import { messageLookupWithDB } from './message-lookup.mjs';
+import { messageLookupWithDB, messagelookupBtree } from './message-lookup.mjs';
 import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 
 describe('message lookup', () => {
@@ -149,11 +149,14 @@ describe('message lookup', () => {
     const array4 = await messageLookupWithDB([2024, 8, 9, 0, 0, 0], 'testMessageLookup', 'Ayaya', db, ws);
     const array5 = await messageLookupWithDB([2024, 8, 8, 5, 46, 0], 'testMessageLookup', 'Ayaya', db, ws);
 
+    const array6 = await messagelookupBtree([2024, 8, 8, 5, 46, 0], 'testMessageLookup', 'Ayaya', db, ws);
+
     expect(array1).toEqual([msg8, msg6, msg7, msg9]);
     expect(array2).toEqual([msg7, msg5, msg6, msg8, msg9]);
     expect(array3).toEqual([msg1, msg2, msg3]);
     expect(array4).toEqual([msg9, msg7, msg8]);
     expect(array5).toEqual([msg5, msg3, msg4, msg6, msg7]);
+    expect(array6).toEqual([msg5]);
   });
   it('Works with private messages', async () => {
     const arrayPrivate = await messageLookupWithDB([2024, 8, 8, 10, 0, 0], 'testMessageLookup', 'john', db, ws);
