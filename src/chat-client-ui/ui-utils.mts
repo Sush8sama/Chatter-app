@@ -1,11 +1,10 @@
 // @author Luna Mei Baeyens
 // @date 2024-02-21
-// TODO: rename file to ui_utils.mts
 
 import * as readline from 'readline';
 import * as readlinePromise from 'readline/promises';
 import type { WebSocket } from 'ws';
-import { PossiblePositions, handleTypedMessage, maxMessageLength } from './ui-messages.mjs';
+import { PossiblePositions, getMaxMessageLength, handleTypedMessage } from './ui-messages.mjs';
 import {
   hideCursor,
   showCursor,
@@ -799,12 +798,14 @@ export function waitForUser(
         lastUserInput = userInput;
       } else if (key.sequence !== undefined && isPrintableASCII(key.sequence)) {
         if (
-          (option === 'messages' && userInput.length <= maxMessageLength) ||
+          (option === 'messages' && userInput.length <= getMaxMessageLength()) ||
           option === undefined ||
           option === 'dynamic'
         ) {
-          userInput += key.sequence;
-          lastUserInput = userInput;
+          if (!(option === 'messages' && userInput.length > getMaxMessageLength())) {
+            userInput += key.sequence;
+            lastUserInput = userInput;
+          }
         }
         if (option === 'dynamic') {
           currChoiceUD = 0;

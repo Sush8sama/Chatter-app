@@ -288,7 +288,7 @@ export async function showAllChannelMessages(
   db: Query,
   chatServer: ChatServer,
 ) {
-  const messages = await db.loadMessagesFrom(channel.id, 100);
+  const messages = await db.loadMessagesFrom(channel.id, 10000);
   const allMessages: MessageInfo[] = [];
   if (messages !== undefined && messages.length > 0) {
     for (const message of messages) {
@@ -353,6 +353,7 @@ function sendOpenChannelMessages(
       sender: currSender,
       channel: message.channel,
       message: '',
+      time: message.time,
     };
     if (typeof message.msg === 'string') {
       // not encrypted

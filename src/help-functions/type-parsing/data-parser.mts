@@ -477,7 +477,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
           };
           displayNotification(notification, ws);
         } else {
-          displayMessageList(parsed);
+          displayMessageList(parsed, true);
         }
       }
       break;

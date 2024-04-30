@@ -56,11 +56,17 @@ import { viewAllFriends } from './ui-friends.mjs';
 
 let enterPressed = false;
 let currChoiceUD = 2;
-export const maxMessageLength =
-  process.stdout.columns -
-  Math.floor(process.stdout.columns / 5) -
-  (getUserOpenChannel() === undefined ? 7 : getUserOpenChannel()!.length) -
-  6;
+
+const allMessages: MessageResponse[] = [];
+
+export function getMaxMessageLength(): number {
+  return (
+    process.stdout.columns -
+    Math.floor(process.stdout.columns / 5) -
+    (getUserOpenChannel() === undefined ? 9 : getUserOpenChannel()!.length) -
+    8
+  );
+}
 
 export enum PossiblePositions {
   TITLE,
@@ -228,9 +234,7 @@ function printScreenWithOptions(
   isOverview: boolean,
 ) {
   setCursorTopLeft();
-  clearLine(2);
-  clearLine(3);
-  clearLine(4);
+  clearScreen();
 
   printBorder(
     0,
@@ -327,7 +331,7 @@ function printScreenWithOptions(
     const row = getItalicMessage(
       textInColor('Press escape to switch between windows and press escape twice to close channel.', 'grey'),
     );
-    printOnScreenCoördinate((length <= 20 ? channel.length : 2) + 3, process.stdout.rows - 1, row);
+    printOnScreenCoördinate((length <= 20 ? channel.length : 2) + 6, process.stdout.rows - 1, row);
   }
   printOnScreenCoördinate(
     2,
@@ -339,6 +343,7 @@ function printScreenWithOptions(
   } else {
     showCursor();
   }
+  displayMessageList({ list: allMessages, channel: channel }, false);
 }
 
 /**
@@ -430,12 +435,23 @@ export function displayMessages(parsed: MessageResponse, ws: WebSocket) {
   }
 }
 
-export function displayMessageList(messageList: MessageList) {
+export function displayMessageList(messageList: MessageList, needsUpdating: boolean) {
   const xStart = 3;
   const yStart = process.stdout.rows - 4;
-  const availableRows = Math.floor((process.stdout.rows - 4) / 2) - 2;
+  const availableRows = Math.floor((process.stdout.rows - 4) / 2) - 1;
 
-  const list = messageList.list.slice(-availableRows);
+  if (needsUpdating) {
+    if (allMessages.length === 0) {
+      messageList.list.forEach((message) => allMessages.push(message));
+    } else {
+      const lastMessage = messageList.list.pop();
+      if (lastMessage !== undefined) {
+        allMessages.push(lastMessage);
+      }
+    }
+  }
+
+  const list = allMessages.slice(-availableRows);
 
   // // Display the messages
   // console.log('Displaying messages:');
@@ -474,7 +490,7 @@ export function displayMessageList(messageList: MessageList) {
       textInColor('Press escape to switch between windows and press escape twice to close channel.', 'grey'),
     );
     printOnScreenCoördinate(
-      (messageList.channel.length <= 20 ? messageList.channel.length : 2) + 3,
+      (messageList.channel.length <= 20 ? messageList.channel.length : 2) + 6,
       process.stdout.rows - 1,
       row,
     );
