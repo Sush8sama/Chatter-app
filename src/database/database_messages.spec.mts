@@ -93,7 +93,7 @@ describe('the database manages the messages', () => {
 
   it('loadMessagesFrom: returns messages from database file', async () => {
     const array1 = await db.loadMessagesFrom('nonExistent');
-    const array2 = (await db.loadMessagesFrom(msg.channel)) as Map<string, Message>;
+    const array2 = (await db.loadMessageMapFrom(msg.channel)) as Map<string, Message>;
     expect(array1?.values()).toEqual(undefined);
     expect(Array.from(array2.values())).toEqual([msg, msg2]);
   });
