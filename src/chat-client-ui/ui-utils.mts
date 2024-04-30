@@ -15,7 +15,6 @@ import {
   getBoldMessage,
   textWithBackgroundInColor,
   setCursorBottomLeft,
-  printBorder,
 } from './ui-commands.mjs';
 import { type Help } from './ui-help.mjs';
 import { startScreen } from './ui-startscreen.mjs';
@@ -802,9 +801,10 @@ export function waitForUser(
         if (
           (option === 'messages' && userInput.length <= maxMessageLength) ||
           option === undefined ||
-          option === 'dynamic'
+          option === 'dynamic' ||
+          option === 'password'
         ) {
-          userInput += key.sequence;
+          if (option !== 'password' || userInput.length < 30) userInput += key.sequence;
           lastUserInput = userInput;
         }
         if (option === 'dynamic') {
