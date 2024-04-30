@@ -162,7 +162,8 @@ describe('message lookup', () => {
     let array8 = await messageLookupWithDB([2024, 8, 8, 15, 55, 0], 'testMessageLookup', 'Ayaya', db, ws);
     let array9 = await messageLookupWithDB([2024, 8, 8, 19, 5, 0], 'testMessageLookup', 'Ayaya', db, ws);
 
-    const array6 = await messagelookupBtree([2024, 8, 8, 5, 46, 0], 'testMessageLookup', 'Ayaya', db, ws);
+    const array10 = await messagelookupBtree([2024, 8, 8, 5, 46, 0], 'testMessageLookup', 'Ayaya', db, ws);
+    expect(array10).toEqual([msg5]);
 
     // Uses Binary Search
     expect(array1).toEqual([msg8, msg6, msg7, msg9]);
