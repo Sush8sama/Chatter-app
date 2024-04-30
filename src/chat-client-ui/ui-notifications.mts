@@ -141,7 +141,7 @@ export function displayNotification(
     }
     default: {
       if (response.goal.includes('show')) {
-        if (response.message.length <= 20) {
+        if (response.message.length <= 20 || response.message.endsWith('InviteOnly')) {
           const currNumber = currNotifications.filter((option) => option.message.endsWith(response.message + '.'));
           if (currNumber.length === 0) {
             const number = 1;

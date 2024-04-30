@@ -162,6 +162,12 @@ export async function parseMessageFromClient(
         case 'create_encrypted':
           await createChannel(channel, db, ws, true);
           break;
+        case 'create_encrypted+InviteOnly':
+          await createChannel(channel, db, ws, true, true);
+          break;
+        case 'create+InviteOnly':
+          await createChannel(channel, db, ws, false, true);
+          break;
         case 'open':
           await openChannel(channel, db, ws, chatServer);
           break;
