@@ -173,7 +173,6 @@ describe('message lookup', () => {
 
     // Uses Hashtable
     expect(array5).toEqual([msg5, msg3, msg4, msg6, msg7]);
-    expect(array6).toEqual([msg5]);
     expect(array6).toEqual([msg4, msg2, msg3, msg5, msg6]);
     expect(array7).toEqual([msg6, msg4, msg5, msg7, msg8]);
     expect(array8).toEqual([msg8, msg6, msg7, msg9]);
