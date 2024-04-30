@@ -1,7 +1,7 @@
 import crypto from 'crypto';
 
 /**
- * keysize in bits
+ * keysize in bytes
  */
 const keySize = 32;
 
