@@ -2,11 +2,16 @@
 //@date 19-11-2023
 
 import { expect, describe, it } from 'vitest';
-import type { DatabaseMessages, Message } from './interfaces.mjs';
+import type { Message } from './interfaces.mjs';
 import { Query } from './queries.mjs';
 import { writeFileSync, readFileSync } from 'fs';
 
 describe('the database manages the messages', () => {
+  const emptyMap = new Map();
+
+  const emptyMapAsArray = Array.from(emptyMap.entries());
+
+  const json = JSON.stringify(emptyMapAsArray);
   let file_name = '';
   if (__filename.endsWith('js')) {
     file_name = './database-files/database-test/database-messages-test-js/testChannel.json';
@@ -14,7 +19,7 @@ describe('the database manages the messages', () => {
     file_name = './database-files/database-test/database-messages-test-ts/testChannel.json';
   }
   try {
-    writeFileSync(file_name, '{"messages": [] }');
+    writeFileSync(file_name, json);
   } catch (error) {
     console.log('file does not exist yet');
   }
@@ -30,8 +35,8 @@ describe('the database manages the messages', () => {
     msg.time = '06-11-3023';
   }
   const msg2 = {
-    M_id: msg.M_id + '2',
-    time: '06-11-4023',
+    M_id: 'msg2',
+    time: '06-11-5023',
     sender: 'testSender',
     msg: 'message2',
     channel: 'testChannel',
@@ -63,8 +68,10 @@ describe('the database manages the messages', () => {
     await db.storeMessages(msg.channel, 1);
     expect(await db.getRecentMessages(msg.channel)).toEqual([msg2]);
     const file = readFileSync(file_name, 'utf8');
-    const database = JSON.parse(file) as DatabaseMessages;
-    expect(database.messages).toEqual([msg]);
+    const parsedData = JSON.parse(file) as Array<[number, Message]>;
+    const database = new Map(parsedData);
+
+    expect(Array.from(database.values())).toEqual([msg]);
   });
 
   it('getMesssage: returns message', async () => {
@@ -78,24 +85,33 @@ describe('the database manages the messages', () => {
     await db.storeAllMessages();
     expect(await db.getRecentMessages(msg.channel)).toEqual([]);
     const file = readFileSync(file_name, 'utf8');
-    const database = JSON.parse(file) as DatabaseMessages;
-    expect(database.messages).toEqual([msg, msg2]);
+    const parsedData = JSON.parse(file) as Array<[number, Message]>;
+
+    const database = new Map(parsedData);
+    expect(Array.from(database.values())).toEqual([msg, msg2]);
   });
 
-  it('loadMessagesFrom: returns count messages from database file', async () => {
-    expect(await db.loadMessagesFrom('nonExistent', 1)).toEqual(undefined);
-    expect(await db.loadMessagesFrom(msg.channel, 3)).toEqual([msg, msg2]);
-    expect(await db.loadMessagesFrom(msg.channel, 2)).toEqual([msg, msg2]);
-    expect(await db.loadMessagesFrom(msg.channel, 1)).toEqual([msg2]);
+  it('loadMessagesFrom: returns messages from database file', async () => {
+    const array1 = await db.loadMessagesFrom('nonExistent');
+    const array2 = (await db.loadMessageMapFrom(msg.channel)) as Map<string, Message>;
+    expect(array1?.values()).toEqual(undefined);
+    expect(Array.from(array2.values())).toEqual([msg, msg2]);
   });
 
   it('removeMessage: removes message form buffer/file', async () => {
     expect(await db.removeMessage(msg.M_id, 'nonExistent')).toEqual(false);
+
     expect(await db.removeMessage('nonExistent', msg.channel)).toEqual(false);
+
     expect(await db.removeMessage(msg.M_id, msg.channel)).toEqual(true);
+
     const file = readFileSync(file_name, 'utf8');
-    const database = JSON.parse(file) as DatabaseMessages;
-    expect(database.messages).toEqual([msg2]);
+
+    const parsedData = JSON.parse(file) as Array<[string, Message]>;
+
+    const database = new Map(parsedData);
+
+    expect(Array.from(database.values())).toEqual([msg2]);
     await db.removeMessage(msg2.M_id, msg2.channel);
     await db.removeChannel('testChannel');
   });

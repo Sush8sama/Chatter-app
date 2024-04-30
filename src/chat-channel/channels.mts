@@ -288,7 +288,7 @@ export async function showAllChannelMessages(
   db: Query,
   chatServer: ChatServer,
 ) {
-  const messages = await db.loadMessagesFrom(channel.id, 100);
+  const messages = await db.loadMessagesFrom(channel.id);
   const allMessages: MessageInfo[] = [];
   if (messages !== undefined && messages.length > 0) {
     for (const message of messages) {
