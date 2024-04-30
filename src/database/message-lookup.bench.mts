@@ -1,25 +1,26 @@
 // @author Abtin Mojarad
 // @date 23-04-2024
 
-import { describe, bench, afterAll } from 'vitest';
+import { describe, bench } from 'vitest';
 import type { Message } from './interfaces.mjs';
 import { messageLookupWithDB, messagelookupBtree } from '../message-lookup/message-lookup.mjs';
 import { Query } from './queries.mjs';
 import { MockIWebSocket } from '../protocol/__mock__/ws-mock.mjs';
 import { unlinkSync } from 'node:fs';
+import { BTree } from './b-trees.mjs';
 
 const amountMessages = [10];
 
 const cleanup = () => {
   for (const amount of amountMessages) {
     unlinkSync(
-      './database-files/database-test/index-bench-test/messages/' +
+      './database-files/database-test/Btree-bench-test/messages/' +
         'testBenchIndexingUniform' +
         String(amount) +
         '.json',
     );
     unlinkSync(
-      './database-files/database-test/index-bench-test/messages/' +
+      './database-files/database-test/Btree-bench-test/messages/' +
         'testBenchIndexingRandom' +
         String(amount) +
         '.json',
@@ -29,8 +30,8 @@ const cleanup = () => {
 
 describe('message lookup', async () => {
   const db = new Query(
-    './database-files/database-test/index-bench-test/test1.json',
-    './database-files/database-test/index-bench-test/messages',
+    './database-files/database-test/Btree-bench-test/test1.json',
+    './database-files/database-test/Btree-bench-test/messages',
     '',
   );
 
@@ -59,6 +60,7 @@ describe('message lookup', async () => {
   await db.saveUsersAndChannels();
 
   const ws: MockIWebSocket = new MockIWebSocket('https://test');
+  const btree = new BTree(3);
 
   for (const amount of amountMessages) {
     for (let i = 0; i < amount; i++) {
@@ -75,7 +77,7 @@ describe('message lookup', async () => {
         msg: 'HBD',
         channel: 'testBenchIndexingUniform' + String(amount),
       };
-
+      btree.insert(message);
       await db.addMessage(message);
     }
     await new Promise((r) => setTimeout(r, 50));
