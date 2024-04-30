@@ -13,6 +13,7 @@ import {
   writeFile,
   mkdirSync,
   promises as fsPromises,
+  statSync,
 } from 'fs';
 import { debug, error } from 'console';
 import { sendPurgeNotification } from '../send-mail/send-mail.mjs';
@@ -115,12 +116,11 @@ export class Query {
   }
 
   /**
-   * loads (maximum) count most recent messages from a channel out of the database file and returns them
+   * loads all messages from a channel out of the database file and returns them
    * @param channel
-   * @param count: number of messages, count = -1 returns ALL messages
    * @returns Message[] or undefined if not valid
    */
-  async loadMessagesFrom(channel: ChannelId): Promise<Map<string, Message> | undefined> {
+  async loadMessagesFrom(channel: ChannelId): Promise<Message[] | undefined> {
     await this.storeMessages(channel, 0);
     if (!existsSync(this.database_messages + '/' + channel + '.json')) {
       return undefined;
@@ -142,6 +142,26 @@ export class Query {
     // for (const [key, value] of parsedData.entries()) {
     //   parsedData.set(Number(key), value);
     // }
+    return Array.from(database.values());
+  }
+
+  async loadMessageMapFrom(channel: ChannelId): Promise<Map<string, Message> | undefined> {
+    await this.storeMessages(channel, 0);
+    if (!existsSync(this.database_messages + '/' + channel + '.json')) {
+      return undefined;
+    }
+    if (!this.channels.some((c) => c.id === channel)) {
+      debug('channel does not exist');
+      return undefined;
+    }
+    // Niet op volgorde !!!
+    const data = readFileSync(this.database_messages + '/' + channel + '.json', 'utf-8');
+
+    // console.log('Data: ', data);
+    const parsedData = JSON.parse(data) as Array<[string, Message]>;
+    // console.log('Parsed Data: ', parsedData);
+
+    const database = new Map(parsedData);
     return database;
   }
 
@@ -868,6 +888,13 @@ export class Query {
   getFileSync(id: FileId): Buffer | undefined {
     if (existsSync(this.database_files + '/' + id + '.bin')) {
       return readFileSync(this.database_files + '/' + id + '.bin');
+    }
+    return undefined;
+  }
+
+  getFileCreateDate(id: FileId): Date | undefined {
+    if (existsSync(this.database_files + '/' + id + '.bin')) {
+      return statSync(this.database_files + '/' + id + '.bin').mtime;
     }
     return undefined;
   }

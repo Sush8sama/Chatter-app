@@ -3,10 +3,7 @@
 
 import type { User } from '../database/interfaces.mjs';
 import type { Query } from '../database/queries.mjs';
-import {
-  parseFileSharingObjectFromByteFormat,
-  parseFileSharingStringFromByteFormat,
-} from '../help-functions/file-sharing/file-sharing.mjs';
+import { parseFileSharingObjectFromByteFormat } from '../help-functions/file-sharing/file-sharing.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
@@ -105,11 +102,15 @@ export function viewDownloads(viewDownloadsRequests: View, db: Query, ws: IWebSo
     const channelFileIdsWithNames: [string, string][] = channelFileIds
       .map((fileId) => {
         const buffer = db.getFileSync(fileId);
+        const date = db.getFileCreateDate(fileId);
         let res: [string, string];
-        if (buffer === undefined) {
+        if (buffer === undefined || date === undefined) {
           res = [fileId, ''];
         } else {
-          res = [fileId, parseFileSharingObjectFromByteFormat(buffer).fileName];
+          const fileObject = parseFileSharingObjectFromByteFormat(buffer);
+          const fileInfo =
+            fileObject.fileName + ' - shared on ' + date.toLocaleString('en-BE') + ' by ' + fileObject.from;
+          res = [fileId, fileInfo];
         }
         return res;
       })
@@ -191,7 +192,6 @@ export function viewAllChannels(viewAllChannels: View, db: Query, ws: IWebSocket
 }
 
 export function viewAllUsers(viewAllUsers: View, db: Query, ws: IWebSocket): string[] {
-  console.log(viewAllUsers.user);
   db.loadUsersAndChannels();
   const users = db.users;
   const currList = users

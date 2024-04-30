@@ -4,7 +4,7 @@
 import type { ChatServer } from '../chat-server/chat-server.mjs';
 import type { Query } from '../database/queries.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import type { InviteInfo, InviteResponse } from '../help-functions/type-parsing/protocol-types.mjs';
+import type { InviteInfo, InviteResponse, Notification } from '../help-functions/type-parsing/protocol-types.mjs';
 import type { IWebSocket } from '../protocol/ws-interface.mjs';
 import { joinChannel, type ChannelInfo } from './channels.mjs';
 
@@ -159,18 +159,25 @@ export async function removeInvite(request: InviteInfo, db: Query, ws: IWebSocke
 
 function sendInviteToFriend(request: InviteInfo, db: Query, chatServer: ChatServer) {
   db.loadUsersAndChannels();
-  let message = '';
+  // let message = '';
   if (request.action === 'invite') {
-    message = `'${request.sender}' sent you an invite to join channel '${request.channel}'.`;
+    // message = `'${request.sender}' sent you an invite to join channel '${request.channel}'.`;
+    // const response: InviteResponse = {
+    //   goal: 'inviteFriend',
+    //   message: message,
+    //   isSucces: true,
+    // };
 
-    const response: InviteResponse = {
-      goal: 'inviteFriend',
-      message: message,
-      isSucces: true,
+    const response: Notification = {
+      channel: request.channel,
+      type: 'invite',
+      action: 'inviteFriend',
+      user: request.sender,
     };
+
     const client_ws = chatServer.getUserById(request.receiver);
     if (client_ws !== undefined) {
-      sendData(JSON.stringify(response), 'InviteResponse', client_ws);
+      sendData(JSON.stringify(response), 'Notification', client_ws);
     }
   }
 }

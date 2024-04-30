@@ -1,7 +1,7 @@
 // @author Hanzhe Wang
 // @date 20/11/2023
 
-import type { S } from 'vitest/dist/reporters-5f784f42.js';
+import { BTree } from '../database/b-trees.mjs';
 import type { Message } from '../database/interfaces.mjs';
 import { Query } from '../database/queries.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
@@ -150,7 +150,7 @@ export async function messageLookupWithDBHybrid(
   db: Query,
   ws: IWebSocket,
 ): Promise<Array<Message | undefined>> {
-  const messages = await db.loadMessagesFrom(channelId);
+  const messages = await db.loadMessageMapFrom(channelId);
 
   if (messages === undefined) return []; // means that there are no messages in this channel!
   const messagesWithPrivate: Array<Message> = [];
@@ -190,6 +190,92 @@ export async function messageLookupWithDBHybrid(
   }
 
   const resultArray = await Promise.all(result.map(async (x) => await db.getMessage(x as string, channelId)));
+
+  // let encripted: boolean = false;
+  // if (db.getChannel(channelId)?.isEncrypted) {
+  //   encripted = true;
+  // }
+  const isEncrypted = db.getChannel(channelId)?.isEncrypted === true;
+
+  const filteredArray = resultArray.filter((message) => message);
+  // const lastArray = new Array(filteredArray.length);
+  const lastArray = new Array<string>();
+
+  let i: number = 0;
+  let date;
+  while (i < filteredArray.length) {
+    date = new Date(filteredArray[i]!.time);
+    const string = date.toLocaleString('en-BE', { timeStyle: 'long', dateStyle: 'medium' });
+    const message = filteredArray[i]!;
+    let msg: string;
+    if (isEncrypted && typeof message.msg !== 'string') {
+      const encryptedMsg: string | undefined = message.msg.find(
+        (element: [string, string]) => element[0] === user,
+      )?.[1];
+      if (encryptedMsg === undefined) {
+        i++;
+        continue;
+      }
+      msg = encryptedMsg;
+    } else {
+      msg = message.msg as string;
+    }
+    // lastArray[i] = message.sender + ' ~ ' + string + ' > ' + msg;
+    i++;
+    lastArray.push(message.sender + ' ~ ' + string + ' > ' + msg);
+  }
+  // if (encripted) {
+  //   lastArray = filteredArray.map((message) => message!.sender + ' ~ ' + message!.time + ' > ' + message!.msg[0]![1]);
+  // } else {
+  //   lastArray = filteredArray.map(
+  //     (message) => message!.sender + ' ~ ' + message!.time + ' > ' + (message!.msg as string),
+  //   );
+  // }
+
+  const response: MessageLookupResponse = MessageLookupResponse.parse({
+    array: lastArray,
+    channel: channelId,
+    isEncrypted: isEncrypted,
+  });
+
+  const responsestr = JSON.stringify(response, null);
+  sendData(responsestr, 'MessageLookupResponse', ws);
+  return resultArray;
+}
+
+export async function messagelookupBtree(
+  time: Array<number>,
+  channelId: ChannelId,
+  user: UserId,
+  db: Query,
+  ws: IWebSocket,
+): Promise<Array<Message | undefined>> {
+  const messages = await db.loadMessagesFrom(channelId);
+
+  if (messages === undefined) return []; // means that there are no messages in this channel!
+  const messagesWithPrivate: Array<Message> = [];
+  const order = Math.max(3, Math.ceil(Math.sqrt(messages.length) / 2));
+  const btree = new BTree(order);
+
+  for (const message of messages) {
+    if (checkPrivate(message, user)) messagesWithPrivate.push(message);
+  }
+  if (messagesWithPrivate.length === 0) return [];
+
+  for (const message of messagesWithPrivate) {
+    btree.insert(message);
+  }
+  const timeAsked = new Date(
+    time[0] as number,
+    (time[1] as number) - 1,
+    time[2] as number,
+    time[3] as number,
+    time[4] as number,
+    time[5] as number,
+  );
+
+  const result = btree.search(timeAsked);
+  const resultArray = result;
 
   // let encripted: boolean = false;
   // if (db.getChannel(channelId)?.isEncrypted) {

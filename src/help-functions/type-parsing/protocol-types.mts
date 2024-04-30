@@ -144,6 +144,12 @@ export const MessageResponse = z.object({
 });
 export type MessageResponse = z.infer<typeof MessageResponse>;
 
+export const MessageList = z.object({
+  channel: z.string(),
+  list: z.array(MessageResponse),
+});
+export type MessageList = z.infer<typeof MessageList>;
+
 export const FriendResponse = z.object({
   goal: z.string(),
   message: z.string(),
@@ -173,6 +179,15 @@ export const MessageLookupResponse = z.object({
 
 export type MessageLookupResponse = z.infer<typeof MessageLookupResponse>;
 
+export const Notification = z.object({
+  channel: z.string(),
+  user: z.string(),
+  type: z.string(),
+  action: z.string(),
+  data: z.string().optional(),
+});
+export type Notification = z.infer<typeof Notification>;
+
 export const typeList = [
   'Not_Implemented',
   'Test',
@@ -189,6 +204,7 @@ export const typeList = [
   'LogoutInfo',
   'ChannelResponse',
   'MessageResponse',
+  'MessageList',
   'LoginInfo',
   'MessageLookup',
   'MessageLookupResponse',
@@ -198,4 +214,5 @@ export const typeList = [
   'ViewResponse',
   'InviteInfo',
   'InviteResponse',
+  'Notification',
 ];

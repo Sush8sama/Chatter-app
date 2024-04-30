@@ -1,11 +1,15 @@
 // @author Luna Mei Baeyens
 // @date 2024-02-24
 
-import * as readline from 'readline/promises';
-import { clearScreen, hideCursor, setCursorBottomLeft, setCursorTopLeft } from './ui-commands.mjs';
+import {
+  clearScreen,
+  hideCursor,
+  printOnScreenCoördinate,
+  setCursorBottomLeft,
+  setCursorTopLeft,
+} from './ui-commands.mjs';
 import type { WebSocket } from 'ws';
-import { type Option, createList, type OptionList } from './ui-utils.mjs';
-
+import { type Option, createList, type OptionList, createAsyncReadline, waitForUser } from './ui-utils.mjs';
 import { InviteInfo, InviteResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { channels } from './ui-channels.mjs';
@@ -84,13 +88,16 @@ export async function displayInviteMessage(response: InviteResponse, ws: WebSock
   hideCursor();
   if (!response.isSucces) {
     console.log('\r' + response.message + '\n');
-    const rlPromise = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    });
-    await rlPromise.question('Press enter to go back to the menu\n');
-    rlPromise.close();
+    const rl = createAsyncReadline();
+    let enterPressed = false;
+    let escapePressed = false;
+    printOnScreenCoördinate(0, 3, 'Press enter to go back to the menu\n');
+    hideCursor();
+    while (!enterPressed && !escapePressed) {
+      const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+      enterPressed = newValues[2];
+      escapePressed = newValues[3];
+    }
   }
   if (response.goal === 'invite') {
     handleChannelOptions(response.message, ws);
@@ -106,14 +113,18 @@ export async function displayInviteViewMessage(response: ViewResponse, ws: WebSo
   setCursorTopLeft();
   hideCursor();
   if (response.list.length === 0) {
-    const rlPromise = readline.createInterface({
-      input: process.stdin,
-      output: process.stdout,
-      terminal: true,
-    });
+    clearScreen();
+    const rl = createAsyncReadline();
     console.log('\rYou have no invites.\n');
-    await rlPromise.question('Press enter to go back to the menu\n');
-    rlPromise.close();
+    let enterPressed = false;
+    let escapePressed = false;
+    printOnScreenCoördinate(0, 3, 'Press enter to go back to the menu\n');
+    hideCursor();
+    while (!enterPressed && !escapePressed) {
+      const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+      enterPressed = newValues[2];
+      escapePressed = newValues[3];
+    }
     channels(ws);
   } else {
     inviteRequests(response.list, ws);

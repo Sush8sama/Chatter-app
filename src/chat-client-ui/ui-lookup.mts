@@ -1,24 +1,29 @@
 // @author Luna Mei Baeyens, Hanzhe Wang
 // @date 2024-03-06
-import * as readline from 'readline/promises';
 
 import type { WebSocket } from 'ws';
 import {
   clearScreen,
   hideCursor,
   printOnScreenCoördinate,
-  setCursorTopLeft,
   showCursor,
+  textInColor,
   textWithBackgroundInColor,
 } from './ui-commands.mjs';
-import { handleOpenChannel } from './ui-channels.mjs';
+import { channels, handleOpenChannel } from './ui-channels.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { MessageLookup, MessageLookupResponse } from '../help-functions/type-parsing/protocol-types.mjs';
-import { getUserOpenChannel, getUserPrivateKey } from '../chat-client/chat-client.mjs';
+import { getUserPrivateKey } from '../chat-client/chat-client.mjs';
 import { decryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
-import { createMenu, waitForUser, type Option, getCurrUserInput, resetUserInput } from './ui-utils.mjs';
-import { clear } from 'console';
-// export function lookup(ws: WebSocket) {}
+import {
+  createMenu,
+  waitForUser,
+  type Option,
+  getCurrUserInput,
+  resetUserInput,
+  createReadline,
+  createAsyncReadline,
+} from './ui-utils.mjs';
 
 /**
  * lookup ui implementation.
@@ -28,35 +33,46 @@ export async function lookup(channel: string | undefined, ws: WebSocket, retry: 
   showCursor();
   let currChoiceLR = 0;
   let enterPressed = false;
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  const rl = createReadline();
+  let escapePressed = false;
+
   let timePrompt = '';
 
-  while (!enterPressed) {
+  while (!enterPressed && !escapePressed) {
     clearScreen();
     showLookupScreen(currChoiceLR, retry);
-    const newValues = await waitForUser(ws, rl, 'lookup', currChoiceLR, 0, 1, 0, enterPressed);
-    enterPressed = newValues[2];
+    const newValues = await waitForUser(ws, rl, 'lookup', currChoiceLR, 0, 1, 0, enterPressed, escapePressed, false);
     currChoiceLR = newValues[0];
+    enterPressed = newValues[2];
+    escapePressed = newValues[3];
   }
   timePrompt = getCurrUserInput();
   resetUserInput();
-  rl.close();
 
-  const timePromptSplit = timePrompt.split(' ');
-  if (currChoiceLR === 1 && channel !== undefined) {
-    helpInterface(channel, ws);
-  } else if (timePrompt === '' && channel !== undefined) {
-    handleOpenChannel(channel, ws);
-  } else if (!checkValidityLookup(timePromptSplit.length, timePromptSplit) && channel !== undefined) {
-    clearScreen();
-    void lookup(channel, ws, true);
-  } else if (channel !== undefined) {
-    clearScreen();
-    handleLookupCommand(timePromptSplit, ws, channel);
+  if (escapePressed) {
+    if (channel !== undefined) {
+      handleOpenChannel(channel, ws);
+    } else {
+      channels(ws);
+    }
+  }
+  if (enterPressed) {
+    timePrompt = getCurrUserInput();
+    resetUserInput();
+    rl.close();
+
+    const timePromptSplit = timePrompt.split(' ');
+    if (currChoiceLR === 1 && channel !== undefined) {
+      helpInterface(channel, ws);
+    } else if (timePrompt === '' && channel !== undefined) {
+      handleOpenChannel(channel, ws);
+    } else if (!checkValidityLookup(timePromptSplit.length, timePromptSplit) && channel !== undefined) {
+      clearScreen();
+      void lookup(channel, ws, true);
+    } else if (channel !== undefined) {
+      clearScreen();
+      handleLookupCommand(timePromptSplit, ws, channel);
+    }
   }
 }
 
@@ -105,33 +121,41 @@ export async function displayLookupMessages(parsed: MessageLookupResponse, ws: W
   if (parsed.isEncrypted) {
     const decryptArray = [];
     for (const str of parsed.array) {
-      const strSplit = str.split(' CET > ');
-      if (strSplit[1] !== undefined) {
+      const strSplit = str.split(' > ');
+      let messageStr = '';
+      if (strSplit.length > 2) {
+        messageStr = '';
+        for (const strs of strSplit.splice(0)) {
+          messageStr = messageStr.concat(strs);
+        }
+      } else {
+        messageStr = strSplit[1] as string;
+      }
+      if (messageStr !== undefined) {
         const privateKey = getUserPrivateKey();
         if (privateKey !== undefined) {
-          const messageData = Buffer.from(strSplit[1], 'base64');
+          const messageData = Buffer.from(messageStr, 'base64');
           const decryptedData = decryptData(privateKey, messageData);
           const decryptedMsg = decryptedData.toString('utf-8');
-          decryptArray.push(strSplit[0] + ' CET > ' + decryptedMsg);
+          decryptArray.push(strSplit[0] + ' > ' + decryptedMsg);
         }
       }
     }
     parsed.array = decryptArray;
   }
-  console.log('\x1b[36m', '\rThe message closest to the given time:', '\x1b[0m');
-  console.log(parsed.array[0] + '\n');
-  console.log('\x1b[36m', '\rOther messages close to the given time:', '\x1b[0m');
-  for (const str of parsed.array.slice(1)) {
-    console.log(str);
-  }
-  const rl = readline.createInterface({
-    input: process.stdin,
-    output: process.stdout,
-    terminal: true,
-  });
+  clearScreen();
+  printOnScreenCoördinate(0, 0, textInColor('\rThe message closest to the given time:', 'cyan'));
+  printOnScreenCoördinate(0, 1, parsed.array[0] + '');
+  printOnScreenCoördinate(0, 3, textInColor('\rOther messages close to the given time:', 'cyan'));
 
-  await rl.question('Press enter to go back to the channel\n');
-  rl.close();
+  let i = 0;
+  for (const str of parsed.array.slice(1)) {
+    printOnScreenCoördinate(0, 4 + i, str);
+    i++;
+  }
+  hideCursor();
+
+  await createAsyncReadline().question('\nPress enter to go back to the channel\n');
   handleOpenChannel(parsed.channel, ws);
 }
 
@@ -189,16 +213,48 @@ function showLookupScreen(currChoiceLR: number, retry: boolean) {
   } else {
     showCursor();
   }
+  const message1 = 'The input format should be: "hh:mm:ss dd-mm-yyyy" with the seconds parameter optional';
+  const message2 = 'If no date is given the current date will be chosen.';
+  const messageError = 'Terminal window is too small!';
 
-  if (!retry) {
+  if (process.stdout.columns < message1.length) {
     clearScreen();
+    printOnScreenCoördinate(
+      Math.floor(process.stdout.columns / 2 - messageError.length / 2),
+      Math.floor(process.stdout.rows / 2) + 1,
+      messageError,
+    );
+  } else if (!retry) {
+    clearScreen();
+    printOnScreenCoördinate(
+      Math.floor(process.stdout.columns / 2 - message1.length / 2),
+      Math.floor(process.stdout.rows / 2) + 1,
+      message1,
+    );
+    printOnScreenCoördinate(
+      Math.floor(process.stdout.columns / 2) - message2.length / 2,
+      Math.floor(process.stdout.rows / 2) + 3,
+      message2,
+    );
     printOnScreenCoördinate(0, 0, ' '.repeat(process.stdout.columns));
     printOnScreenCoördinate(process.stdout.columns - length - 2, 0, '| ' + help);
     printOnScreenCoördinate(0, 0, 'Please give a time and date: ' + getCurrUserInput());
   } else {
     clearScreen();
-    printOnScreenCoördinate(0, 2, ' '.repeat(process.stdout.columns));
     printOnScreenCoördinate(0, 0, 'Please use the correct format! refer help if needed ==> ');
+
+    printOnScreenCoördinate(
+      Math.floor(process.stdout.columns / 2 - message1.length / 2),
+      Math.floor(process.stdout.rows / 2) + 1,
+      message1,
+    );
+    printOnScreenCoördinate(
+      Math.floor(process.stdout.columns / 2) - message2.length / 2,
+      Math.floor(process.stdout.rows / 2) + 3,
+      message2,
+    );
+    printOnScreenCoördinate(0, 2, ' '.repeat(process.stdout.columns));
+    printOnScreenCoördinate(0, 0, 'Please use the correct format!');
 
     printOnScreenCoördinate(process.stdout.columns - length - 2, 0, '| ' + help);
     printOnScreenCoördinate(0, 2, 'Please give a time and date in the: ' + getCurrUserInput());
@@ -215,19 +271,3 @@ function helpInterface(channel: string, ws: WebSocket) {
   const escape: Option = { label: 'Exit', action: () => void handleOpenChannel(channel, ws) };
   void createMenu(message, options, escape, ws);
 }
-
-// const today = new Date();
-// console.log(today.getMonth());
-// const date = new Date(2024, 3, 19, 16, 57);
-// console.log(date.getMonth());
-// console.log(date.getFullYear());
-// console.log(date.getDate());
-// console.log(date.toLocaleDateString());
-// console.log(date.toLocaleTimeString());
-// const date2 = new Date('Tue, 19 Mar 2024 15:57:00 GMT');
-// console.log(date2.toLocaleDateString());
-// console.log(date2.getDay());
-// console.log(date2.getMonth());
-
-// console.log(date2.toLocaleTimeString());
-// console.log(date2.toLocaleString('en-BE', { timeStyle: 'long', dateStyle: 'medium' }));
