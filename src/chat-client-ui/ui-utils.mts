@@ -129,6 +129,7 @@ export async function createMenu(title: string, options: Option[], escape: Optio
       escapePressed = newValues[3];
     }
   }
+  rl.close();
 
   showCursor();
   if (currChoiceUD === 0 && !escapePressed) {
@@ -803,14 +804,14 @@ export function waitForUser(
           option === 'dynamic' ||
           option === 'password'
         ) {
-          if (!(option === 'messages' && userInput.length > getMaxMessageLength())) {
+          if (
+            !(option === 'messages' && userInput.length > getMaxMessageLength()) &&
+            !(option === 'password' && userInput.length >= 30)
+          ) {
             userInput += key.sequence;
             lastUserInput = userInput;
           }
-          if (option !== 'password' || userInput.length < 30) {
-            userInput += key.sequence;
-            lastUserInput = userInput;
-          }
+
           if (option === 'dynamic') {
             currChoiceUD = 0;
           }

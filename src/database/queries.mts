@@ -1,5 +1,5 @@
 //@authors Kobe Raspoet, Abtin Mojarad, Yusuf Taskiran
-import path, { resolve } from 'path';
+import path from 'path';
 
 import type { User, Channel, Message, DatabaseClientsChannels } from './interfaces.mjs';
 import type { ChannelId, UserId, MessageId, UserNick, ChannelName, FileId } from '../protocol/proto.mjs';
@@ -15,11 +15,9 @@ import {
   promises as fsPromises,
   statSync,
 } from 'fs';
-import { debug, error } from 'console';
+import { debug } from 'console';
 import { sendPurgeNotification } from '../send-mail/send-mail.mjs';
 import { Locks } from './locks.mjs';
-import { calculateHash } from './index.mjs';
-import type { M } from 'vitest/dist/reporters-5f784f42.js';
 
 //1 year in ms
 const PURGE_TIME = 365 * 24 * 60 * 60 * 1000;
@@ -90,30 +88,31 @@ export class Query {
   //     });
   //   });
   // }
-  // async saveUsersAndChannels(): Promise<boolean> {
-  //   const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
-  //   writeFileSync(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8');
-  //   return Promise.resolve(true);
-  // }
 
   async saveUsersAndChannels(): Promise<boolean> {
-    return new Promise((resolve, reject) => {
-      const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
-      Locks.getLock(this.database_clients_channels)
-        .then((lock) => {
-          writeFile(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8', (err) => {
-            if (err) {
-              lock.releaseLock();
-              reject(err);
-            } else {
-              lock.releaseLock();
-              resolve(true);
-            }
-          });
-        })
-        .catch((error) => reject(error));
-    });
+    const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
+    writeFileSync(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8');
+    return Promise.resolve(true);
   }
+
+  // async saveUsersAndChannels(): Promise<boolean> {
+  //   return new Promise((resolve, reject) => {
+  //     const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
+  //     Locks.getLock(this.database_clients_channels)
+  //       .then((lock) => {
+  //         writeFile(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8', (err) => {
+  //           if (err) {
+  //             lock.releaseLock();
+  //             reject(err);
+  //           } else {
+  //             lock.releaseLock();
+  //             resolve(true);
+  //           }
+  //         });
+  //       })
+  //       .catch((error) => reject(error));
+  //   });
+  // }
 
   /**
    * loads all messages from a channel out of the database file and returns them

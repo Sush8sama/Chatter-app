@@ -28,7 +28,9 @@ let currUsername = '';
 export async function login(ws: WebSocket) {
   clearLine(0);
   printOnScreenCoördinate(0, 0, 'Please give your username and password.\n\n');
-  const username = await createAsyncReadline().question('Username (email): ');
+  const rl = createAsyncReadline();
+  const username = await rl.question('Username (email): ');
+  rl.close();
   currUsername = username;
   getSalt(username, ws); //continues the login process
 }
@@ -52,17 +54,17 @@ export async function continueLogin(username: string, salt: string, ws: WebSocke
     if (password.length !== 0) {
       printOnScreenCoördinate(bottomLen + 1, 3 + messageLines, '*'.repeat(password.length));
     }
-    const newValues = await waitForUser(ws, rl, 'dynamic', 0, 0, 0, 0, enterPressed, false);
+    const newValues = await waitForUser(ws, rl, 'password', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
     password = newValues[5];
   }
+  rl.close();
   enterPressed = false;
   const hash = fastHash(password.concat(salt));
   const login: Login = {
     username: username,
     password: hash,
   };
-  rl.close();
 
   const symmetricKey = generateSymmetricKeyFromPasswordAndUserId(password, username);
   setUserSymmetricKey(symmetricKey);
@@ -208,7 +210,7 @@ async function askPassword(
     while (!enterPressed) {
       setCursorTopLeft();
       console.log('Passwords was to short, it must contain at least 8 characters!\nPress enter to try again!');
-      const newValues = await waitForUser(ws, rlShort, 'dynamic', 0, 0, 0, 0, enterPressed, false);
+      const newValues = await waitForUser(ws, rlShort, 'password', 0, 0, 0, 0, enterPressed, false);
       enterPressed = newValues[2];
     }
     password = await askPassword(ws);
@@ -224,7 +226,7 @@ async function askPassword(
       console.log(
         'Passwords has to contain one of these special characters (?!@#$%^&*), a capital and a number.\nPress enter to try again!',
       );
-      const newValues = await waitForUser(ws, rlSpecial, 'dynamic', 0, 0, 0, 0, enterPressed, false);
+      const newValues = await waitForUser(ws, rlSpecial, 'password', 0, 0, 0, 0, enterPressed, false);
       enterPressed = newValues[2];
     }
     password = await askPassword(ws);
@@ -238,7 +240,7 @@ async function askPassword(
     if (repeat.length !== 0) {
       printOnScreenCoördinate(18, 6 + messageLines, '*'.repeat(repeat.length));
     }
-    const newValues = await waitForUser(ws, rl2, 'dynamic', 0, 0, 0, 0, enterPressed, false);
+    const newValues = await waitForUser(ws, rl2, 'password', 0, 0, 0, 0, enterPressed, false);
     enterPressed = newValues[2];
     repeat = newValues[5];
   }
@@ -250,7 +252,7 @@ async function askPassword(
     while (!enterPressed) {
       setCursorTopLeft();
       console.log('Passwords did not match, press enter to try again!');
-      const newValues = await waitForUser(ws, rl3, 'dynamic', 0, 0, 0, 0, enterPressed, false);
+      const newValues = await waitForUser(ws, rl3, 'password', 0, 0, 0, 0, enterPressed, false);
       enterPressed = newValues[2];
     }
     repeat = await askPassword(ws);
