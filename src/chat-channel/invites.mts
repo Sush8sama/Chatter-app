@@ -64,7 +64,10 @@ export async function acceptInvite(request: InviteInfo, db: Query, ws: IWebSocke
   let response: InviteResponse;
   const sender = db.getUser(request.sender);
   if (sender !== undefined) {
-    const channel = sender.invites.filter((invite) => invite.channel === request.channel)[0];
+    let channel = sender.invites.filter((invite) => invite.channel === request.channel)[0];
+    if (channel === undefined) {
+      channel = sender.invites.filter((invite) => invite.channel === request.channel + 'InviteOnly'.repeat(3))[0];
+    }
     if (channel !== undefined) {
       request.receiver = channel.user;
     }

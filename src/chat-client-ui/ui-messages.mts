@@ -476,7 +476,7 @@ export function handleChannelOptions(channel: string, ws: WebSocket) {
     { label: ' Download file ', action: () => viewDownloadedFiles(channel, ws) },
     { label: ' Lookup ', action: () => void lookup(channel, ws, false) },
   ];
-  if (channel.length <= 20) {
+  if (channel.length <= 20 || channel.endsWith('InviteOnly')) {
     options.push({ label: ' View users ', action: () => handleViewUsers(channel, ws) });
     options.push({ label: ' Invite ', action: () => getChannelFriend(channel, ws) });
     options.push({ label: ' Help ', action: () => void help(channel, 'channelOptions', ws) });
