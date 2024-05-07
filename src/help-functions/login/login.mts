@@ -216,6 +216,19 @@ async function askPassword(
     password = await askPassword(ws);
     return password;
   }
+  if (password.includes(' ')) {
+    clearScreen();
+    let enterPressed = false;
+    const rlSpace = createReadline();
+    while (!enterPressed) {
+      setCursorTopLeft();
+      console.log('Passwords cannot contain spaces!\nPress enter to try again!');
+      const newValues = await waitForUser(ws, rlSpace, 'password', 0, 0, 0, 0, enterPressed, false);
+      enterPressed = newValues[2];
+    }
+    password = await askPassword(ws);
+    return password;
+  }
   const passwordRegex = /^(?=.*[A-Z])(?=.*[?!@#$%^&*])(?=.*[0-9]).+$/;
   if (!passwordRegex.test(password)) {
     clearScreen();
