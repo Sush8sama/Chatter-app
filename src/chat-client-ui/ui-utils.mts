@@ -1,11 +1,10 @@
 // @author Luna Mei Baeyens
 // @date 2024-02-21
-// TODO: rename file to ui_utils.mts
 
 import * as readline from 'readline';
 import * as readlinePromise from 'readline/promises';
 import type { WebSocket } from 'ws';
-import { PossiblePositions, handleTypedMessage, maxMessageLength } from './ui-messages.mjs';
+import { PossiblePositions, getMaxMessageLength, handleTypedMessage } from './ui-messages.mjs';
 import {
   hideCursor,
   showCursor,
@@ -263,7 +262,7 @@ export async function createList(
     enterPressed = newValues[2];
     escapePressed = newValues[3];
   }
-  setCurrentPage('');
+  setCurrentPage(possiblePages.MENU);
   if (
     (currChoiceUD === list.length && options.length === 0) ||
     (currChoiceUD === list.length + 1 && options.length !== 0) ||
@@ -799,16 +798,22 @@ export function waitForUser(
         lastUserInput = userInput;
       } else if (key.sequence !== undefined && isPrintableASCII(key.sequence)) {
         if (
-          (option === 'messages' && userInput.length <= maxMessageLength) ||
+          (option === 'messages' && userInput.length <= getMaxMessageLength()) ||
           option === undefined ||
           option === 'dynamic' ||
           option === 'password'
         ) {
-          if (option !== 'password' || userInput.length < 30) userInput += key.sequence;
-          lastUserInput = userInput;
-        }
-        if (option === 'dynamic') {
-          currChoiceUD = 0;
+          if (!(option === 'messages' && userInput.length > getMaxMessageLength())) {
+            userInput += key.sequence;
+            lastUserInput = userInput;
+          }
+          if (option !== 'password' || userInput.length < 30) {
+            userInput += key.sequence;
+            lastUserInput = userInput;
+          }
+          if (option === 'dynamic') {
+            currChoiceUD = 0;
+          }
         }
         if (option === 'lookup' && currChoiceLR === 0) {
           userInput += key.sequence;
@@ -867,12 +872,19 @@ export function resetUserInput() {
   userInput = '';
 }
 
-let currentPage = '';
+let currentPage: possiblePages;
 
-export function getCurrentPage(): string {
+export function getCurrentPage(): possiblePages {
   return currentPage;
 }
 
-export function setCurrentPage(page: string) {
+export enum possiblePages {
+  MENU,
+  CHANNELS,
+  FRIENDS,
+  OPENCHANNEL,
+}
+
+export function setCurrentPage(page: possiblePages) {
   currentPage = page;
 }

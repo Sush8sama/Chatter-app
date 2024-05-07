@@ -2,6 +2,7 @@ import WebSocket from 'ws';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
 import { clearScreen, setCursorTopLeft, showCursor } from '../chat-client-ui/ui-commands.mjs';
 import { menu } from '../chat-client-ui/ui-menu.mjs';
+import { clearAllMessages } from '../chat-client-ui/ui-messages.mjs';
 
 let userOpenChannel: string | undefined;
 let channelUserPublicKeys: Map<string, string> = new Map();
@@ -9,6 +10,7 @@ let userPrivateKey: string | undefined;
 let userSymmetricKey: Buffer | undefined;
 
 export function setUserOpenChannel(channel: string | undefined) {
+  clearAllMessages();
   userOpenChannel = channel;
 }
 

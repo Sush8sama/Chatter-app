@@ -52,12 +52,27 @@ import { getChannelFriend } from './ui-invites.mjs';
 import { displayNotification, notifications } from './ui-notifications.mjs';
 import { help } from './ui-help.mjs';
 import { getUsername } from '../help-functions/login/login.mjs';
+import { viewAllFriends } from './ui-friends.mjs';
 
 let enterPressed = false;
 let currChoiceUD = 2;
-export const maxLength = Math.floor(process.stdout.columns / 5);
-export const maxMessageLength =
-  process.stdout.columns - maxLength - (getUserOpenChannel() === undefined ? 7 : getUserOpenChannel()!.length) - 6;
+
+const allMessages: MessageResponse[] = [];
+
+export function clearAllMessages() {
+  while (allMessages.length !== 0) {
+    allMessages.pop();
+  }
+}
+
+export function getMaxMessageLength(): number {
+  return (
+    process.stdout.columns -
+    Math.floor(process.stdout.columns / 5) -
+    (getUserOpenChannel() === undefined ? 9 : getUserOpenChannel()!.length) -
+    8
+  );
+}
 
 export enum PossiblePositions {
   TITLE,
@@ -87,16 +102,18 @@ async function sendNewUserMessages(ws: WebSocket) {
   let currChoiceLR = 0;
   let isOverview = false;
   let currScreen: PossiblePositions = PossiblePositions.TYPING;
+  const actionChannel = getUserOpenChannel();
   const rl = createReadline();
 
   let channel = getUserOpenChannel();
   if (channel !== undefined) {
+    const length = channel.length;
     if (channel.length > 20) {
       const tmp = channel.split('privateprivateprivate')[0];
       if (tmp !== undefined) {
         const tmp2 = tmp.split(getUsername())[0];
         if (tmp2 !== undefined && tmp2 !== '') {
-          channel = tmp2 + '$privateprivateprivate';
+          channel = tmp2;
         } else {
           const tmp3 = tmp.split(getUsername())[1];
           if (tmp3 !== undefined && tmp3 !== '') {
@@ -106,7 +123,7 @@ async function sendNewUserMessages(ws: WebSocket) {
       }
     }
     while (!enterPressed) {
-      printScreenWithOptions(currScreen, currChoiceLR, currChoiceUD, channel, isOverview);
+      printScreenWithOptions(currScreen, currChoiceLR, currChoiceUD, channel, length, isOverview);
       const newValues = await waitForUser(
         ws,
         rl,
@@ -159,14 +176,18 @@ async function sendNewUserMessages(ws: WebSocket) {
     if (currScreen === PossiblePositions.TITLE) {
       rl.close();
       setUserOpenChannel(undefined);
-      channels(ws);
+      if (length <= 20) {
+        channels(ws);
+      } else {
+        viewAllFriends(ws);
+      }
     } else if (currScreen === PossiblePositions.OPTIONS) {
       rl.close();
       setUserOpenChannel(undefined);
       clearScreen();
-      let action: () => void = () => channels(ws);
-      if (channel !== undefined) {
-        action = () => handleOpenChannel(channel!, ws);
+      let action: () => void = () => (length <= 20 ? channels(ws) : viewAllFriends(ws));
+      if (actionChannel !== undefined) {
+        action = () => handleOpenChannel(actionChannel, ws);
       }
       if (channel !== undefined) {
         switch (currChoiceUD) {
@@ -180,26 +201,26 @@ async function sendNewUserMessages(ws: WebSocket) {
             void lookup(channel, ws, false);
             break;
           case 3:
-            if (channel.length <= 20) {
+            if (length <= 20) {
               handleViewUsers(channel, ws);
             } else {
               notifications(ws, action);
             }
             break;
           case 4:
-            if (channel.length <= 20) {
+            if (length <= 20) {
               getChannelFriend(channel, ws);
             } else {
               void help(channel, 'privateChannelOptions', ws);
             }
             break;
           case 5:
-            if (channel.length <= 20) {
+            if (length <= 20) {
               notifications(ws, action);
             }
             break;
           case 6:
-            if (channel.length <= 20) {
+            if (length <= 20) {
               void help(channel, 'channelOptions', ws);
             }
             break;
@@ -215,14 +236,16 @@ function printScreenWithOptions(
   currChoiceLR: number,
   currChoiceUD: number,
   channel: string,
+  length: number,
   isOverview: boolean,
 ) {
   setCursorTopLeft();
-  clearLine(3);
+  clearScreen();
+
   printBorder(
     0,
     1,
-    process.stdout.columns - maxLength,
+    process.stdout.columns - Math.floor(process.stdout.columns / 5),
     3,
     isOverview
       ? currChoiceLR === 0
@@ -235,16 +258,16 @@ function printScreenWithOptions(
       : 'white',
   );
   printBorder(
-    process.stdout.columns - maxLength + 1,
+    process.stdout.columns - Math.floor(process.stdout.columns / 5) + 1,
     1,
-    maxLength,
+    Math.floor(process.stdout.columns / 5),
     process.stdout.rows,
     isOverview ? (currChoiceLR === 1 ? 'magenta' : 'white') : current === PossiblePositions.OPTIONS ? 'green' : 'white',
   );
   printBorder(
     0,
     4,
-    process.stdout.columns - maxLength,
+    process.stdout.columns - Math.floor(process.stdout.columns / 5),
     process.stdout.rows - 6,
     isOverview
       ? currChoiceLR === 0
@@ -259,7 +282,7 @@ function printScreenWithOptions(
   printBorder(
     0,
     process.stdout.rows - 2,
-    process.stdout.columns - maxLength,
+    process.stdout.columns - Math.floor(process.stdout.columns / 5),
     3,
     isOverview
       ? currChoiceLR === 0
@@ -272,12 +295,10 @@ function printScreenWithOptions(
       : 'white',
   );
   printOnScreenCoördinate(
-    Math.floor((process.stdout.columns - maxLength) / 2) -
-      Math.floor((7 + channel.length <= 20 ? channel.length : channel.split('$privateprivateprivate')[0]!.length) / 2),
+    Math.floor((process.stdout.columns - Math.floor(process.stdout.columns / 5)) / 2) -
+      Math.floor((7 + length <= 20 ? length : channel.length) / 2),
     2,
-    getBoldMessage(
-      channel.length <= 20 ? 'CHANNEL: ' + channel : 'FRIEND: ' + channel.split('$privateprivateprivate')[0],
-    ),
+    getBoldMessage(length <= 20 ? 'CHANNEL: ' + channel : 'FRIEND: ' + channel),
   );
   printOnScreenCoördinate(
     2,
@@ -285,16 +306,20 @@ function printScreenWithOptions(
     current === PossiblePositions.TITLE && !isOverview ? textWithBackgroundInColor(' < Back ', 'grey') : ' < Back ',
   );
 
-  printOnScreenCoördinate(process.stdout.columns - Math.floor(maxLength / 2) - 4, 2, getBoldMessage('OPTIONS:'));
+  printOnScreenCoördinate(
+    process.stdout.columns - Math.floor(Math.floor(process.stdout.columns / 5) / 2) - 4,
+    2,
+    getBoldMessage('OPTIONS:'),
+  );
   const list = [' Send file ', ' Download file ', ' Message lookup '];
-  if (channel.length <= 20) {
+  if (length <= 20) {
     list.push(' View users ', ' Invite ');
   }
   list.push(' Notifications ', ' Help ');
   let i = 0;
   for (const item of list) {
     printOnScreenCoördinate(
-      process.stdout.columns - maxLength + 3,
+      process.stdout.columns - Math.floor(process.stdout.columns / 5) + 3,
       4 + i,
       '-> ' +
         (!isOverview && current === PossiblePositions.OPTIONS && currChoiceUD === list.indexOf(item)
@@ -303,17 +328,22 @@ function printScreenWithOptions(
     );
     i += 2;
   }
-  printOnScreenCoördinate(3, process.stdout.rows - 1, ' '.repeat(process.stdout.columns - maxLength - 3));
+  displayMessageList({ list: allMessages, channel: channel }, false);
+  printOnScreenCoördinate(
+    3,
+    process.stdout.rows - 1,
+    ' '.repeat(process.stdout.columns - Math.floor(process.stdout.columns / 5) - 3),
+  );
   if (getCurrUserInput() === '') {
     const row = getItalicMessage(
       textInColor('Press escape to switch between windows and press escape twice to close channel.', 'grey'),
     );
-    printOnScreenCoördinate(printUserOpenChannel().length + 3, process.stdout.rows - 1, row);
+    printOnScreenCoördinate((length <= 20 ? channel.length : 2) + 6, process.stdout.rows - 1, row);
   }
   printOnScreenCoördinate(
     2,
     process.stdout.rows - 1,
-    ` ${getBoldMessage((channel.length <= 20 ? channel + ' ' : '') + '>')} ${getCurrUserInput()}`,
+    ` ${getBoldMessage((length <= 20 ? channel + ' ' : '') + '>')} ${getCurrUserInput()}`,
   );
   if (current !== PossiblePositions.TYPING) {
     hideCursor();
@@ -411,12 +441,22 @@ export function displayMessages(parsed: MessageResponse, ws: WebSocket) {
   }
 }
 
-export function displayMessageList(messageList: MessageList) {
+export function displayMessageList(messageList: MessageList, needsUpdating: boolean) {
   const xStart = 3;
   const yStart = process.stdout.rows - 4;
-  const availableRows = Math.floor((process.stdout.rows - 4) / 2) - 2;
+  const availableRows = Math.floor((process.stdout.rows - 4) / 2) - 1;
+  if (needsUpdating) {
+    if (allMessages.length === 0) {
+      messageList.list.forEach((message) => allMessages.push(message));
+    } else {
+      const lastMessage = messageList.list.pop();
+      if (lastMessage !== undefined) {
+        allMessages.push(lastMessage);
+      }
+    }
+  }
 
-  const list = messageList.list.slice(-availableRows);
+  const list = allMessages.slice(-availableRows);
 
   // // Display the messages
   // console.log('Displaying messages:');
@@ -442,23 +482,31 @@ export function displayMessageList(messageList: MessageList) {
         printOnScreenCoördinate(0, 0, 'Error: no private key found.');
       }
     }
-    printOnScreenCoördinate(3, yStart - 2 * i, ' '.repeat(process.stdout.columns - maxLength - 3));
+    printOnScreenCoördinate(
+      3,
+      yStart - 2 * i,
+      ' '.repeat(process.stdout.columns - Math.floor(process.stdout.columns / 5) - 3),
+    );
     printOnScreenCoördinate(xStart, yStart - 2 * i, getBoldMessage(item.sender) + ' ' + message);
     i++;
   }
-  if (getCurrUserInput() === '') {
-    const row = getItalicMessage(
-      textInColor('Press escape to switch between windows and press escape twice to close channel.', 'grey'),
-    );
-    printOnScreenCoördinate(printUserOpenChannel().length + 3, process.stdout.rows - 1, row);
-  }
-  printOnScreenCoördinate(
-    2,
-    process.stdout.rows - 1,
-    ` ${getBoldMessage(
-      (messageList.channel.length <= 20 ? messageList.channel + ' ' : '') + '>',
-    )} ${getCurrUserInput()}`,
-  );
+  // if (getCurrUserInput() === '') {
+  //   const row = getItalicMessage(
+  //     textInColor('Press escape to switch between windows and press escape twice to close channel.', 'grey'),
+  //   );
+  //   printOnScreenCoördinate(
+  //     (messageList.channel.length <= 20 ? messageList.channel.length : 2) + 6,
+  //     process.stdout.rows - 1,
+  //     row,
+  //   );
+  // }
+  // printOnScreenCoördinate(
+  //   2,
+  //   process.stdout.rows - 1,
+  //   ` ${getBoldMessage(
+  //     (messageList.channel.length <= 20 ? messageList.channel + ' ' : '') + '>',
+  //   )} ${getCurrUserInput()}`,
+  // );
 
   showCursor();
 }

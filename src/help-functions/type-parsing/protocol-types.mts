@@ -141,6 +141,7 @@ export const MessageResponse = z.object({
   channel: z.string(),
   message: z.string(),
   isEncrypted: z.boolean().optional(),
+  time: z.string(),
 });
 export type MessageResponse = z.infer<typeof MessageResponse>;
 

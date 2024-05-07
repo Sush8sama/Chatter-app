@@ -154,6 +154,7 @@ export function sendToPrivateUserInChannel(message: MessageInfo, db: Query, chat
     sender: color + nickname + ' (private):' + white,
     channel: message.channel,
     message: '',
+    time: message.time,
   };
   let sendTo: string[];
   if (message.sender === message.to) {

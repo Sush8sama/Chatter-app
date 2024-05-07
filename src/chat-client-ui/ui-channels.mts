@@ -10,12 +10,12 @@ import {
   createAsyncReadline,
   createDynamicList,
   createList,
+  possiblePages,
   setCurrentPage,
   waitForUser,
   type Option,
   type OptionList,
 } from './ui-utils.mjs';
-import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import {
   addPublicKeys,
   flushPublicKeys,
@@ -258,7 +258,7 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
       viewAllFriends(ws);
     }
   } else if (response.goal === 'open' && response.isSucces) {
-    setCurrentPage('messages');
+    setCurrentPage(possiblePages.OPENCHANNEL);
     if (response.message !== undefined) {
       setUserOpenChannel(response.message);
       flushPublicKeys();
@@ -268,7 +268,6 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
         addPublicKeys(publicKeys);
       }
     }
-    process.stdout.write(printUserOpenChannel());
     void sendMessages(ws);
   } else if (response.goal === 'join' || response.goal === 'leave') {
     const channel = getUserOpenChannel();

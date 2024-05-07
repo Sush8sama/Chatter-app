@@ -28,7 +28,6 @@ import { createSeparateFiles, createTestDb, deleteTestDb } from '../../database/
 import type { User } from '../../database/interfaces.mjs';
 import { setUserOpenChannel } from '../../chat-client/chat-client.mjs';
 import { getBoldMessage } from '../../chat-client-ui/ui-commands.mjs';
-import { maxLength } from '../../chat-client-ui/ui-messages.mjs';
 
 let username: string;
 if (__filename.endsWith('.mjs')) {
@@ -286,7 +285,9 @@ describe('Case tests', () => {
     }).not.toThrow();
     parseMessageFromServer(messageResponseBytes, ws);
     expect(consoleSpy).toHaveBeenCalledWith(
-      `You have a new message in channel '${messageResponse.channel}'.`.padEnd(process.stdout.columns - maxLength - 3),
+      `You have a new message in channel '${messageResponse.channel}'.`.padEnd(
+        process.stdout.columns - Math.floor(process.stdout.columns / 5) - 3,
+      ),
     );
   });
   it('throws error when no case is found', async () => {

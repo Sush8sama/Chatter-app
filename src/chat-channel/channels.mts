@@ -373,6 +373,7 @@ function sendOpenChannelMessages(
       sender: currSender,
       channel: message.channel,
       message: '',
+      time: message.time,
     };
     if (typeof message.msg === 'string') {
       // not encrypted

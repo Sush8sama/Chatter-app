@@ -18,7 +18,6 @@ import { viewAllInvites } from './ui-invites.mjs';
 import { handleOpenChannel } from './ui-channels.mjs';
 import { viewAllRequests } from './ui-friends.mjs';
 import { getUsername } from '../help-functions/login/login.mjs';
-import { maxLength } from './ui-messages.mjs';
 
 export interface StoredNotification {
   message: string;
@@ -80,23 +79,27 @@ export function displayNotification(response: Notification, ws: WebSocket) {
     let message = '';
     if (getUserOpenChannel() === response.channel) {
       message = getMessage(response.user, response.channel, response.action).padEnd(
-        process.stdout.columns - maxLength - 3,
+        process.stdout.columns - Math.floor(process.stdout.columns / 5) - 3,
       );
     } else if (getUserOpenChannel() !== response.channel) {
       if (response.type === 'invite' || response.type === 'friends') {
         message = getMessage(response.user, response.channel, response.action).padEnd(
-          process.stdout.columns - maxLength - 3,
+          process.stdout.columns - Math.floor(process.stdout.columns / 5) - 3,
         );
       } else if (response.channel.length > 20) {
         const tmp = response.channel; //.split('$')[0];
         if (tmp !== undefined) {
-          message = `You have a new message from '${tmp}'.`.padEnd(process.stdout.columns - maxLength - 3);
+          message = `You have a new message from '${tmp}'.`.padEnd(
+            process.stdout.columns - Math.floor(process.stdout.columns / 5) - 3,
+          );
         } else {
-          message = `You have a new message from '${response.user}'.`.padEnd(process.stdout.columns - maxLength - 3);
+          message = `You have a new message from '${response.user}'.`.padEnd(
+            process.stdout.columns - Math.floor(process.stdout.columns / 5) - 3,
+          );
         }
       } else if (response.channel.length <= 20) {
         message = `You have a new message in channel '${response.channel}'.`.padEnd(
-          process.stdout.columns - maxLength - 3,
+          process.stdout.columns - Math.floor(process.stdout.columns / 5) - 3,
         );
       }
     }

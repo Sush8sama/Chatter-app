@@ -11,6 +11,7 @@ import {
   createAsyncReadline,
   setCurrentPage,
   waitForUser,
+  possiblePages,
 } from './ui-utils.mjs';
 import { menu } from './ui-menu.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
@@ -21,7 +22,7 @@ import { help } from './ui-help.mjs';
  * friends menu
  */
 export function friends(list: string[], ws: WebSocket) {
-  setCurrentPage('friendsMenu');
+  setCurrentPage(possiblePages.FRIENDS);
   const msg = 'FRIENDS MENU';
   const emptyListMsg = 'You have no friends.';
   const optionsList: OptionList[] = [
