@@ -89,7 +89,7 @@ export class Query {
   //   });
   // }
 
-  async saveUsersAndChannels(): Promise<boolean> {
+  saveUsersAndChannels(): Promise<boolean> {
     const data: DatabaseClientsChannels = { clients: this.users, channels: this.channels };
     writeFileSync(this.database_clients_channels, JSON.stringify(data, null, 2), 'utf8');
     return Promise.resolve(true);

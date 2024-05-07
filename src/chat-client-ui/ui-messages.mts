@@ -515,7 +515,7 @@ export function displayMessageList(messageList: MessageList, needsUpdating: bool
  * channel options menu
  */
 export function handleChannelOptions(channel: string, ws: WebSocket) {
-  const action: () => void = () => handleChannelOptions(channel, ws);
+  const action: () => void = () => handleOpenChannel(channel, ws);
   const message = `Do you want to send or download files${channel.length > 20 ? ' or' : ','} lookup messages${
     channel.length > 20 ? '?' : ', view users or invite a friend?'
   }`;

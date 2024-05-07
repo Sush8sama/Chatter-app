@@ -12,8 +12,7 @@ import type { WebSocket } from 'ws';
 import { type Option, createList, type OptionList, createAsyncReadline, waitForUser } from './ui-utils.mjs';
 import { InviteInfo, InviteResponse, View, ViewResponse } from '../help-functions/type-parsing/protocol-types.mjs';
 import { sendData } from '../help-functions/type-parsing/data-parser.mjs';
-import { channels } from './ui-channels.mjs';
-import { handleChannelOptions } from './ui-messages.mjs';
+import { channels, handleOpenChannel } from './ui-channels.mjs';
 
 /**
  * asks server for all the channels and friends a user has joined
@@ -37,7 +36,7 @@ export function inviteFriendUI(channel: string, list: string[], ws: WebSocket) {
     { label: ' Invite ', action: (friend: string) => sendNewInvite(channel, friend, ws) },
   ];
   const options: Option[] = [];
-  const escape: Option = { label: 'Back to menu', action: () => handleChannelOptions(channel, ws) };
+  const escape: Option = { label: 'Back to menu', action: () => handleOpenChannel(channel, ws) };
 
   void createList(
     message,
@@ -100,7 +99,7 @@ export async function displayInviteMessage(response: InviteResponse, ws: WebSock
     }
   }
   if (response.goal === 'invite') {
-    handleChannelOptions(response.message, ws);
+    handleOpenChannel(response.message, ws);
   } else {
     viewAllInvites(ws);
   }
