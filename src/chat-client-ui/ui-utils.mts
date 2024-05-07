@@ -807,16 +807,17 @@ export function waitForUser(
             userInput += key.sequence;
             lastUserInput = userInput;
           }
-          if (option !== 'password' || userInput.length < 30) { 
+          if (option !== 'password' || userInput.length < 30) {
             userInput += key.sequence;
             lastUserInput = userInput;
           }
           if (option === 'dynamic') {
             currChoiceUD = 0;
           }
-          if (option === 'lookup' && currChoiceLR === 0) {
-            userInput += key.sequence;
-          }
+        }
+        if (option === 'lookup' && currChoiceLR === 0) {
+          userInput += key.sequence;
+        }
       }
       resolve([currChoiceLR, currChoiceUD, enterPressed, escapePressed, isOverview, lastUserInput]);
     });
