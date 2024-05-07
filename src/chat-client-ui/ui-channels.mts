@@ -145,7 +145,7 @@ export async function handleCreateChannel(ws: WebSocket) {
         const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
         enterPressed = newValues[2];
         escapePressed = newValues[3];
-        isInviteOnly = newValues[4];
+        isInviteOnly = newValues[5];
       }
       if (escapePressed) {
         channels(ws);
