@@ -16,7 +16,7 @@ export function viewChannels(viewChannel: View, db: Query, ws: IWebSocket): stri
   db.loadUsersAndChannels();
   const user: User | undefined = db.getUser(viewChannel.user);
   if (user !== undefined) {
-    const channels = user.channels.filter((channel) => channel.length <= 20);
+    const channels = user.channels.filter((channel) => channel.length <= 20 || channel.endsWith('InviteOnly'));
 
     const response: ViewResponse = ViewResponse.parse({
       view: 'channels',

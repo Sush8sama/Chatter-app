@@ -30,7 +30,13 @@ interface OpenedChannel {
  * Creates a new channel.
  * Takes ChannelInfo, database and IWebSocket of user who creates channel as input.
  */
-export async function createChannel(channel: ChannelInfo, db: Query, ws: IWebSocket, isEncrypted: boolean = false) {
+export async function createChannel(
+  channel: ChannelInfo,
+  db: Query,
+  ws: IWebSocket,
+  isEncrypted: boolean = false,
+  isInviteOnly: boolean = false,
+) {
   db.loadUsersAndChannels();
   const response: ChannelResponse = {
     goal: 'create',
@@ -40,17 +46,31 @@ export async function createChannel(channel: ChannelInfo, db: Query, ws: IWebSoc
   const oldChannel = db.getChannel(channel.channelID);
   if (oldChannel === undefined) {
     if (channel.channelName.length <= 20) {
-      const newChannel: Channel = {
-        name: channel.channelName,
-        id: channel.channelID,
-        users: [channel.user],
-        messages: [],
-        files: [],
-        isEncrypted: isEncrypted, // TODO: remove if false?
-      };
-      db.addChannel(newChannel);
-      response.message = channel.channelName;
-      response.isSucces = true;
+      if (isInviteOnly) {
+        const newChannel: Channel = {
+          name: channel.channelName + 'InviteOnly'.repeat(3),
+          id: channel.channelID,
+          users: [channel.user],
+          messages: [],
+          files: [],
+          isEncrypted: isEncrypted, // TODO: remove if false?
+        };
+        db.addChannel(newChannel);
+        response.message = channel.channelName;
+        response.isSucces = true;
+      } else {
+        const newChannel: Channel = {
+          name: channel.channelName,
+          id: channel.channelID,
+          users: [channel.user],
+          messages: [],
+          files: [],
+          isEncrypted: isEncrypted, // TODO: remove if false?
+        };
+        db.addChannel(newChannel);
+        response.message = channel.channelName;
+        response.isSucces = true;
+      }
     } else {
       response.message =
         `Failed to create channel '` +
@@ -288,7 +308,7 @@ export async function showAllChannelMessages(
   db: Query,
   chatServer: ChatServer,
 ) {
-  const messages = await db.loadMessagesFrom(channel.id, 10000);
+  const messages = await db.loadMessagesFrom(channel.id);
   const allMessages: MessageInfo[] = [];
   if (messages !== undefined && messages.length > 0) {
     for (const message of messages) {

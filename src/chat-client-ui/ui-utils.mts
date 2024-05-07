@@ -800,19 +800,23 @@ export function waitForUser(
         if (
           (option === 'messages' && userInput.length <= getMaxMessageLength()) ||
           option === undefined ||
-          option === 'dynamic'
+          option === 'dynamic' ||
+          option === 'password'
         ) {
           if (!(option === 'messages' && userInput.length > getMaxMessageLength())) {
             userInput += key.sequence;
             lastUserInput = userInput;
           }
-        }
-        if (option === 'dynamic') {
-          currChoiceUD = 0;
-        }
-        if (option === 'lookup' && currChoiceLR === 0) {
-          userInput += key.sequence;
-        }
+          if (option !== 'password' || userInput.length < 30) { 
+            userInput += key.sequence;
+            lastUserInput = userInput;
+          }
+          if (option === 'dynamic') {
+            currChoiceUD = 0;
+          }
+          if (option === 'lookup' && currChoiceLR === 0) {
+            userInput += key.sequence;
+          }
       }
       resolve([currChoiceLR, currChoiceUD, enterPressed, escapePressed, isOverview, lastUserInput]);
     });

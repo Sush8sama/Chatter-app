@@ -1,4 +1,28 @@
 {
-  "clients": [],
-  "channels": []
+  "clients": [
+    {
+      "user": "user1",
+      "username": "user1",
+      "hashed_pass": "paswoord",
+      "salt": "salt",
+      "channels": [
+        "channelID"
+      ],
+      "friends": [],
+      "friend_requests": [],
+      "invites": [],
+      "last_seen": "today"
+    }
+  ],
+  "channels": [
+    {
+      "name": "channel",
+      "id": "channelID",
+      "users": [
+        "user1"
+      ],
+      "messages": [],
+      "files": []
+    }
+  ]
 }

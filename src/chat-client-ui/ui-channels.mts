@@ -128,7 +128,35 @@ export async function handleCreateChannel(ws: WebSocket) {
         channel.action = 'create_encrypted';
       }
       rl.close();
-      clearScreen();
+    }
+    if (escapePressed) {
+      channels(ws);
+    } else {
+      const rl = readline.createInterface({
+        input: process.stdin,
+        output: process.stdout,
+        terminal: true,
+      });
+      enterPressed = false;
+      let isInviteOnly = '';
+      printOnScreenCoördinate(0, 5, 'Do you want to make the channel invite only? (y/n): ');
+      showCursor();
+      while (!enterPressed && !escapePressed) {
+        const newValues = await waitForUser(ws, rl, undefined, 0, 0, 0, 0, enterPressed, escapePressed);
+        enterPressed = newValues[2];
+        escapePressed = newValues[3];
+        isInviteOnly = newValues[5];
+      }
+      if (escapePressed) {
+        channels(ws);
+      } else {
+        if (isInviteOnly === 'y') {
+          channel.action = channel.action + '+InviteOnly';
+        }
+        rl.close();
+        clearScreen();
+      }
+
       sendData(JSON.stringify(channel), 'ChannelInfoSchema', ws);
     }
   }
@@ -224,8 +252,7 @@ export async function displayChannelMessage(response: ChannelResponse, ws: WebSo
   } else if (response.goal === 'close') {
     hideCursor();
     setUserOpenChannel(undefined);
-    if (response.message.length <= 20) {
-      setCurrentPage(possiblePages.CHANNELS);
+    if (response.message.length <= 20 || response.message.endsWith('InviteOnly')) {
       channels(ws);
     } else {
       viewAllFriends(ws);
