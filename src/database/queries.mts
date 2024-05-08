@@ -215,7 +215,7 @@ export class Query {
         // msg_list is altijd in volgorde!!!
         // actual keys in buffer
         const key_list = Array.from(hashtable.keys());
-        if (this.messages.size < count) resolve(false);
+        if (this.messages.get(channel)!.size < count) resolve(false);
         const new_keys = key_list.slice(0, key_list.length - count);
         // new_values is altijd in volgorde!!!
         const new_values = msg_list.slice(0, key_list.length - count);
@@ -273,7 +273,7 @@ export class Query {
               });
             } else {
               const database: Map<string, Message> = new Map<string, Message>();
-              for (let i = 0; i < new_keys.length, i++; ) {
+              for (let i = 0; i < new_keys.length; i++) {
                 database.set(new_keys[i] as string, new_values[i] as Message);
               }
               const array_db = Array.from(database.entries());
