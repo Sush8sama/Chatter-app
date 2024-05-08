@@ -18,6 +18,19 @@ export function getUserOpenChannel(): string | undefined {
   return userOpenChannel;
 }
 
+export function printUserOpenChannel(): string {
+  const open_channel = getUserOpenChannel();
+  if (open_channel !== undefined) {
+    if (open_channel.length > 20) {
+      return '> ';
+    } else {
+      return open_channel + ' > ';
+    }
+  } else {
+    return '> ';
+  }
+}
+
 /**
  * Add (UserId, PublicKey) pairs to the map.
  * Called when a user opens an encrypted channel, and when a new user joins.
