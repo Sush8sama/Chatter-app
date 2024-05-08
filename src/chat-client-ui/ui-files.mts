@@ -8,7 +8,6 @@ import { waitForUser, createAsyncReadline, createList, type Option, type OptionL
 import { clearScreen, hideCursor, printOnScreenCoördinate, setCursorTopLeft, showCursor } from './ui-commands.mjs';
 import { channels, handleOpenChannel } from './ui-channels.mjs';
 import { requestFile, sendFile } from '../help-functions/file-sharing/file-sharing.mjs';
-import { handleChannelOptions } from './ui-messages.mjs';
 import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
 
 let currChannel: string | undefined = '';
@@ -178,5 +177,5 @@ function handleDownload(chosenItem: string, action: string, ws: WebSocket): void
  * goes back to previous menu
  */
 export function displaySendFile(response: MessageResponse, ws: WebSocket) {
-  handleChannelOptions(response.channel, ws);
+  handleOpenChannel(response.channel, ws);
 }

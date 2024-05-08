@@ -4,8 +4,7 @@
 import type { WebSocket } from 'ws';
 import { createList, getCurrUserInput, type Option, type OptionList } from './ui-utils.mjs';
 import { menu } from './ui-menu.mjs';
-import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
-import { getUserOpenChannel } from '../chat-client/chat-client.mjs';
+import { getUserOpenChannel, printUserOpenChannel } from '../chat-client/chat-client.mjs';
 import {
   clearScreen,
   getBoldMessage,

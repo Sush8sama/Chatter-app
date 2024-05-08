@@ -11,7 +11,6 @@ import {
   LoginResponse,
   MessageInfo,
   ChannelResponse,
-  MessageResponse,
   RequestFile,
   MessageLookup,
   MessageLookupResponse,
@@ -30,7 +29,7 @@ import type { IWebSocket } from '../../protocol/ws-interface.mjs';
 import type { ChatServer } from '../../chat-server/chat-server.mjs';
 import { closeChannel, createChannel, joinChannel, leaveChannel, openChannel } from '../../chat-channel/channels.mjs';
 import { getSalt, serverLogin, serverRegister, verifyEmail } from '../login/server-login.mjs';
-import { handleSendMessage, handleSendPrivateMessage } from '../../chat-message/messages.mjs';
+import { handleSendMessage } from '../../chat-message/messages.mjs';
 import { handleFileDownload, handleFileRequest, handleFileUpload } from '../file-sharing/file-sharing.mjs';
 import { messageLookupWithDB } from '../../message-lookup/message-lookup.mjs';
 import {
@@ -46,23 +45,19 @@ import {
 } from '../../chat-channel/view.mjs';
 import { acceptFriend, addFriend, removeFriend, removeRequest } from '../friends/friends.mjs';
 import { clientLogout } from '../../chat-message/logout.mjs';
-
 import { acceptInvite, inviteUser, removeInvite } from '../../chat-channel/invites.mjs';
 import { displayChannelMenu, displayChannelMessage, joinChannelUI } from '../../chat-client-ui/ui-channels.mjs';
 import { displayFriendViewMessage, displayFriendMessage, sendNewFriend } from '../../chat-client-ui/ui-friends.mjs';
-
 import { displayInviteViewMessage, displayInviteMessage, inviteFriendUI } from '../../chat-client-ui/ui-invites.mjs';
 import { displayLoginMessage } from '../../chat-client-ui/ui-startscreen.mjs';
-import { continueLogin, getUsername, invalidEmail, retryOtk } from '../login/login.mjs';
-
-import { displayMessageList, displayMessages, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
+import { continueLogin, invalidEmail, retryOtk } from '../login/login.mjs';
+import { displayMessageList, displayUsers } from '../../chat-client-ui/ui-messages.mjs';
 import { addPublicKeys, getUserOpenChannel, removePublicKeys } from '../../chat-client/chat-client.mjs';
 import { displayNotification } from '../../chat-client-ui/ui-notifications.mjs';
-import { displayDownloadCompleted, displayDownloadMessage, displaySendFile } from '../../chat-client-ui/ui-files.mjs';
+import { displayDownloadCompleted, displayDownloadMessage } from '../../chat-client-ui/ui-files.mjs';
 import { displayLookupMessages } from '../../chat-client-ui/ui-lookup.mjs';
 import { send_private } from '../../chat-message/private_messages.mjs';
 import { friendsList, getCurrentPage, possiblePages } from '../../chat-client-ui/ui-utils.mjs';
-import { clearScreen } from '../../chat-client-ui/ui-commands.mjs';
 
 /**
  * Send data to the server or client.
@@ -250,8 +245,6 @@ export async function parseMessageFromClient(
       }
       if (message.action === 'send') {
         await handleSendMessage(message, 'send', db, chatServer);
-      } else if (message.action === 'send_private') {
-        await handleSendPrivateMessage(message, db, chatServer, ws);
       }
       return;
     }
@@ -343,7 +336,6 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
      */
     case 'Test': {
       const parsed = Test.parse(JSON.parse(string));
-      // console.log('parsed (on client) type Test:', parsed);
       ws;
       return parsed.data.toString();
     }
@@ -371,23 +363,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'ChannelResponse': {
       const parsed: ChannelResponse = ChannelResponse.parse(JSON.parse(string));
-      // if ((parsed.goal === 'join' || parsed.goal === 'leave') && getUserOpenChannel() === undefined) {
-      //   displayNotification(parsed, ws);
-      //   if (parsed.data !== undefined && parsed.data !== null) {
-      //     // TODO: zod?
-      //     const publicKeys = JSON.parse(parsed.data) as Map<string, string>;
-      //     if (parsed.message !== undefined) {
-      //       const userHasLeft = parsed.message.includes('left channel');
-      //       if (userHasLeft) {
-      //         removePublicKeys(publicKeys);
-      //       } else {
-      //         addPublicKeys(publicKeys);
-      //       }
-      //     }
-      //   }
-      // } else {
       void displayChannelMessage(parsed, ws);
-      // }
       return;
     }
     case 'ViewResponse': {
@@ -432,40 +408,6 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
       }
       return;
     }
-    case 'MessageResponse': {
-      const parsed: MessageResponse = MessageResponse.parse(JSON.parse(string));
-      if ((getUserOpenChannel() === undefined || getUserOpenChannel() !== parsed.channel) && parsed.goal === 'send') {
-        if (parsed.channel.length > 20) {
-          const tmp = parsed.channel.split('privateprivateprivate')[0];
-          if (tmp !== undefined) {
-            let tmp2 = tmp.split(getUsername())[0];
-            if (tmp2 === '') {
-              tmp2 = tmp.split(getUsername())[1];
-            }
-            if (tmp2 !== undefined) {
-              parsed.channel = (tmp2 + '$').padEnd(21, ' ');
-            }
-          }
-        }
-        const notification: Notification = {
-          type: 'message',
-          action: 'message',
-          channel: parsed.channel,
-          user: '',
-        };
-        displayNotification(notification, ws);
-      } else if (
-        (parsed.goal === 'send' && getUserOpenChannel() === parsed.channel) ||
-        parsed.goal === 'open' ||
-        (parsed.goal === 'files' && getUserOpenChannel() !== undefined)
-      ) {
-        clearScreen();
-        displayMessages(parsed, ws);
-      } else if (parsed.goal === 'files' && getUserOpenChannel() === undefined) {
-        void displaySendFile(parsed, ws);
-      }
-      break;
-    }
     case 'MessageList': {
       const parsed: MessageList = MessageList.parse(JSON.parse(string));
       const message = parsed.list[0];
@@ -495,11 +437,6 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'FriendResponse': {
       const parsed: FriendResponse = FriendResponse.parse(JSON.parse(string));
-      // if (parsed.goal === 'add') {
-      //   displayNotification(parsed, ws);
-      // } else if (parsed.goal === 'accept' || parsed.goal === 'remove') {
-      //   viewAllFriends(ws);
-      // } else {
       if (parsed.goal === 'removeFriend' && parsed.isSucces) {
         const index = friendsList.indexOf(parsed.message);
         if (index !== -1) {
@@ -512,11 +449,7 @@ export function parseMessageFromServer(data: RawData, ws: WebSocket): string | v
     }
     case 'InviteResponse': {
       const parsed: InviteResponse = InviteResponse.parse(JSON.parse(string));
-      // if (parsed.goal === 'inviteFriend') {
-      //   displayNotification(parsed, ws);
-      // } else {
       void displayInviteMessage(parsed, ws);
-      // }
       return;
     }
     case 'Notification': {

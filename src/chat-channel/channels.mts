@@ -165,8 +165,8 @@ export async function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: I
   } else {
     response.message = `Failed to leave channel '` + channelRequest.channelName + `'. Reason: channel does not exist.`;
   }
-  sendData(JSON.stringify(response), 'ChannelResponse', ws);
   await db.saveUsersAndChannels();
+  sendData(JSON.stringify(response), 'ChannelResponse', ws);
 }
 
 export async function openChannel(
@@ -178,12 +178,19 @@ export async function openChannel(
   let state: boolean = false;
   db.loadUsersAndChannels();
   let response: ChannelResponse;
-  const channel = db.getChannel(channelRequest.channelID);
+  let channel = db.getChannel(channelRequest.channelID);
+  let channelName = channelRequest.channelID;
+  if (channelRequest.channelID.endsWith('InviteOnlyInviteOnlyInviteOnly')) {
+    if (channelRequest.channelID.split('InviteOnlyInviteOnlyInviteOnly')[0] !== undefined) {
+      channelName = channelRequest.channelID.split('InviteOnlyInviteOnlyInviteOnly')[0]!;
+      channel = db.getChannel(channelName);
+    }
+  }
   if (channel !== undefined) {
     if (channel.users.indexOf(channelRequest.user) > -1) {
       response = {
         goal: 'open',
-        message: `${channelRequest.channelName}`,
+        message: `${channelName}`,
         isSucces: true,
       };
       state = true;
