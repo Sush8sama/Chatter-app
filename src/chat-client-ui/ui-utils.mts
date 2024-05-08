@@ -805,8 +805,12 @@ export function waitForUser(
           option === 'password'
         ) {
           if (
-            !(option === 'messages' && userInput.length > getMaxMessageLength()) &&
-            !(option === 'password' && userInput.length >= 30)
+            !(
+              option === 'messages' &&
+              (userInput.length > getMaxMessageLength() || (currentSection !== PossiblePositions.TYPING && !isOverview))
+            ) &&
+            !(option === 'password' && userInput.length >= 30) &&
+            !isOverview
           ) {
             userInput += key.sequence;
             lastUserInput = userInput;

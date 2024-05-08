@@ -20,13 +20,11 @@ import {
   hideCursor,
   printBorder,
   printOnScreenCoördinate,
-  setCursorBottomLeft,
   setCursorTopLeft,
   showCursor,
   textInColor,
   textWithBackgroundInColor,
 } from './ui-commands.mjs';
-import { printUserOpenChannel } from '../chat-client/chat-client-send-messages.mjs';
 import {
   getPublicKeys,
   getUserOpenChannel,
@@ -40,7 +38,6 @@ import {
   MessageInfo,
   MessageList,
   MessageResponse,
-  Notification,
   View,
 } from '../help-functions/type-parsing/protocol-types.mjs';
 import { decryptData, encryptData } from '../help-functions/crypto/asymmetric-encryption.mjs';
@@ -49,7 +46,7 @@ import { lookup } from './ui-lookup.mjs';
 import { channels, handleOpenChannel } from './ui-channels.mjs';
 import { menu } from './ui-menu.mjs';
 import { getChannelFriend } from './ui-invites.mjs';
-import { displayNotification, notifications } from './ui-notifications.mjs';
+import { notifications } from './ui-notifications.mjs';
 import { help } from './ui-help.mjs';
 import { getUsername } from '../help-functions/login/login.mjs';
 import { viewAllFriends } from './ui-friends.mjs';
@@ -329,22 +326,6 @@ function printScreenWithOptions(
     i += 2;
   }
   displayMessageList({ list: allMessages, channel: channel }, false);
-  printOnScreenCoördinate(
-    3,
-    process.stdout.rows - 1,
-    ' '.repeat(process.stdout.columns - Math.floor(process.stdout.columns / 5) - 3),
-  );
-  if (getCurrUserInput() === '') {
-    const row = getItalicMessage(
-      textInColor('Press escape to switch between windows and press escape twice to close channel.', 'grey'),
-    );
-    printOnScreenCoördinate((length <= 20 ? channel.length : 2) + 6, process.stdout.rows - 1, row);
-  }
-  printOnScreenCoördinate(
-    2,
-    process.stdout.rows - 1,
-    ` ${getBoldMessage((length <= 20 ? channel + ' ' : '') + '>')} ${getCurrUserInput()}`,
-  );
   if (current !== PossiblePositions.TYPING) {
     hideCursor();
   } else {
@@ -388,56 +369,6 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
       action: 'send',
     });
     sendData(JSON.stringify(messageInfo), 'MessageInfo', ws);
-  } else if (message === '') {
-    clearLine(process.stdout.rows - 1);
-  }
-}
-
-/**
- * displays all messages
- */
-export function displayMessages(parsed: MessageResponse, ws: WebSocket) {
-  if (getUserOpenChannel() !== parsed.channel) {
-    const notification: Notification = {
-      type: 'message',
-      action: '',
-      channel: parsed.channel,
-      user: '',
-    };
-    displayNotification(notification, ws);
-  }
-  let message = parsed.message;
-  if (parsed.isEncrypted && message !== '') {
-    // TODO: message should never be able to be empty
-    const privateKey = getUserPrivateKey();
-    if (privateKey !== undefined) {
-      const messageData = Buffer.from(message, 'base64');
-      const decryptedData = decryptData(privateKey, messageData);
-      const decryptedMsg = decryptedData.toString('utf-8');
-      message = decryptedMsg;
-    } else {
-      clearLine(0);
-      printOnScreenCoördinate(0, 0, 'Error: no private key found.');
-    }
-  }
-  const options = '|   Options  ';
-  const messagePadding = process.stdout.columns - parsed.sender.length + 9;
-  printOnScreenCoördinate(
-    0,
-    process.stdout.rows - 1,
-    '\r' + '\n' + getBoldMessage(parsed.sender) + ' ' + message.padEnd(messagePadding) + '\n',
-  );
-  printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
-  setCursorBottomLeft();
-  if (getCurrUserInput() === '') {
-    const row = getItalicMessage(
-      textInColor('Press escape to switch between windows and press escape twice to close channel.', 'grey'),
-    );
-    printOnScreenCoördinate(printUserOpenChannel().length + 1, process.stdout.rows, row);
-    setCursorBottomLeft();
-    process.stdout.write(printUserOpenChannel());
-  } else {
-    process.stdout.write(printUserOpenChannel() + getCurrUserInput());
   }
 }
 
@@ -453,6 +384,15 @@ export function displayMessageList(messageList: MessageList, needsUpdating: bool
       if (lastMessage !== undefined) {
         allMessages.push(lastMessage);
       }
+    }
+  }
+
+  let channel = messageList.channel;
+  const length = channel.length;
+  if (length > 20) {
+    const tmp = channel.split('privateprivateprivate')[0];
+    if (tmp !== undefined) {
+      channel = tmp;
     }
   }
 
@@ -490,24 +430,22 @@ export function displayMessageList(messageList: MessageList, needsUpdating: bool
     printOnScreenCoördinate(xStart, yStart - 2 * i, getBoldMessage(item.sender) + ' ' + message);
     i++;
   }
-  // if (getCurrUserInput() === '') {
-  //   const row = getItalicMessage(
-  //     textInColor('Press escape to switch between windows and press escape twice to close channel.', 'grey'),
-  //   );
-  //   printOnScreenCoördinate(
-  //     (messageList.channel.length <= 20 ? messageList.channel.length : 2) + 6,
-  //     process.stdout.rows - 1,
-  //     row,
-  //   );
-  // }
-  // printOnScreenCoördinate(
-  //   2,
-  //   process.stdout.rows - 1,
-  //   ` ${getBoldMessage(
-  //     (messageList.channel.length <= 20 ? messageList.channel + ' ' : '') + '>',
-  //   )} ${getCurrUserInput()}`,
-  // );
-
+  printOnScreenCoördinate(
+    3,
+    process.stdout.rows - 1,
+    ' '.repeat(process.stdout.columns - Math.floor(process.stdout.columns / 5) - 3),
+  );
+  if (getCurrUserInput() === '') {
+    const row = getItalicMessage(
+      textInColor('Press escape to switch between windows and press escape twice to close channel.', 'grey'),
+    );
+    printOnScreenCoördinate((length <= 20 ? channel.length : 2) + 6, process.stdout.rows - 1, row);
+  }
+  printOnScreenCoördinate(
+    2,
+    process.stdout.rows - 1,
+    ` ${getBoldMessage((length <= 20 ? channel + ' ' : '') + '>')} ${getCurrUserInput()}`,
+  );
   showCursor();
 }
 
@@ -656,5 +594,53 @@ export function displayUsers(list: string[], channel: string, ws: WebSocket) {
 //       }
 //       i++;
 //     }
+//   }
+// }
+
+// /**
+//  * displays all messages
+//  */
+// export function displayMessages(parsed: MessageResponse, ws: WebSocket) {
+//   if (getUserOpenChannel() !== parsed.channel) {
+//     const notification: Notification = {
+//       type: 'message',
+//       action: '',
+//       channel: parsed.channel,
+//       user: '',
+//     };
+//     displayNotification(notification, ws);
+//   }
+//   let message = parsed.message;
+//   if (parsed.isEncrypted && message !== '') {
+//     // TODO: message should never be able to be empty
+//     const privateKey = getUserPrivateKey();
+//     if (privateKey !== undefined) {
+//       const messageData = Buffer.from(message, 'base64');
+//       const decryptedData = decryptData(privateKey, messageData);
+//       const decryptedMsg = decryptedData.toString('utf-8');
+//       message = decryptedMsg;
+//     } else {
+//       clearLine(0);
+//       printOnScreenCoördinate(0, 0, 'Error: no private key found.');
+//     }
+//   }
+//   const options = '|   Options  ';
+//   const messagePadding = process.stdout.columns - parsed.sender.length + 9;
+//   printOnScreenCoördinate(
+//     0,
+//     process.stdout.rows - 1,
+//     '\r' + '\n' + getBoldMessage(parsed.sender) + ' ' + message.padEnd(messagePadding) + '\n',
+//   );
+//   printOnScreenCoördinate(process.stdout.columns - options.length, process.stdout.rows, options);
+//   setCursorBottomLeft();
+//   if (getCurrUserInput() === '') {
+//     const row = getItalicMessage(
+//       textInColor('Press escape to switch between windows and press escape twice to close channel.', 'grey'),
+//     );
+//     printOnScreenCoördinate(printUserOpenChannel().length + 1, process.stdout.rows, row);
+//     setCursorBottomLeft();
+//     process.stdout.write(printUserOpenChannel());
+//   } else {
+//     process.stdout.write(printUserOpenChannel() + getCurrUserInput());
 //   }
 // }
