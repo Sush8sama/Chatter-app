@@ -80,7 +80,7 @@ When opening the channel hub, you will get a list of channels to open. If this i
 
 ### Create
 
-When creating a channels, you will need to come up with a channel name below 20 characters. Then the app will ask you if you want to encrypt the channel or not. If anwser yess, all the messages in the database will be encrypted. If you anwser no, the messages will be stored as themself.
+When creating a channels, you will need to come up with a channel name below 20 characters. Then the app will ask you if you want to encrypt the channel or not. If anwser yess, all the messages in the database will be encrypted. If you anwser no, the messages will be stored as themself. It will also ask you if you want to make it invite only to stop random people from being able to join the channel.
 
 ### Open or leave
 
