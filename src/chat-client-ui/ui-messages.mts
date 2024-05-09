@@ -129,7 +129,15 @@ async function sendNewUserMessages(ws: WebSocket) {
         currChoiceLR,
         currChoiceUD,
         1,
-        isOverview ? 2 : channel.length <= 20 ? 6 : 4,
+        isOverview
+          ? 2
+          : currScreen === PossiblePositions.OPTIONS
+          ? channel.length <= 20
+            ? 6
+            : 4
+          : currScreen === PossiblePositions.MESSAGES
+          ? allMessages.length - (Math.floor((process.stdout.rows - 4) / 2) - 1)
+          : 0,
         enterPressed,
         false,
         isOverview,
@@ -144,15 +152,18 @@ async function sendNewUserMessages(ws: WebSocket) {
         if (currChoiceLR === 0) {
           if (currChoiceUD === 0) {
             currScreen = PossiblePositions.TITLE;
+            currChoiceUD = 0;
           } else if (currChoiceUD === 1) {
             currScreen = PossiblePositions.MESSAGES;
+            currChoiceUD = allMessages.length - (Math.floor((process.stdout.rows - 4) / 2) - 1);
           } else if (currChoiceUD === 2) {
             currScreen = PossiblePositions.TYPING;
+            currChoiceUD = 0;
           }
         } else if (currChoiceLR === 1) {
           currScreen = PossiblePositions.OPTIONS;
+          currChoiceUD = 0;
         }
-        currChoiceUD = 0;
       }
       if (oldIsOverview === false && isOverview === true) {
         if (currScreen === PossiblePositions.TYPING) {
@@ -326,7 +337,7 @@ function printScreenWithOptions(
     );
     i += 2;
   }
-  displayMessageList({ list: allMessages, channel: originalChannel }, false);
+  displayMessageList({ list: allMessages, channel: originalChannel }, false, current, isOverview, currChoiceUD);
   if (current !== PossiblePositions.TYPING) {
     hideCursor();
   } else {
@@ -373,7 +384,13 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
   }
 }
 
-export function displayMessageList(messageList: MessageList, needsUpdating: boolean) {
+export function displayMessageList(
+  messageList: MessageList,
+  needsUpdating: boolean,
+  current: PossiblePositions = PossiblePositions.TYPING,
+  isOverview: boolean = false,
+  currChoiceUD: number = allMessages.length - (Math.floor((process.stdout.rows - 4) / 2) - 1),
+) {
   const xStart = 3;
   const yStart = process.stdout.rows - 4;
   const availableRows = Math.floor((process.stdout.rows - 4) / 2) - 1;
@@ -428,8 +445,10 @@ export function displayMessageList(messageList: MessageList, needsUpdating: bool
       channel = tmp;
     }
   }
-
-  const list = allMessages.slice(-availableRows);
+  let list = allMessages.slice(-availableRows);
+  if (current === PossiblePositions.MESSAGES && !isOverview) {
+    list = allMessages.slice(currChoiceUD, currChoiceUD + availableRows);
+  }
   let i = 0;
   for (const item of list.reverse()) {
     const message = item.message;

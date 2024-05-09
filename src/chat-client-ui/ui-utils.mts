@@ -742,7 +742,8 @@ export function waitForUser(
         }
       } else if (key.name === 'up') {
         if (
-          (option === 'messages' && (isOverview || currChoiceLR === 1 || (currChoiceLR === 0 && currChoiceUD === 1))) ||
+          (option === 'messages' &&
+            (isOverview || currChoiceLR === 1 || (!isOverview && currentSection === PossiblePositions.MESSAGES))) ||
           option !== 'messages'
         ) {
           if (currChoiceUD > 0) {
@@ -751,7 +752,8 @@ export function waitForUser(
         }
       } else if (key.name === 'down') {
         if (
-          (option === 'messages' && (isOverview || currChoiceLR === 1 || (currChoiceLR === 0 && currChoiceUD === 1))) ||
+          (option === 'messages' &&
+            (isOverview || currChoiceLR === 1 || (!isOverview && currentSection === PossiblePositions.MESSAGES))) ||
           option !== 'messages'
         ) {
           if (currChoiceUD < maxUD) {
