@@ -13,7 +13,6 @@ import {
   clearAllReadline,
 } from './ui-utils.mjs';
 import {
-  clearLine,
   clearScreen,
   getBoldMessage,
   getItalicMessage,
@@ -130,7 +129,15 @@ async function sendNewUserMessages(ws: WebSocket) {
         currChoiceLR,
         currChoiceUD,
         1,
-        isOverview ? 2 : channel.length <= 20 ? 6 : 4,
+        isOverview
+          ? 2
+          : currScreen === PossiblePositions.OPTIONS
+          ? channel.length <= 20
+            ? 6
+            : 4
+          : currScreen === PossiblePositions.MESSAGES
+          ? allMessages.length - (Math.floor((process.stdout.rows - 4) / 2) - 1)
+          : 0,
         enterPressed,
         false,
         isOverview,
@@ -145,15 +152,18 @@ async function sendNewUserMessages(ws: WebSocket) {
         if (currChoiceLR === 0) {
           if (currChoiceUD === 0) {
             currScreen = PossiblePositions.TITLE;
+            currChoiceUD = 0;
           } else if (currChoiceUD === 1) {
             currScreen = PossiblePositions.MESSAGES;
+            currChoiceUD = allMessages.length - (Math.floor((process.stdout.rows - 4) / 2) - 1);
           } else if (currChoiceUD === 2) {
             currScreen = PossiblePositions.TYPING;
+            currChoiceUD = 0;
           }
         } else if (currChoiceLR === 1) {
           currScreen = PossiblePositions.OPTIONS;
+          currChoiceUD = 0;
         }
-        currChoiceUD = 0;
       }
       if (oldIsOverview === false && isOverview === true) {
         if (currScreen === PossiblePositions.TYPING) {
@@ -327,7 +337,7 @@ function printScreenWithOptions(
     );
     i += 2;
   }
-  displayMessageList({ list: allMessages, channel: originalChannel }, false);
+  displayMessageList({ list: allMessages, channel: originalChannel }, false, current, isOverview, currChoiceUD);
   if (current !== PossiblePositions.TYPING) {
     hideCursor();
   } else {
@@ -374,47 +384,74 @@ export function handleTypedMessage(message: string, ws: WebSocket) {
   }
 }
 
-export function displayMessageList(messageList: MessageList, needsUpdating: boolean) {
+export function displayMessageList(
+  messageList: MessageList,
+  needsUpdating: boolean,
+  current: PossiblePositions = PossiblePositions.TYPING,
+  isOverview: boolean = false,
+  currChoiceUD: number = allMessages.length - (Math.floor((process.stdout.rows - 4) / 2) - 1),
+) {
   const xStart = 3;
   const yStart = process.stdout.rows - 4;
   const availableRows = Math.floor((process.stdout.rows - 4) / 2) - 1;
   if (needsUpdating) {
     if (allMessages.length === 0) {
-      messageList.list.forEach((message) => allMessages.push(message));
+      for (const item of messageList.list) {
+        let message = item.message;
+        if (item.isEncrypted && message !== '') {
+          // TODO: message should never be able to be empty
+          const privateKey = getUserPrivateKey();
+          if (privateKey !== undefined) {
+            const messageData = Buffer.from(message, 'base64');
+            const decryptedData = decryptData(privateKey, messageData);
+            const decryptedMsg = decryptedData.toString('utf-8');
+            message = decryptedMsg;
+          }
+          item.message = message;
+        }
+        allMessages.push(item);
+      }
     } else {
       const lastMessage = messageList.list.pop();
       if (lastMessage !== undefined) {
+        let message = lastMessage.message;
+        if (lastMessage.isEncrypted && message !== '') {
+          // TODO: message should never be able to be empty
+          const privateKey = getUserPrivateKey();
+          if (privateKey !== undefined) {
+            const messageData = Buffer.from(message, 'base64');
+            const decryptedData = decryptData(privateKey, messageData);
+            const decryptedMsg = decryptedData.toString('utf-8');
+            message = decryptedMsg;
+          }
+          lastMessage.message = message;
+        }
         allMessages.push(lastMessage);
       }
     }
   }
 
   let channel = messageList.channel;
+  if (channel.length > 20 && channel.endsWith('InviteOnly')) {
+    const tmp = channel.split('InviteOnlyInviteOnlyInviteOnly')[0];
+    if (tmp !== undefined) {
+      channel = tmp;
+    }
+  }
   const length = channel.length;
-  if (length > 20) {
+  if (length > 20 && !channel.endsWith('InviteOnly')) {
     const tmp = channel.split('privateprivateprivate')[0];
     if (tmp !== undefined) {
       channel = tmp;
     }
   }
-
-  const list = allMessages.slice(-availableRows);
+  let list = allMessages.slice(-availableRows);
+  if (current === PossiblePositions.MESSAGES && !isOverview) {
+    list = allMessages.slice(currChoiceUD, currChoiceUD + availableRows);
+  }
   let i = 0;
   for (const item of list.reverse()) {
-    let message = item.message;
-    if (item.isEncrypted && message !== '') {
-      // TODO: message should never be able to be empty
-      const privateKey = getUserPrivateKey();
-      if (privateKey !== undefined) {
-        const messageData = Buffer.from(message, 'base64');
-        const decryptedData = decryptData(privateKey, messageData);
-        const decryptedMsg = decryptedData.toString('utf-8');
-        message = decryptedMsg;
-      } else {
-        clearLine(0);
-        printOnScreenCoördinate(0, 0, 'Error: no private key found.');
-      }
-    }
+    const message = item.message;
     printOnScreenCoördinate(
       3,
       yStart - 2 * i,

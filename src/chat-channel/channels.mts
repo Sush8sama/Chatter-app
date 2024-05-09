@@ -95,6 +95,13 @@ export async function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IW
   let response: ChannelResponse;
   const oldChannel = db.getChannel(channelRequest.channelID);
   const oldUser = db.getUser(channelRequest.user);
+  let channel = channelRequest.channelName;
+  if (channel.length > 20 && channel.endsWith('InviteOnly')) {
+    const tmp = channel.split('InviteOnlyInviteOnlyInviteOnly')[0];
+    if (tmp !== undefined) {
+      channel = tmp;
+    }
+  }
   if (oldChannel !== undefined && oldUser !== undefined) {
     if (oldChannel.users.indexOf(channelRequest.user) === -1) {
       oldChannel.users.push(channelRequest.user);
@@ -110,21 +117,22 @@ export async function joinChannel(channelRequest: ChannelInfo, db: Query, ws: IW
       await db.saveUsersAndChannels();
       response = {
         goal: 'joinChannel',
-        message: channelRequest.channelName,
+        message: channel,
         isSucces: true,
       };
+      channelRequest.channelName = channel;
       sendToAllJoinedUsers(channelRequest, db, chatServer);
     } else {
       response = {
         goal: 'joinChannel',
-        message: `Failed to join channel '` + channelRequest.channelName + `'. Reason: already in channel.`,
+        message: `Failed to join channel '` + channel + `'. Reason: already in channel.`,
         isSucces: false,
       };
     }
   } else {
     response = {
       goal: 'joinChannel',
-      message: `Failed to join channel '` + channelRequest.channelName + `'. Reason: channel does not exist.`,
+      message: `Failed to join channel '` + channel + `'. Reason: channel does not exist.`,
       isSucces: false,
     };
   }
@@ -144,10 +152,16 @@ export async function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: I
     message: '',
     isSucces: false,
   };
+  let channel = channelRequest.channelName;
+  if (channel.length > 20 && channel.endsWith('InviteOnly')) {
+    const tmp = channel.split('InviteOnlyInviteOnlyInviteOnly')[0];
+    if (tmp !== undefined) {
+      channel = tmp;
+    }
+  }
   if (oldChannel !== undefined && oldUser !== undefined) {
     if (oldUser.channels.indexOf(oldChannel.id) === -1) {
-      response.message =
-        `Failed to leave channel '` + channelRequest.channelName + `'. Reason: you are not in this channel.`;
+      response.message = `Failed to leave channel '` + channel + `'. Reason: you are not in this channel.`;
     } else {
       for (const user of oldChannel.users) {
         if (channelRequest.user === user) {
@@ -159,11 +173,11 @@ export async function leaveChannel(channelRequest: ChannelInfo, db: Query, ws: I
         }
       }
       sendToAllJoinedUsers(channelRequest, db, chatServer);
-      response.message = `You left channel '` + channelRequest.channelName + `'.`;
+      response.message = `You left channel '` + channel + `'.`;
       response.isSucces = true;
     }
   } else {
-    response.message = `Failed to leave channel '` + channelRequest.channelName + `'. Reason: channel does not exist.`;
+    response.message = `Failed to leave channel '` + channel + `'. Reason: channel does not exist.`;
   }
   await db.saveUsersAndChannels();
   sendData(JSON.stringify(response), 'ChannelResponse', ws);
