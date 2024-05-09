@@ -391,7 +391,7 @@ function sendOpenChannelMessages(
         (element: [string, string]) => element[0] === user,
       )?.[1];
       if (encryptedMsg === undefined) {
-        return;
+        continue;
       }
       response.message = encryptedMsg;
       response.isEncrypted = true;
