@@ -10,7 +10,9 @@ let userPrivateKey: string | undefined;
 let userSymmetricKey: Buffer | undefined;
 
 export function setUserOpenChannel(channel: string | undefined) {
-  clearAllMessages();
+  if (getUserOpenChannel() !== undefined) {
+    clearAllMessages();
+  }
   userOpenChannel = channel;
 }
 

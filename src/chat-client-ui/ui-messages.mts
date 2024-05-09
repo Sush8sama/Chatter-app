@@ -13,7 +13,6 @@ import {
   clearAllReadline,
 } from './ui-utils.mjs';
 import {
-  clearLine,
   clearScreen,
   getBoldMessage,
   getItalicMessage,
@@ -380,18 +379,50 @@ export function displayMessageList(messageList: MessageList, needsUpdating: bool
   const availableRows = Math.floor((process.stdout.rows - 4) / 2) - 1;
   if (needsUpdating) {
     if (allMessages.length === 0) {
-      messageList.list.forEach((message) => allMessages.push(message));
+      for (const item of messageList.list) {
+        let message = item.message;
+        if (item.isEncrypted && message !== '') {
+          // TODO: message should never be able to be empty
+          const privateKey = getUserPrivateKey();
+          if (privateKey !== undefined) {
+            const messageData = Buffer.from(message, 'base64');
+            const decryptedData = decryptData(privateKey, messageData);
+            const decryptedMsg = decryptedData.toString('utf-8');
+            message = decryptedMsg;
+          }
+          item.message = message;
+        }
+        allMessages.push(item);
+      }
     } else {
       const lastMessage = messageList.list.pop();
       if (lastMessage !== undefined) {
+        let message = lastMessage.message;
+        if (lastMessage.isEncrypted && message !== '') {
+          // TODO: message should never be able to be empty
+          const privateKey = getUserPrivateKey();
+          if (privateKey !== undefined) {
+            const messageData = Buffer.from(message, 'base64');
+            const decryptedData = decryptData(privateKey, messageData);
+            const decryptedMsg = decryptedData.toString('utf-8');
+            message = decryptedMsg;
+          }
+          lastMessage.message = message;
+        }
         allMessages.push(lastMessage);
       }
     }
   }
 
   let channel = messageList.channel;
+  if (channel.length > 20 && channel.endsWith('InviteOnly')) {
+    const tmp = channel.split('InviteOnlyInviteOnlyInviteOnly')[0];
+    if (tmp !== undefined) {
+      channel = tmp;
+    }
+  }
   const length = channel.length;
-  if (length > 20) {
+  if (length > 20 && !channel.endsWith('InviteOnly')) {
     const tmp = channel.split('privateprivateprivate')[0];
     if (tmp !== undefined) {
       channel = tmp;
@@ -401,20 +432,7 @@ export function displayMessageList(messageList: MessageList, needsUpdating: bool
   const list = allMessages.slice(-availableRows);
   let i = 0;
   for (const item of list.reverse()) {
-    let message = item.message;
-    if (item.isEncrypted && message !== '') {
-      // TODO: message should never be able to be empty
-      const privateKey = getUserPrivateKey();
-      if (privateKey !== undefined) {
-        const messageData = Buffer.from(message, 'base64');
-        const decryptedData = decryptData(privateKey, messageData);
-        const decryptedMsg = decryptedData.toString('utf-8');
-        message = decryptedMsg;
-      } else {
-        clearLine(0);
-        printOnScreenCoördinate(0, 0, 'Error: no private key found.');
-      }
-    }
+    const message = item.message;
     printOnScreenCoördinate(
       3,
       yStart - 2 * i,
