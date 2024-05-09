@@ -98,13 +98,11 @@ When you use the invite button, you will get a screen that show you all the pend
 
 ## Channel features
 
-Ater opening a channel, you'll see a screen with all the previous sent messages of that channel. Now you have two options, you can start sending messages by typing them out and pressing enter, or you can go to the option tab and use more of our channel features (they will be explained in this section).
-
-If you ever want to close the channel, you can press escape.
+Ater opening a channel, you'll see a screen with all the previous sent messages of that channel. Now you have two options, you can start sending messages by typing them out and pressing enter, or you can go to the option tab and use more of our channel features (they will be explained in this section). To go to the the tab, press escape to deselect the typing box and then make your way to the features box. Then press enter to select it. If the box is creen, you have selected it, if it is purple you still need to select it.
 
 ### Message sending
 
-Every person in the channel will be assigned a color. If a persons name is white, it means they are no longer in the channel.
+Every person in the channel will be assigned a color. If a persons name is white, it means they are no longer in the channel. You can scroll trough passed messages by selecting the messages box and using the up and down arrows to scroll.
 
 ### Send and download files
 
