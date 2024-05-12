@@ -56,23 +56,18 @@ export async function lookup(channel: string | undefined, ws: WebSocket, retry: 
       channels(ws);
     }
   }
-  if (enterPressed) {
-    timePrompt = getCurrUserInput();
-    resetUserInput();
-    rl.close();
 
-    const timePromptSplit = timePrompt.split(' ');
-    if (currChoiceLR === 1 && channel !== undefined) {
-      helpInterface(channel, ws);
-    } else if (timePrompt === '' && channel !== undefined) {
-      handleOpenChannel(channel, ws);
-    } else if (!checkValidityLookup(timePromptSplit.length, timePromptSplit) && channel !== undefined) {
-      clearScreen();
-      void lookup(channel, ws, true);
-    } else if (channel !== undefined) {
-      clearScreen();
-      handleLookupCommand(timePromptSplit, ws, channel);
-    }
+  const timePromptSplit = timePrompt.split(' ');
+  if (currChoiceLR === 1 && channel !== undefined) {
+    helpInterface(channel, ws);
+  } else if (timePrompt === '' && channel !== undefined) {
+    handleOpenChannel(channel, ws);
+  } else if (!checkValidityLookup(timePromptSplit.length, timePromptSplit) && channel !== undefined) {
+    clearScreen();
+    void lookup(channel, ws, true);
+  } else if (channel !== undefined) {
+    clearScreen();
+    handleLookupCommand(timePromptSplit, ws, channel);
   }
 }
 
