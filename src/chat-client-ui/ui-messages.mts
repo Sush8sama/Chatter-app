@@ -446,7 +446,7 @@ export function displayMessageList(
     }
   }
   let list = allMessages.slice(-availableRows);
-  if (current === PossiblePositions.MESSAGES && !isOverview) {
+  if (current === PossiblePositions.MESSAGES && !isOverview && allMessages.length > availableRows) {
     list = allMessages.slice(currChoiceUD, currChoiceUD + availableRows);
   }
   let i = 0;

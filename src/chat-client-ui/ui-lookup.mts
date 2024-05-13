@@ -143,13 +143,12 @@ export async function displayLookupMessages(parsed: MessageLookupResponse, ws: W
   printOnScreenCoördinate(0, 1, parsed.array[0] + '');
   printOnScreenCoördinate(0, 3, textInColor('\rOther messages close to the given time:', 'cyan'));
 
-  let i = 0;
-  for (const str of parsed.array.slice(1)) {
-    printOnScreenCoördinate(0, 4 + i, str);
-    i++;
-  }
+  const array = parsed.array.slice(1);
+  const printString = array.join('\n');
+  printOnScreenCoördinate(0, 4, printString);
   hideCursor();
 
+  printOnScreenCoördinate(0, 4 + array.length, '');
   await createAsyncReadline().question('\nPress enter to go back to the channel\n');
   handleOpenChannel(parsed.channel, ws);
 }
